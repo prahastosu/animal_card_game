@@ -1,27 +1,8 @@
 """Common octopus: eight tapering arms curled at the tips, suckers along the lower edge, slit pupils."""
-from math import cos, pi, sin
+from math import pi
 
 from _card import save
-
-
-def arm(x, y, heading, turns, length, width, fill, suckers):
-    """Walk along a path whose heading follows `turns`, a list of radians-per-unit bends, narrowing to the tip."""
-    n, left, right, dots = 90, [], [], []
-    step = length / n
-    for i in range(n + 1):
-        t = i / n
-        w = width * (1 - t) ** .8 + 1.5
-        nx, ny = -sin(heading), cos(heading)
-        left.append((x + nx * w, y + ny * w))
-        right.append((x - nx * w, y - ny * w))
-        if suckers and i % 5 == 2 and w > 2.6:
-            side = suckers * w * .55
-            dots.append(f'<circle cx="{x + nx * side:.1f}" cy="{y + ny * side:.1f}" r="{w * .3:.1f}"/>')
-        heading += turns[min(int(t * len(turns)), len(turns) - 1)] * step
-        x, y = x + cos(heading) * step, y + sin(heading) * step
-    outline = " ".join(f"{a:.1f},{b:.1f}" for a, b in left + right[::-1])
-    return f'<polygon points="{outline}" fill="{fill}" stroke="{fill}" stroke-linejoin="round"/><g fill="#ffd9bd">{"".join(dots)}</g>'
-
+from _soft import arm
 
 back = (arm(196, 188, pi * .86, [.012, -.012, -.022, -.05], 200, 13, "#a8431a", 0)
         + arm(252, 188, pi * .14, [-.012, .012, .022, .05], 200, 13, "#a8431a", 0))

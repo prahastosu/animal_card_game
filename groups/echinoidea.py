@@ -1,0 +1,9 @@
+"""Purple urchin mowing kelp with its five-toothed jaw; beside it a sand dollar, an urchin gone flat."""
+from _soft import *
+
+spines = lambda n, r, c, w, k: "".join(f'<path d="M{r * .5 * cos(a) - w * sin(a):.0f} {r * .5 * sin(a) + w * cos(a):.0f} L{r2 * cos(a):.0f} {r2 * sin(a):.0f} L{r * .5 * cos(a) + w * sin(a):.0f} {r * .5 * sin(a) - w * cos(a):.0f}Z" fill="{c}"/>' for i in range(n) for a in (radians(174 + i * 192 / (n - 1)),) for r2 in (r * (1 + k * (i % 2)),))
+feet = line("M-70 30 C-86 44 -92 54 -90 66 M-40 40 C-50 54 -50 62 -54 70 M40 40 C50 54 48 62 56 70 M70 30 C84 42 92 52 88 66 M0 44 V70", 5, "#e8a0c9")
+urchin = feet + spines(21, 134, "#5f2f8a", 9, .1) + shaded("test", "M-84 24 C-88 -34 -50 -72 0 -72 C50 -72 88 -34 84 24 C70 50 -70 50 -84 24Z", *fur("#7a3fae")) + "".join(f'<path d="M{x - 6} {y} L{x + dx} {y - h} L{x + 6} {y}Z" fill="{c}"/><circle cx="{x}" cy="{y}" r="7" fill="#5f2f8a"/>' for x, y, dx, h, c in ((-52, -10, -34, 52, "#b88ae0"), (-26, -36, -20, 58, "#a870d6"), (6, -44, 4, 60, "#b88ae0"), (36, -32, 24, 56, "#a870d6"), (58, -4, 38, 48, "#b88ae0"), (-34, 14, -26, 46, "#a870d6"), (-4, -4, -4, 54, "#b88ae0"), (28, 10, 20, 48, "#a870d6")))
+dollar = shaded("dollar", "M0 -50 C32 -50 54 -28 54 0 C54 28 32 48 0 48 C-32 48 -54 28 -54 0 C-54 -28 -32 -50 0 -50Z", *fur("#e8dcc4"), "".join(at(0, 0, a, '<path d="M0 -6 C10 -14 10 -30 0 -38 C-10 -30 -10 -14 0 -6Z" fill="none" stroke="#a8946c" stroke-width="4"/>') for a in range(0, 360, 72)))
+ART = f"""{water("#7fc4cc", "#6fb4bd")}{ripples((40, 40), (330, 36))}{weed(24, 190, "#8a7a2c")}{weed(430, 210, "#8a7a2c")}{bed()}<path d="M150 312 C200 286 300 300 380 290 C410 288 430 296 448 300 V322 C340 316 240 330 150 312Z" fill="#a8923c"/><path d="M150 312 C240 310 340 304 448 312" fill="none" stroke="#7a6a20" stroke-width="4"/>{at(250, 226, 0, urchin, 1.1)}{at(80, 298, 0, dollar, 1.05, .52)}"""
+save(__file__, ART)
