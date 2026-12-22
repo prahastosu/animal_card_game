@@ -1,0 +1,7 @@
+"""Tea: two leaves and a bud, the only part worth picking, over terraced hills."""
+from _plant import *
+
+ter = "".join(f'<path d="M-10 {y} C100 {y - 34} 340 {y - 34} 458 {y} V{y + 60} H-10Z" fill="{c}"/>' + line(" ".join(f"M{x} {y - 34 * 4 * (x + 10) / 468 * (1 - (x + 10) / 468) * .76 + 4:.0f} v12" for x in range(8, 448, 18)), 10, mix(c, "#ffffff", .16)) for y, c in ((206, "#8fb86c"), (238, "#7fae5c"), (272, "#6f9c4c"), (310, "#5f8f42")))
+cam = at(100, 100, 0, petals(0, 0, 6, 54, 25, "#fffdf6", 0, edge="#d9cfb8") + "".join(line(f"M0 0 L{24 * cos(radians(a)):.0f} {24 * sin(radians(a)):.0f}", 3, "#f7d95c") + f'<circle cx="{26 * cos(radians(a)):.0f}" cy="{26 * sin(radians(a)):.0f}" r="4" fill="#f0a82c"/>' for a in range(0, 360, 20)) + '<circle r="10" fill="#f7d95c"/>')
+ART = f"""<rect width="448" height="333" fill="#e6f1ee"/><path d="M0 190 L90 110 L170 168 L260 90 L360 160 L448 120 V240 H0Z" fill="#c3dbd4"/>{ter}{line("M250 340 C256 280 244 230 250 168", 9, "#7fa84c")}{foliage(250, 290, -60, 130, 56, "#3f7a3c", "oval", 6, 10)}{foliage(252, 270, 60, 130, 56, "#4f8f42", "oval", 6, 10)}{foliage(248, 196, -46, 140, 54, "#7fbc4c", "oval", 6, 10)}{foliage(252, 190, 44, 140, 54, "#8fcc5c", "oval", 6, 10)}{foliage(250, 172, 2, 104, 22, "#b8e07c", "lance", 0)}{line("M100 100 C130 150 170 200 236 246", 6, "#7fa84c")}{foliage(146, 158, -100, 74, 34, "#4f8f42", "oval", 4, 8)}{cam}"""
+save(__file__, ART)

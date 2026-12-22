@@ -1,0 +1,9 @@
+"""Passionflower, a clock face of blue threads, and its wrinkled fruit cut to the golden pulp."""
+from _plant import *
+
+fil = "".join(line(f"M{26 * cos(radians(a)):.0f} {26 * sin(radians(a)):.0f} L{74 * cos(radians(a)):.0f} {74 * sin(radians(a)):.0f}", 3.6, "#5f4fc0") + line(f"M{26 * cos(radians(a)):.0f} {26 * sin(radians(a)):.0f} L{42 * cos(radians(a)):.0f} {42 * sin(radians(a)):.0f}", 3.6, "#7a2f7a") + line(f"M{54 * cos(radians(a)):.0f} {54 * sin(radians(a)):.0f} L{60 * cos(radians(a)):.0f} {60 * sin(radians(a)):.0f}", 3.6, "#ffffff") for a in range(0, 360, 6))
+mid = "".join(at(0, 0, a, line("M0 0 V-28", 6, "#a8bf5c") + '<rect x="-13" y="-34" width="26" height="9" rx="4" fill="#f0c93c"/>') for a in range(0, 360, 72)) + "".join(at(0, 0, a, line("M0 0 V-24", 5, "#8a3f6a") + '<circle cy="-26" r="6" fill="#6a2450"/>') for a in (20, 140, 260)) + '<circle r="10" fill="#c9d67c"/>'
+flower = petals(0, 0, 5, 104, 28, "#e6f0d9", 0, edge="#a8bf8c") + petals(0, 0, 5, 104, 28, "#fbf6ff", 36, edge="#c0b0d9") + fil + '<circle r="28" fill="#e6e9b8"/>' + mid
+half = at(364, 256, -8, '<circle r="50" fill="#5f2f56"/><circle r="42" fill="#f7e6ee"/><circle r="35" fill="#f0a82c"/>' + "".join(f'<ellipse cx="{x}" cy="{y}" rx="6" ry="8" fill="#2a2018"/>' for x, y in ((-18, -12), (0, -20), (18, -10), (-20, 8), (-4, 0), (14, 8), (0, 20), (-12, 22), (22, -24 + 16))))
+ART = f"""{close("#dfeadc", "#eff5ed")}{line("M-10 40 C60 60 120 10 200 20 C290 30 360 0 460 30", 7, "#6fa845")}{line("M330 16 q12 24 -4 34 t10 26 t-10 20", 4, "#8fbc5c")}{"".join(foliage(392, 34, r, 100, 40, "#4f8f42", "egg", 4) for r in (140, 180, 220))}{"".join(foliage(30, 50, r, 100, 40, "#5f9c45", "egg", 4) for r in (130, 170, 210))}{ball("whole", 300, 288, 34, fur("#6a3560"))}{half}{at(186, 156, 0, flower, 1.2)}"""
+save(__file__, ART)

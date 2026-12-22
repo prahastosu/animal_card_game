@@ -1,0 +1,8 @@
+"""Pea pod split open, sweet-pea bloom above, and the root lumps that make this family feed the soil."""
+from _plant import *
+
+pod = lambda n, x, y, r, s, k=6: at(x, y, r, line("M-148 -6 C-166 -14 -176 -26 -190 -28", 8, "#6fae4c") + '<path d="M-150 -6 L-130 -26 L-118 -8 L-130 10Z" fill="#8fcc60"/>' + shaded(n, "M-140 -4 C-100 -48 100 -48 150 -14 C110 44 -90 46 -140 -4Z", *fur("#5f9c45")) + '<path d="M-126 -4 C-90 -34 90 -36 134 -12 C96 26 -84 28 -126 -4Z" fill="#3f7a34"/>' + "".join(ball(f"{n}{i}", (i - (k - 1) / 2) * 38 + 2, -5, 19 - abs(i - (k - 1) / 2) * 1.6, fur("#9ccc4c")) for i in range(k)) + '<path d="M-140 -4 C-90 46 110 44 150 -14 C100 26 -84 28 -140 -4Z" fill="#7fbc54"/>', s)
+bloom = lambda x, y, s, r=0: at(x, y, r, '<path d="M0 0 C-50 -8 -62 -50 -36 -66 C-20 -74 -8 -66 0 -56 C8 -66 20 -74 36 -66 C62 -50 50 -8 0 0Z" fill="#d98ae0" stroke="#a854b0" stroke-width="2.500"/><path d="M0 4 C-28 0 -30 -26 -14 -32 C-6 -34 0 -28 0 -24 C0 -28 6 -34 14 -32 C30 -26 28 0 0 4Z" fill="#8a3f9c"/><path d="M-7 4 C-8 -8 8 -8 7 4 C4 12 -4 12 -7 4Z" fill="#fff0fa"/>', s)
+cr = lambda x, y, k: line(f"M{x} {y} q{k * 22} -18 {k * 30} 2 t{k * 14} 18 t{k * -14} 10", 4, "#7fae4c")
+ART = f"""{close("#d3e6d9", "#e7f2ea")}{line("M60 -10 C80 60 60 130 90 190 M390 -10 C370 60 400 110 372 180", 7, "#6fae4c")}{foliage(70, 70, 70, 84, 46, "#5f9c45", "oval", 4)}{foliage(70, 70, -60, 84, 46, "#4f8f42", "oval", 4)}{foliage(382, 70, -70, 84, 46, "#5f9c45", "oval", 4)}{foliage(382, 70, 60, 84, 46, "#4f8f42", "oval", 4)}{cr(86, 150, 1)}{cr(384, 130, -1)}{line("M84 176 C110 130 150 134 172 98 M380 152 C340 118 300 122 270 88", 5, "#6fae4c")}{bloom(172, 96, 1, -8)}{bloom(270, 84, .84, 10)}{pod("p1", 232, 190, -8, 1.06)}{pod("p2", 250, 276, 6, .86, 5)}"""
+save(__file__, ART)

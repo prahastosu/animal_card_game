@@ -1,0 +1,9 @@
+"""Pumpkin on the vine, golden blossom open for a bee, tendrils corkscrewing."""
+from _plant import *
+
+lob = lambda n, x, w, c: shaded(n, f"M{x} 128 C{x - w} 124 {x - w * 1.25:.0f} 176 {x - w * 1.2:.0f} 220 C{x - w * 1.15:.0f} 274 {x - w * .6:.0f} 306 {x} 304 C{x + w * .6:.0f} 306 {x + w * 1.15:.0f} 274 {x + w * 1.2:.0f} 220 C{x + w * 1.25:.0f} 176 {x + w} 124 {x} 128Z", *fur(c))
+fl = at(372, 118, 12, petals(0, 0, 5, 66, 26, "#f7b82c", 0, "point", edge="#d98a1c", mark=line("M0 -8 V-50", 3, "#d98a1c")) + '<circle r="13" fill="#e88a1c"/>')
+lf = lambda x, y, r, s, c: at(x, y, r, f'<path d="M0 0 C-20 22 -56 16 -62 -12 L-80 -26 L-64 -44 L-70 -70 L-44 -76 L-34 -100 L-12 -92 L0 -112 L12 -92 L34 -100 L44 -76 L70 -70 L64 -44 L80 -26 L62 -12 C56 16 20 22 0 0Z" fill="{c}"/>' + line("M0 0 V-94 M0 -4 L-46 -66 M0 -4 L46 -66 M0 -2 L-60 -22 M0 -2 L60 -22", 4, mix(c, "#ffffff", .4)), s)
+bee = at(304, 66, 14, '<ellipse cx="-2" cy="-14" rx="9" ry="14" fill="#e6f1f7" fill-opacity=".9" transform="rotate(-20)"/><ellipse cx="8" cy="-13" rx="8" ry="13" fill="#e6f1f7" fill-opacity=".9" transform="rotate(16)"/><ellipse rx="19" ry="12" fill="#f0b42c"/>' + line("M-6 -11 V11 M4 -12 V12", 5, "#3a2a1c") + '<circle cx="18" cy="-1" r="8" fill="#3a2a1c"/>')
+ART = f"""{outdoors("#dcebf0", "#c0d6a4", "#8a7a4c", "#6f5a3c")}{line("M-10 306 C60 280 90 150 190 116 C260 96 330 170 380 200 C410 218 430 260 458 266", 10, "#6fa845")}{lf(60, 210, -30, 1, "#4f8f42")}{lf(404, 250, 40, .9, "#4f8f42")}{lob("l1", 120, 58, "#d9701c")}{lob("l5", 302, 58, "#d9701c")}{lob("l2", 160, 56, "#e8822c")}{lob("l4", 262, 56, "#e8822c")}{lob("l3", 211, 52, "#f0943c")}{shaded("stem", "M196 138 C200 116 192 100 178 88 L200 78 C216 92 222 116 228 138Z", *fur("#7a9048"))}{fl}{bee}{line("M330 176 q20 6 14 22 t10 22 t-12 18 M92 146 q-20 -6 -18 -22 t-14 -18 t10 -18", 4, "#8fbc5c")}"""
+save(__file__, ART)

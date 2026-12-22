@@ -1,0 +1,8 @@
+"""Mahogany: a woody fruit splitting in five to fling its winged seeds, and the red timber that emptied forests."""
+from _plant import *
+
+seed = lambda x, y, r, s=1: at(x, y, r, '<path d="M0 0 C-14 -14 -14 -58 2 -78 C16 -58 14 -14 0 0Z" fill="#c98a54"/>' + line("M0 -6 V-66", 2.6, "#96562c") + '<ellipse cy="5" rx="9" ry="12" fill="#7a3f24"/>', s)
+valve = lambda r, c: at(172, 262, r, f'<path d="M0 0 C-34 -20 -40 -100 0 -146 C40 -100 34 -20 0 0Z" fill="{c}"/><path d="M0 -8 C-22 -28 -26 -96 0 -130 C26 -96 22 -28 0 -8Z" fill="#e8c49a"/>')
+log = at(372, 250, 0, '<path d="M-70 -44 H40 A24 44 0 0 1 40 44 H-70Z" fill="#7a4a34"/>' + line("M-60 -20 H20 M-50 6 H26 M-66 26 H18", 4, "#5f3524") + '<ellipse cx="-70" rx="26" ry="44" fill="#c9684c"/>' + "".join(f'<ellipse cx="-70" rx="{a}" ry="{b}" fill="none" stroke="#96402c" stroke-width="3"/>' for a, b in ((19, 33), (12, 21), (5, 9))))
+ART = f"""{close("#d9e6d0", "#ebf2e6")}{feather_leaf([(330, -10), (360, 60), (430, 130)], 84, 32, "#4f8f42", 4, 58, 5, kind="egg")}{feather_leaf([(80, -10), (60, 50), (10, 120)], 80, 30, "#5f9c45", 4, 58, 5, kind="egg")}<ellipse cx="230" cy="300" rx="200" ry="15" fill="#c3d3b4"/>{valve(-58, "#8a5a3c")}{valve(58, "#8a5a3c")}{seed(172, 226, -12)}{seed(180, 224, 14)}{valve(-30, "#96643f")}{valve(30, "#96643f")}{seed(166, 236, -4, 1.05)}{at(172, 262, 0, shaded("core", "M-13 0 C-20 -30 -12 -70 0 -84 C12 -70 20 -30 13 0Z", *fur("#c99a6c")))}{shaded("cup", "M130 256 C140 244 204 244 214 256 C210 288 190 298 172 298 C154 298 134 288 130 256Z", *fur("#8a5a3c"))}{log}{seed(268, 120, 60)}{seed(300, 60, 130, .85)}{seed(68, 180, -40, .85)}"""
+save(__file__, ART)

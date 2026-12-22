@@ -1,0 +1,8 @@
+"""Pineapple: a hundred berries fused into one, guarded by a rosette of sword leaves."""
+from _plant import *
+
+eyes_ = "".join(f'<path d="M{x - 17} {y} L{x} {y - 14} L{x + 17} {y} L{x} {y + 14}Z" fill="#f0b43c" stroke="#a8641c" stroke-width="3.500"/><path d="M{x - 5} {y + 3} L{x} {y - 9} L{x + 5} {y + 3}Z" fill="#6f7a2c"/>' for j, y in enumerate(range(130, 290, 14)) for x in range(130 + j % 2 * 17, 330, 34))
+top = "".join(at(224, 136, r, f'<path d="M-11 0 C-15 {-L * .4:.0f} -8 {-L * .8:.0f} {b} {-L} C8 {-L * .7:.0f} 15 {-L * .4:.0f} 11 0Z" fill="{c}"/>') for r, L, b, c in ((-62, 74, -8, "#3f7a4c"), (62, 74, 8, "#3f7a4c"), (-40, 92, -8, "#4f8f58"), (40, 92, 8, "#4f8f58"), (-20, 108, -5, "#3f7a4c"), (20, 108, 5, "#3f7a4c"), (0, 118, 0, "#5f9c62"), (-30, 60, -5, "#6fae6c"), (30, 60, 5, "#6fae6c"), (-10, 70, 0, "#7fbc78"), (12, 66, 0, "#7fbc78")))
+low = "".join(at(224, 306, r, f'<path d="M-15 0 C-21 {-L * .4:.0f} -12 {-L * .8:.0f} {b} {-L} C12 {-L * .7:.0f} 21 {-L * .4:.0f} 15 0Z" fill="{c}"/>' + line(f"M0 -10 Q0 {-L * .5:.0f} {b * .7:.0f} {-L * .84:.0f}", 3, mix(c, "#ffffff", .35))) for r, L, b, c in ((-88, 200, 24, "#3f7a4c"), (88, 200, -24, "#3f7a4c"), (-68, 210, -16, "#4f8f58"), (68, 210, 16, "#4f8f58"), (-50, 176, -10, "#5f9c62"), (50, 176, 10, "#5f9c62")))
+ART = f"""{close("#f7e6c4", "#fcf3df")}<ellipse cx="224" cy="312" rx="190" ry="16" fill="#d9b884"/>{low}{top}{shaded("pine", "M224 120 C278 120 300 158 300 206 C300 262 272 300 224 300 C176 300 148 262 148 206 C148 158 170 120 224 120Z", *fur("#f0b43c"), eyes_)}{"".join(at(224, 316, r, f'<path d="M-15 0 C-19 -30 -10 -60 0 -84 C10 -60 19 -30 15 0Z" fill="{c}"/>') for r, c in ((-58, "#6fae6c"), (58, "#6fae6c"), (-28, "#7fbc78"), (28, "#7fbc78")))}"""
+save(__file__, ART)
