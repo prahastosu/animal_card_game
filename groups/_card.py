@@ -7,6 +7,7 @@ import re
 import runpy
 import textwrap
 from html import escape
+from math import hypot
 from pathlib import Path
 
 import resvg_py
@@ -81,6 +82,44 @@ def card_svg(node, art):
 </svg>'''
 
 
+def smooth(points, steps=10):
+    """Curve through (x, y, radius) points, as (x, y, radius, normal x, normal y) samples."""
+    p, out = [points[0], *points, points[-1]], []
+    for a, b, c, d in zip(p, p[1:], p[2:], p[3:]):
+        for i in range(steps):
+            t = i / steps
+            out.append([.5 * (2 * q + (r - o) * t + (2 * o - 5 * q + 4 * r - s) * t * t + (3 * q - o - 3 * r + s) * t ** 3)
+                        for o, q, r, s in zip(a, b, c, d)])
+    out.append(list(points[-1]))
+    samples = []
+    for i, (x, y, r) in enumerate(out):
+        (x0, y0, _), (x1, y1, _) = out[max(i - 1, 0)], out[min(i + 1, len(out) - 1)]
+        size = hypot(x1 - x0, y1 - y0) or 1
+        samples.append((x, y, max(r, .3), (y1 - y0) / size, (x0 - x1) / size))
+    return samples
+
+
+def tube(*points):
+    """Outline of a limb, neck or tail: a rounded tube through (x, y, radius) points."""
+    s = smooth(points)
+    up = " L".join(f"{x + nx * r:.1f} {y + ny * r:.1f}" for x, y, r, nx, ny in s)
+    down = " L".join(f"{x - nx * r:.1f} {y - ny * r:.1f}" for x, y, r, nx, ny in reversed(s))
+    a, b = s[-1][2], s[0][2]
+    return f"M{up} A{a:.1f} {a:.1f} 0 0 1 {down} A{b:.1f} {b:.1f} 0 0 1 {s[0][0] + s[0][3] * b:.1f} {s[0][1] + s[0][4] * b:.1f}Z"
+
+
+STONE = ("#c2b9a4", "#a39982", "#766d59")  # extinct animals: light, mid, dark
+STONE_FAR = ("#857b67", "#70675a", "#554d40")  # their far-side limbs
+
+
+def ground(top="#c2baab", base="#a69e8d", tuft="#b3aa99", tufts=((22, 30, -7), (36, 42, 4), (50, 26, 9), (398, 28, -8), (412, 42, 5), (426, 26, 8))):
+    """Plain ground strip with a few grass tufts (x, height, bend). The default is colourless, for extinct animals."""
+    grass = "".join(f'<path d="M{x} 306 q{b} {-h * .6:.0f} {b * 1.6:.0f} {-h} q{-b * .2:.1f} {h * .6:.0f} 8 {h}Z"/>' for x, h, b in tufts)
+    return f'''<path d="M0 302 C90 292 180 296 260 293 C330 290 390 296 448 299 V333 H0Z" fill="{base}"/>
+<path d="M0 302 C90 292 180 296 260 293 C330 290 390 296 448 299 V309 C390 305 330 300 260 303 C180 306 90 302 0 312Z" fill="{top}"/>
+<g fill="{tuft}">{grass}</g>'''
+
+
 def shaded(name, d, light, mid, dark, inside=""):
     """Path `d` lit from above: light top edge, dark underside, then `inside` (texture, markings) clipped to it."""
     return f'''<clipPath id="{name}"><path d="{d}"/></clipPath>
@@ -106,7 +145,7 @@ if __name__ == "__main__":
     assert len(tree) == 619, len(tree)
     for n in tree.values():
         card_svg(n, "")  # every group's text must fit, drawn or not
-    scripts = sorted(p for p in Path(__file__).parent.glob("*.py") if p.name != "_card.py")
+    scripts = sorted(p for p in Path(__file__).parent.glob("*.py") if p.name[0] != "_")
     assert not (bad := [p.name for p in scripts if p.stem not in tree]), bad
     for p in scripts:
         runpy.run_path(str(p))
