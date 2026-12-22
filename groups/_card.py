@@ -6,6 +6,7 @@
 import re
 import runpy
 import textwrap
+from concurrent.futures import ProcessPoolExecutor
 from html import escape
 from math import hypot
 from pathlib import Path
@@ -142,6 +143,10 @@ def save(script, art):
         svg_string=svg, zoom=2, font_files=FONTS, font_family="Fira Sans", skip_system_fonts=True)))
 
 
+def draw(path):
+    runpy.run_path(path)
+
+
 if __name__ == "__main__":
     tree = load_tree()
     assert len(tree) == 619, len(tree)
@@ -149,6 +154,6 @@ if __name__ == "__main__":
         card_svg(n, "")  # every group's text must fit, drawn or not
     scripts = sorted(p for p in Path(__file__).parent.glob("*.py") if p.name[0] != "_")
     assert not (bad := [p.name for p in scripts if p.stem not in tree]), bad
-    for p in scripts:
-        runpy.run_path(str(p))
+    with ProcessPoolExecutor() as pool:
+        list(pool.map(draw, map(str, scripts)))  # list() so a failing card stops the run
     print(f"{len(scripts)} cards written to out/, {len(tree) - len(scripts)} groups still to draw")
