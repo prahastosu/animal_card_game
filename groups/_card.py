@@ -105,7 +105,9 @@ def tube(*points):
     up = " L".join(f"{x + nx * r:.1f} {y + ny * r:.1f}" for x, y, r, nx, ny in s)
     down = " L".join(f"{x - nx * r:.1f} {y - ny * r:.1f}" for x, y, r, nx, ny in reversed(s))
     a, b = s[-1][2], s[0][2]
-    return f"M{up} A{a:.1f} {a:.1f} 0 0 1 {down} A{b:.1f} {b:.1f} 0 0 1 {s[0][0] + s[0][3] * b:.1f} {s[0][1] + s[0][4] * b:.1f}Z"
+    # Discs along the middle fill the pinholes left where a tight bend folds the outline over itself.
+    discs = "".join(f" M{x - r:.1f} {y:.1f} a{r:.1f} {r:.1f} 0 1 1 {2 * r:.1f} 0 a{r:.1f} {r:.1f} 0 1 1 {-2 * r:.1f} 0Z" for x, y, r in ((x, y, r * .85) for x, y, r, _, _ in s[4:-4:4]) if r > 6)
+    return f"M{up} A{a:.1f} {a:.1f} 0 0 1 {down} A{b:.1f} {b:.1f} 0 0 1 {s[0][0] + s[0][3] * b:.1f} {s[0][1] + s[0][4] * b:.1f}Z{discs}"
 
 
 STONE = ("#c2b9a4", "#a39982", "#766d59")  # extinct animals: light, mid, dark

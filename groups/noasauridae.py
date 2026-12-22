@@ -8,10 +8,10 @@ JAW = "M0 14 C24 18 52 15 78 12 C80 18 74 25 62 27 C40 30 14 28 2 24Z"
 
 
 def peg(x, y, rot, length):
-    return at(x, y, rot, f'<path d="M0 -2.600 L{length} 0 L0 2.600Z" fill="#f4efe3" stroke="#8c826c" stroke-width=".8"/>')
+    return at(x, y, rot, f'<path d="M0 -3.600 L{length} 0 L0 3.600Z" fill="#fbf8f0" stroke="#5f5747" stroke-width="1.200" stroke-linejoin="round"/>')
 
 
-pegs = "".join(peg(*p) for p in ((83, 8, 28, 13), (74, 11, 52, 10), (64, 12, 72, 8), (76, 19, 2, 14), (69, 15, -30, 9)))
+pegs = "".join(peg(*p) for p in ((82, 7, 8, 20), (76, 9, 38, 15), (66, 11, 66, 10), (54, 12, 80, 8), (74, 21, -14, 22), (66, 18, -44, 14), (54, 19, -66, 9)))
 ART = f"""{ground()}
 {leg("far", (206, 170), (236, 206), (216, 248), (244, 287), 18, far=True)}
 {arm("arm2", (262, 182), (270, 202), (290, 208), 6, 3, reach=7, nail=6, far=True)}
