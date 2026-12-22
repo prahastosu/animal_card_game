@@ -81,6 +81,15 @@ def card_svg(node, art):
 </svg>'''
 
 
+def shaded(name, d, light, mid, dark, inside=""):
+    """Path `d` lit from above: light top edge, dark underside, then `inside` (texture, markings) clipped to it."""
+    return f'''<clipPath id="{name}"><path d="{d}"/></clipPath>
+<clipPath id="{name}-lit"><path d="{d}" transform="translate(-4 -9)"/></clipPath>
+<g clip-path="url(#{name})"><path d="{d}" fill="{dark}"/>
+<g clip-path="url(#{name}-lit)"><path d="{d}" fill="{light}"/><path d="{d}" fill="{mid}" transform="translate(2 6)"/></g>
+{inside}</g>'''
+
+
 def save(script, art):
     """Write the card for the calling script. `art` is SVG markup on a 448 x 333 canvas."""
     slug = Path(script).stem
