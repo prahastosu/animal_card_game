@@ -1,35 +1,20 @@
-"""Tyrannosaurus rex facing us: broad skull, forward-looking eyes, two-fingered arms, tail swinging behind."""
-from _card import STONE, STONE_FAR, ground, save, shaded, tube
-from _theropod import CREAM, INK, at, claw, line, teeth
+"""Tyrannosaurus rex striding and roaring: huge deep skull, thick neck, heavy body, tiny two-fingered arms."""
+from _card import STONE, ground, save, shaded
+from _theropod import arm, at, body, eye, leg, line, teeth
 
-TAIL = tube((30, 92, 2), (70, 104, 10), (116, 128, 20), (164, 156, 32), (210, 176, 44))
-TORSO = "M224 96 C276 96 306 134 306 178 C306 218 272 244 224 244 C176 244 142 218 142 178 C142 134 172 96 224 96Z"
-SKULL = "M224 18 C254 16 284 26 296 48 C304 64 300 86 290 100 C282 112 276 122 270 138 C262 152 244 158 224 158 C204 158 186 152 178 138 C172 122 166 112 158 100 C148 86 144 64 152 48 C164 26 194 16 224 18Z"
-JAW = "M178 130 C182 164 198 184 224 184 C250 184 266 164 270 130 C254 142 194 142 178 130Z"
-
-
-def side(tag, art):
-    """Draw the right half and mirror it, so the face is symmetrical."""
-    return f'<g id="{tag}">{art}</g><use href="#{tag}" transform="matrix(-1 0 0 1 448 0)"/>'
-
-
-toes = "".join(f'<path d="{tube((276, 274, 9), (x, 288, 8))}" fill="{c}"/>{claw(x, 288, 78, 13, 5)}' for x, c in ((258, STONE[2]), (298, STONE[2]), (278, STONE[1])))
-limb = shaded("leg", tube((272, 192, 36), (292, 226, 24), (278, 252, 14), (276, 276, 12)), *STONE) + toes
-arm = (claw(268, 226, 100, 11, 3.5) + claw(260, 226, 118, 11, 3.5)
-       + shaded("arm", tube((278, 194, 10), (284, 212, 7), (266, 226, 5)), *STONE))
-face = (line("M236 60 C246 50 262 48 280 54", 7, "#5f5747") + '<circle cx="262" cy="68" r="10" fill="#5f5747"/><circle cx="261" cy="68" r="7" fill="#ddd3bd"/><circle cx="259" cy="68" r="4" fill="#2f2a1e"/><circle cx="261" cy="65.500" r="1.500" fill="#fff"/>'
-        + '<ellipse cx="236" cy="118" rx="4.500" ry="6" transform="rotate(24 236 118)" fill="#2f2a1e"/>'
-        + line("M246 84 C252 96 254 108 252 118 M282 84 C278 96 272 104 268 112", 3)
-        + '<path d="M228 32 C236 28 246 30 250 38 C244 42 234 42 228 38Z M228 50 C234 47 240 50 241 56 C236 60 230 58 228 54Z" fill="#8c826c"/>')
+BODY = [(4, 104, 3), (50, 122, 15), (104, 138, 27), (160, 148, 40), (214, 152, 47), (258, 136, 42), (288, 108, 35), (306, 88, 32)]
+SKULL = "M-26 -22 C-20 -44 4 -52 26 -46 C34 -52 46 -50 50 -42 C74 -42 100 -36 114 -22 C122 -12 122 4 114 10 C92 8 72 14 50 10 C34 8 20 14 8 20 C-14 26 -32 4 -26 -22Z"
+JAW = "M-14 4 C6 12 24 4 44 2 C68 0 90 -4 104 -6 C110 2 106 14 94 18 C66 28 26 34 -2 26 C-16 22 -20 12 -14 4Z"
+BACK = """<path d="M0 90 L104 104 L214 98 L250 84 L280 30 L330 70 C300 96 292 124 262 130 L250 118 L236 140 L218 122 L198 142 L180 122 L156 142 L138 122 L112 140 L96 122 L72 132 L58 116 L0 106Z" fill="#776c57"/>"""
+EDGE = '<g stroke="#8c826c" stroke-width="1" stroke-linejoin="round">'  # keeps pale teeth visible on the pale panel
 
 ART = f"""{ground()}
-{shaded("tail", TAIL, *STONE_FAR)}
-{side("limb", limb)}
-{shaded("torso", TORSO, *STONE, f'<path d="M224 120 C262 120 272 170 266 250 H182 C176 170 186 120 224 120Z" fill="{CREAM}"/>' + line("M190 206 Q224 216 258 206 M188 222 Q224 232 260 222", 2.4, "#b7ad97"))}
-{side("arms", arm)}
-{shaded("jaw", JAW, "#a39982", "#8c826c", "#665d4b")}
-<path d="M182 136 C188 160 204 172 224 172 C244 172 260 160 266 136Z" fill="#4a4336"/><path d="M200 166 C206 154 242 154 248 166 C240 173 208 173 200 166Z" fill="#8c7f72"/>
-{teeth(200, 170, 248, 170, 6, -9)}{teeth(184, 140, 206, 151, 3, 13)}{teeth(206, 152, 242, 152, 5, 12)}{teeth(242, 151, 264, 140, 3, 13)}
-{shaded("skull", SKULL, *STONE, '<path d="M208 60 C214 90 206 120 204 160 H244 C242 120 234 90 240 60 C236 44 212 44 208 60Z" fill="#b3a992"/>')}
-{side("face", face)}"""
+{leg("far", (206, 166), (246, 204), (234, 246), (272, 286), 33, far=True, s=1.3)}
+{arm("arm2", (284, 160), (294, 174), (306, 174), 6, 2, rot=20, reach=5, nail=6, far=True)}
+{body("body", BODY, BACK)}
+{leg("near", (172, 158), (198, 214), (148, 246), (150, 286), 41, s=1.45)}
+<path d="M320 80 L418 70 C398 84 390 104 402 134 L330 140 L320 124Z" fill="#4a4336"/><path d="M286 84 L336 80 C326 94 326 108 336 126 L296 126Z" fill="#8c826c"/><path d="M340 122 C350 104 374 104 388 126 L376 134 H342Z" fill="#8c7f72"/>
+{at(312, 112, 18, shaded("jaw", JAW, "#a39982", "#8c826c", "#665d4b") + EDGE + teeth(100, -5, 40, 3, 7, -11) + "</g>", .96)}
+{at(312, 74, -6, EDGE + teeth(114, 8, 48, 9, 7, 15) + "</g>" + shaded("skull", SKULL, *STONE) + line("M112 9 C92 7 72 13 50 9 C36 7 26 10 16 15") + line("M58 -28 C70 -22 76 -12 74 0 M4 -20 C14 -16 18 -4 10 6", 3) + eye(36, -26, 5.4) + '<ellipse cx="108" cy="-13" rx="3.500" ry="2.500" fill="#2f2a1e"/>', .98)}
+{arm("arm", (270, 166), (276, 184), (290, 188), 8, 2, rot=30, reach=6, nail=7)}"""
 save(__file__, ART)
