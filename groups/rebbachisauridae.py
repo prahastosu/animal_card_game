@@ -1,12 +1,12 @@
-"""Nigersaurus mowing ferns: neck down, muzzle wider than its head like a vacuum cleaner."""
+"""Nigersaurus mowing ferns: neck down, broad square-ended muzzle at ground level."""
 from _dinosaur import *
 
 BODY = [(8, 148, 3), (56, 152, 10), (104, 158, 22), (154, 164, 44), (208, 168, 46), (254, 178, 30), (290, 200, 17), (318, 226, 12), (338, 244, 12)]
-HEAD = "M-14 -12 C-4 -24 14 -26 26 -20 C36 -16 40 -14 46 -18 C54 -24 62 -22 62 -12 C64 2 64 14 60 26 C54 30 48 24 42 18 C30 16 14 18 2 17 C-12 14 -20 0 -14 -12Z"
+HEAD = "M-14 -12 C-2 -24 18 -24 32 -17 C44 -14 56 -14 64 -12 C70 -10 72 -4 72 4 C72 14 70 20 62 21 C44 21 20 20 2 17 C-12 14 -20 0 -14 -12Z"
 ART = f"""{ground(tufts=((22, 30, -7), (36, 42, 4), (50, 26, 9)))}
 {column("hf", (174, 186), (190, 242), (182, 291), 25, far=True)}{column("ff", (258, 192), (270, 244), (264, 292), 18, far=True)}
 {body("body", BODY, '<path d="M0 136 L110 126 L200 108 L270 140 L345 226 C310 222 290 196 262 184 C220 164 180 160 140 160 C90 160 40 158 0 156Z" fill="#776c57"/>')}
 {column("h", (144, 182), (158, 240), (146, 293), 33)}{column("f", (228, 192), (238, 246), (230, 294), 23)}
-{at(342, 246, 34, shaded("head", HEAD, *STONE, '<path d="M50 -30 C56 -10 56 10 50 34 H80 V-30Z" fill="#776c57"/>') + "".join(f'<path d="M61 {-14 + i * 5} h6 v3.500 h-6Z" fill="#f4efe3" stroke="#8c826c" stroke-width=".7"/>' for i in range(8)) + eye(16, -8, 5.4) + '<ellipse cx="44" cy="-6" rx="2.600" ry="1.800" fill="#2f2a1e"/>', 1.1)}
+{at(342, 246, 30, shaded("head", HEAD, *STONE, '<path d="M60 -20 C64 -8 64 10 58 30 H84 V-20Z" fill="#776c57"/>') + line("M70 11 C54 12 38 12 26 11") + eye(16, -6, 5.4) + '<ellipse cx="50" cy="-7" rx="3" ry="1.800" fill="#2f2a1e"/>', 1.1)}
 <g fill="#968d7b">{"".join(f'<path d="M{x} 314 q-3 {-h * .5:.0f} {b} {-h} q3 {h * .5:.0f} 8 {h}Z"/>' for x, h, b in ((352, 14, -2), (362, 16, 1), (372, 12, 3), (384, 18, 1), (396, 26, -3), (406, 34, 2), (416, 28, 5), (426, 36, -2), (436, 30, 4)))}</g>"""
 save(__file__, ART)
