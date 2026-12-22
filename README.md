@@ -8,7 +8,7 @@ One Python script per end group of the tree. Each script holds only that group's
 
 - `tree.txt`: names, dates and examples for all 619 cards. Edit text here, not in the scripts.
 - `groups/_card.py`: the shared frame, colours and text layout.
-- `groups/_theropod.py`, `_dinosaur.py`, `_bird.py`, `_reptile.py`, `_pterosaur.py`, `_mammal.py`, `_feather.py`: shared drawing tools (legs, claws, paws, horns, feathers, wings, sails, flippers, fur colours).
+- `groups/_theropod.py`, `_dinosaur.py`, `_bird.py`, `_reptile.py`, `_pterosaur.py`, `_mammal.py`, `_feather.py`, `_fish.py`: shared drawing tools (legs, claws, paws, horns, feathers, wings, sails, flippers, fur colours).
 - `groups/<group>.py`: SVG art on a 448 x 333 canvas. The file name must match the group name in `tree.txt`.
   Living groups use natural colour; extinct groups stay fossil grey-brown. Detail level: match `agaricomycetes.py`. Smooth shapes, one shadow, one highlight, a few bold marks, at most a plain ground strip. No fur strokes, skin texture or scenery.
 - `fonts/`: Fira Sans, SIL Open Font License.
