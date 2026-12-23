@@ -55,7 +55,7 @@ Amorphea
    Holozoa
     Ichthyosporea||fish parasites such as Sphaeroforma
     Choanoflagellata (collar flagellates)||Salpingoeca, Monosiga; closest living relatives of animals
-    Animalia (animals)|~600 Ma–now
+    Animalia (animals)|~600 Ma–now|Living things that eat other living things, and move at some time in their life
 >>Archaeplastida
 Glaucophyta||Cyanophora
 Rhodophyta (red algae)|~1.6 Ga–now|nori, coralline algae, agar and carrageenan seaweeds
@@ -210,90 +210,90 @@ Dikarya
   Ustilaginomycotina (smuts)||corn smut
 >>Animalia
 Ctenophora (comb jellies)|~540 Ma–now|sea gooseberry, Mnemiopsis; may be the first animal branch|d
-Porifera (sponges)|~600 Ma–now
+Porifera (sponges)|~600 Ma–now|No brain, no nerves, no stomach: they live by pumping water through their holes
  Demospongiae (demosponges)||bath sponge, freshwater sponges
  Hexactinellida (glass sponges)||Venus' flower basket
  Calcarea (calcareous sponges)||Sycon
  †Archaeocyatha (archaeocyathids)|525–510 Ma|the first reef-building animals
 Placozoa||Trichoplax, a flat blob with the simplest animal body
 †Vendobionta (Ediacaran biota)|575–539 Ma|Dickinsonia, Charnia, Spriggina, Kimberella|gd
-Cnidaria (cnidarians)|~570 Ma–now
- Anthozoa
+Cnidaria (cnidarians)|~570 Ma–now|Stinging cells that fire like tiny harpoons: jellyfish, corals and sea anemones
+ Anthozoa||Flower animals: they settle in one place and never turn into a jellyfish
   Actiniaria (sea anemones)||clownfish host anemones
   Scleractinia (stony corals)||brain coral, staghorn coral
   Octocorallia (soft corals & sea fans)||sea fans, sea pens, red coral
   †Rugosa & Tabulata (rugose & tabulate corals)|485–252 Ma|Paleozoic reef builders, horn corals
- Medusozoa
+ Medusozoa||Most of them spend part of their life as a swimming jellyfish
   Scyphozoa (true jellyfish)||moon jelly, lion's mane jellyfish
   Cubozoa (box jellyfish)||sea wasp, Irukandji
   Hydrozoa (hydrozoans)||Hydra, Portuguese man o' war
   Staurozoa (stalked jellyfish)||Haliclystus
  Myxozoa||tiny parasites of fish
-Bilateria (bilaterians)|~560 Ma–now
+Bilateria (bilaterians)|~560 Ma–now|Animals with a left and a right side, a front and a back
  Xenacoelomorpha||acoel worms, Xenoturbella|d
- Nephrozoa
-  Protostomia (protostomes)
-   Spiralia
-   Ecdysozoa (moulting animals)
-  Deuterostomia (deuterostomes)
+ Nephrozoa||A gut that runs right through: a mouth at one end and an exit at the other
+  Protostomia (protostomes)||Named for the embryo, where the mouth usually forms first: insects, snails, worms and more
+   Spiralia||In many, the first cells divide in a spiral: snails, squid, earthworms and flatworms
+   Ecdysozoa (moulting animals)||They shed their skin to grow: insects, spiders, crabs and roundworms
+  Deuterostomia (deuterostomes)||Starfish with the animals that have backbones. In the embryo, the rear opening forms first
 >>Spiralia
 Platyhelminthes (flatworms)||planarians, tapeworms, flukes
 Rotifera (rotifers)||bdelloid rotifers, spiny-headed worms
 Bryozoa (moss animals)||lace corals, sea mats
 Brachiopoda (lampshells)|~525 Ma–now|Lingula; huge Paleozoic diversity
 Nemertea (ribbon worms)||bootlace worm, up to 50 m long
-Annelida (segmented worms)
+Annelida (segmented worms)||Most have a body made of repeated rings: earthworms, leeches and bristle worms
  Clitellata (earthworms & leeches)||earthworm, medicinal leech
  'Polychaeta' (bristle worms)||ragworm, fan worms, giant tube worm Riftia, bobbit worm|g
  Sipuncula (peanut worms)||Sipunculus
-Mollusca (molluscs)|~540 Ma–now
+Mollusca (molluscs)|~540 Ma–now|A soft body, a skin that can build a shell and, in most, a rough scraping tongue
  Polyplacophora (chitons)||gumboot chiton
- Gastropoda (snails & slugs)
+ Gastropoda (snails & slugs)||Snails and slugs: one big foot, and a body that twists as it grows
   Patellogastropoda (true limpets)||common limpet
   Vetigastropoda (abalones & top snails)||abalone, top shells, keyhole limpets
   Caenogastropoda (periwinkles, whelks & cone snails)||periwinkles, whelks, conches, cone snails, cowries
-  Heterobranchia
+  Heterobranchia||Land snails and bright sea slugs. Many of them lost their shell
    Stylommatophora (land snails & slugs)||garden snail, giant African snail, leopard slug
    Nudibranchia (nudibranchs, sea slugs)||Spanish dancer, blue dragon
- Bivalvia (bivalves)
+ Bivalvia (bivalves)||Two shells joined by a hinge. Most filter their food from the water
   Unionida (freshwater mussels)||pearly mussels
-  Pteriomorphia
+  Pteriomorphia||Oysters, mussels and scallops. Many tie or glue themselves to the rock
    Ostreidae (oysters)||Pacific oyster, European flat oyster
    Mytilidae (mussels)||blue mussel, green-lipped mussel
    Pectinidae (scallops)||king scallop, bay scallop
-  Heterodonta
+  Heterodonta||Cockles, clams and giant clams, with hinge teeth that keep both shells lined up
    Cardiida & Venerida (clams & cockles)||giant clam, cockles, quahog
    †Hippuritida (rudists)|~160–66 Ma|reef-building bivalves of the Cretaceous
  Scaphopoda (tusk shells)||Dentalium
- Cephalopoda (cephalopods)|~520 Ma–now
+ Cephalopoda (cephalopods)|~520 Ma–now|Arms around the head, big eyes and a jet of water to swim with
   'Nautiloidea' (nautiloids)||chambered nautilus, †Cameroceras (giant straight shell)|g
   †Ammonoidea (ammonites)|410–66 Ma|Dactylioceras, coiled and bizarre heteromorphs like Nipponites
-  Coleoidea (squids & octopuses)
+  Coleoidea (squids & octopuses)||The shell moved inside the body or disappeared. Fast colour changes and sharp minds
    †Belemnoidea (belemnites)|~300–66 Ma|bullet-shaped fossils of squid-like animals
    Decapodiformes (squids & cuttlefish)||giant squid, colossal squid, cuttlefish
    Octopodiformes (octopuses & vampire squid)||common octopus, blue-ringed octopus, dumbo octopus, vampire squid
 >>Ecdysozoa
-Nematoida
+Nematoida||Thin round worms without rings. Some horsehair worms drive crickets into the water
  Nematoda (roundworms)||C. elegans, Ascaris, hookworm, heartworm
  Nematomorpha (horsehair worms)||Gordius
 Scalidophora (penis worms & mud dragons)||priapulids, kinorhynchs, †Ottoia
-Panarthropoda
+Panarthropoda||Animals with paired legs and claws: arthropods, velvet worms and water bears
  Tardigrada (water bears)||they survive the vacuum of space
  Onychophora (velvet worms)||Peripatus
  †'Lobopodia' (lobopodians)|~520–300 Ma|Hallucigenia, Aysheaia|g
  †Radiodonta (radiodonts)|~520–400 Ma|Anomalocaris, Aegirocassis, Hurdia
- Arthropoda (arthropods)|~530 Ma–now
+ Arthropoda (arthropods)|~530 Ma–now|A hard outer skeleton and jointed legs. More kinds than all other animals together
 >>Arthropoda
 †Trilobita (trilobites)|521–252 Ma|Paradoxides, Phacops, Isotelus, Walliserops
-Chelicerata (chelicerates)
+Chelicerata (chelicerates)||No antennae. The first pair of limbs are small pincers or fangs
  Pycnogonida (sea spiders)||Pycnogonum
  Xiphosura (horseshoe crabs)||Atlantic horseshoe crab
  †Eurypterida (sea scorpions)|467–252 Ma|Jaekelopterus (2.5 m), Pterygotus, Eurypterus
- Arachnida (arachnids)
+ Arachnida (arachnids)||Eight legs: spiders, scorpions, mites and harvestmen
   Scorpiones (scorpions)||emperor scorpion, deathstalker
-  Araneae (spiders)
+  Araneae (spiders)||Spiders: silk from the rear and, in nearly all, venom in the fangs
    Mygalomorphae (tarantulas & trapdoor spiders)||goliath birdeater, funnel-web spider
-   Araneomorphae (modern spiders)
+   Araneomorphae (modern spiders)||Modern spiders. Their fangs close against each other like pincers
     Araneidae (orb weavers)||garden spider, golden silk orb-weaver
     Theridiidae (cobweb spiders & widows)||black widow, redback, house spider
     Lycosidae (wolf spiders)||tarantula wolf spider
@@ -301,44 +301,44 @@ Chelicerata (chelicerates)
   Acari (mites & ticks)||dust mites, deer tick, velvet mite|d
   Opiliones (harvestmen)||daddy longlegs
   Solifugae (camel spiders)||sun spiders
-Mandibulata
- Myriapoda (myriapods)
+Mandibulata||Chewing jaws, and antennae on the head: centipedes, crabs and insects
+ Myriapoda (myriapods)||Centipedes have one pair of legs per ring. Millipedes have two on most
   Chilopoda (centipedes)||giant centipede, house centipede
   Diplopoda (millipedes)||giant African millipede, †Arthropleura (2.6 m)
- Pancrustacea
+ Pancrustacea||Crabs and shrimps with the insects, which grew out of the crustacean family
   Oligostraca||seed shrimps (ostracods), fish lice, tongue worms
-  Multicrustacea
+  Multicrustacea||Most of the animals we call crustaceans: crabs, shrimps, barnacles and woodlice
    Hexanauplia (barnacles & copepods)||acorn barnacles, goose barnacles, copepods|d
-   Malacostraca
+   Malacostraca||Crabs, lobsters, krill and woodlice, all built on one plan of head, chest and tail
     Stomatopoda (mantis shrimps)||peacock mantis shrimp
     Euphausiacea (krill)||Antarctic krill
     Isopoda (isopods)||woodlice (pill bugs), giant deep-sea isopod
     Amphipoda (amphipods)||beach hoppers, skeleton shrimp
-    Decapoda (decapods)
+    Decapoda (decapods)||Ten walking legs, and in many the front pair are claws
      Dendrobranchiata (prawns)||tiger prawn, whiteleg shrimp
-     Pleocyemata (egg-brooding decapods)
+     Pleocyemata (egg-brooding decapods)||The mother carries the eggs under her tail until they hatch
       Caridea (true shrimps)||pistol shrimp, cleaner shrimp, brown shrimp
       Achelata (spiny & slipper lobsters)||spiny lobster, slipper lobster
       Astacidea (true lobsters & crayfish)||American lobster, European lobster, crayfish
       Anomura (hermit & king crabs)||hermit crab, king crab, coconut crab
       Brachyura (true crabs)||blue crab, fiddler crab, Japanese spider crab
-  Allotriocarida
+  Allotriocarida||Water fleas, cave remipedes and insects: a family found mostly by DNA
    Branchiopoda (branchiopods)||brine shrimp (sea monkeys), Daphnia, tadpole shrimp
    Remipedia (remipedes)||blind cave crustaceans
-   Hexapoda (six-legged)|~410 Ma–now
+   Hexapoda (six-legged)|~410 Ma–now|Six legs and a body in three parts: insects and springtails
     Collembola (springtails)||soil-dwelling jumpers
     Insecta (insects)|~410 Ma–now|six legs, three body parts and, in most, two pairs of wings
 >>Insecta
 Archaeognatha (bristletails)||jumping bristletails
 Zygentoma (silverfish & firebrats)||silverfish
-Pterygota (winged insects)|~330 Ma–now
+Pterygota (winged insects)|~330 Ma–now|Insects with wings: the first animals ever to fly
  Ephemeroptera (mayflies)||adults live about a day
  Odonata (dragonflies & damselflies)||emperor dragonfly, damselflies
  †Meganisoptera (griffinflies)|~320–250 Ma|Meganeura, with a 70 cm wingspan
  †Palaeodictyoptera (beaked Paleozoic insects)|320–252 Ma|Stenodictya
- Neoptera
-  Polyneoptera
-   Orthoptera (grasshoppers & crickets)
+ Neoptera||Insects that can fold their wings back over the body
+  Polyneoptera||Grasshoppers, cockroaches, mantises and stick insects. The young look like small adults
+   Orthoptera (grasshoppers & crickets)||Strong back legs for jumping, and songs made by rubbing body parts together
     Caelifera (grasshoppers & locusts)||desert locust, lubber grasshoppers
     Ensifera (crickets & katydids)||field cricket, katydids, mole crickets, wētā
    Phasmatodea (stick & leaf insects)||walking stick, leaf insect
@@ -346,56 +346,56 @@ Pterygota (winged insects)|~330 Ma–now
    Mantodea (mantises)||praying mantis, orchid mantis
    Dermaptera (earwigs)||common earwig
    Plecoptera (stoneflies)||nymphs live in clean streams
-  Paraneoptera
-   Hemiptera (bugs)
+  Paraneoptera||Bugs, lice and thrips. Many have mouths for sucking juice or blood
+   Hemiptera (bugs)||True bugs, with a beak like a straw for sucking sap or blood
     Sternorrhyncha (aphids, scale insects & whiteflies)||aphids, scale insects, whiteflies, psyllids
     Auchenorrhyncha (cicadas & hoppers)||cicadas, leafhoppers, spittlebugs, lanternflies|d
     Heteroptera (true bugs)||stink bugs, bed bugs, water striders, assassin bugs
    Psocodea (lice & booklice)||head louse, booklice
    Thysanoptera (thrips)||thunderflies
-  Holometabola (complete metamorphosis)|~300 Ma–now
-   Hymenoptera
+  Holometabola (complete metamorphosis)|~300 Ma–now|A complete change: egg, larva, pupa and adult. Most insects grow up this way
+   Hymenoptera||Sawflies, wasps, bees and ants. Tiny hooks join the front and back wings
     'Symphyta' (sawflies & wood wasps)||pine sawfly, horntail|g
-    Apocrita (wasp-waisted)
+    Apocrita (wasp-waisted)||The narrow waist: wasps, bees and ants
      'Parasitica' (parasitoid wasps)||ichneumon wasps, fig wasps|g
-     Aculeata (stinging)
+     Aculeata (stinging)||The egg-laying tube became a sting, so only females can sting
       Formicidae (ants)||leafcutter ants, army ants, fire ants
       Vespidae (social wasps)||hornets, yellowjackets, paper wasps
       Anthophila (bees)||honeybee, bumblebee, carpenter bee
    Neuropterida (lacewings & kin)||green lacewing, antlion, snakeflies, dobsonfly
-   Coleoptera (beetles)|~300 Ma–now
+   Coleoptera (beetles)|~300 Ma–now|The front wings became hard covers. Around 400,000 known kinds
     Adephaga (ground & diving beetles)||tiger beetles, bombardier beetle, diving beetles
-    Polyphaga
+    Polyphaga||About nine in ten beetles, from dung beetles to ladybirds and fireflies
      Scarabaeoidea (scarabs & stag beetles)||dung beetle, rhinoceros beetle, Goliath beetle, stag beetle
      Curculionoidea (weevils)||boll weevil, giraffe weevil
      Coccinellidae (ladybirds)||seven-spot ladybird
      Lampyridae (fireflies)||glowing lightning bugs
      Cerambycidae (longhorn beetles)||titan beetle
-   Panorpida
+   Panorpida||Flies, fleas and scorpionflies
     Mecoptera (scorpionflies)||Panorpa
     Siphonaptera (fleas)||cat flea, rat flea
-    Diptera (flies)
+    Diptera (flies)||True flies: one pair of wings, and two small knobs that keep them steady
      Culicidae (mosquitoes)||Aedes, Anopheles
      Tipulidae (crane flies)||leatherjackets
      Drosophilidae (fruit flies)||Drosophila
      Muscidae & Calliphoridae (houseflies & blowflies)||housefly, bluebottle
      Syrphidae (hoverflies)||bee-mimicking flies
      Tabanidae (horseflies)||deer flies, clegs
-   Amphiesmenoptera
+   Amphiesmenoptera||Moths and butterflies with the caddisflies. Their wings carry scales or fine hairs
     Trichoptera (caddisflies)||case-building larvae
-    Lepidoptera (butterflies & moths)|~200 Ma–now
+    Lepidoptera (butterflies & moths)|~200 Ma–now|Wings covered in tiny scales and, in most, a tongue that rolls up like a spring
      Tineidae (clothes moths)||webbing clothes moth|g
      Bombycoidea (silk & hawk moths)||silkworm moth, atlas moth, hawk moths
      Noctuoidea (owlet & tiger moths)||armyworm, tiger moths
-     Papilionoidea (butterflies)
+     Papilionoidea (butterflies)||Butterflies: most fly by day and have a small club at the tip of each antenna
       Papilionidae (swallowtails)||birdwings, swallowtails, Apollo
       Hesperiidae (skippers)||silver-spotted skipper
       Pieridae (whites & sulphurs)||cabbage white, brimstone
       Lycaenidae (blues & coppers)||common blue, hairstreaks, coppers
       Nymphalidae (brush-footed butterflies)||monarch, morpho, painted lady, peacock butterfly
 >>Deuterostomia
-Ambulacraria
- Echinodermata (echinoderms)|~520 Ma–now
+Ambulacraria||Starfish and sea urchins with the acorn worms, their wormy cousins
+ Echinodermata (echinoderms)|~520 Ma–now|Bodies mostly built in fives, moved by hundreds of tiny water-powered feet
   Crinoidea (sea lilies & feather stars)||they carpeted Paleozoic seafloors
   Asteroidea (starfish)||crown-of-thorns, sunflower star
   Ophiuroidea (brittle stars)||basket stars
@@ -403,39 +403,39 @@ Ambulacraria
   Holothuroidea (sea cucumbers)||sea apple
   †Blastoidea (blastoids)|~460–252 Ma|Pentremites
  Hemichordata (acorn worms)||acorn worms, †graptolites (Paleozoic colonies)
-Chordata (chordates)|~530 Ma–now
+Chordata (chordates)|~530 Ma–now|A stiff rod along the back at some time in life. In us the backbone takes its place
  Cephalochordata (lancelets)||amphioxus
- Olfactores
+ Olfactores||Sea squirts look like bags, but they are the closest cousins of animals with backbones
   Tunicata (sea squirts & salps)||sea squirts, salps, larvaceans
   Vertebrata (vertebrates)|~520 Ma–now|animals with a backbone and a skull
 >>Vertebrata
 †Myllokunmingiida (earliest jawless fish)|~518 Ma|Haikouichthys, Myllokunmingia|g
 †Conodonta (conodonts)|~500–200 Ma|eel-like; known mostly from tiny teeth|d
-Cyclostomi (living jawless fish)
+Cyclostomi (living jawless fish)||Fish without jaws: slimy hagfish, and lampreys with a round toothed mouth
  Myxini (hagfish)||slime-producing scavengers
  Petromyzontiformes (lampreys)||sea lamprey
 †Heterostraci (armoured jawless fish)|~480–370 Ma|Pteraspis, Doryaspis
 †Osteostraci (head-shield fish)|~430–370 Ma|Cephalaspis; horseshoe-shaped head shields
-Gnathostomata (jawed vertebrates)|~440 Ma–now
+Gnathostomata (jawed vertebrates)|~440 Ma–now|Animals with jaws, which likely grew from the supports of the gills. Nearly all vertebrates
  †'Placodermi' (armoured fish)|430–359 Ma|Dunkleosteus, Bothriolepis, Materpiscis|g
- Chondrichthyes (cartilaginous fish)|~440 Ma–now
- Osteichthyes (bony vertebrates)|~425 Ma–now
-  Actinopterygii (ray-finned fish)|~420 Ma–now
-  Sarcopterygii (lobe-finned fish & tetrapods)|~420 Ma–now
+ Chondrichthyes (cartilaginous fish)|~440 Ma–now|A skeleton of light cartilage instead of bone: sharks, rays and chimaeras
+ Osteichthyes (bony vertebrates)|~425 Ma–now|A skeleton of real bone. All land animals with backbones belong here too
+  Actinopterygii (ray-finned fish)|~420 Ma–now|Fins held up by thin rays. About half of all animals with a backbone
+  Sarcopterygii (lobe-finned fish & tetrapods)|~420 Ma–now|Fins on a fleshy, bony base. One line of them became four-legged animals, and us
 >>Chondrichthyes
 †'Acanthodii' (spiny sharks)|440–270 Ma|Climatius, Acanthodes; early shark relatives|g
 †Eugeneodontida (buzz-saw sharks)|300–250 Ma|Helicoprion and its tooth whorl|d
 Holocephali (chimaeras, ratfish)||spotted ratfish, elephantfish
-Elasmobranchii
+Elasmobranchii||Sharks and rays: open gill slits, and skin as rough as sandpaper
  †Symmoriiformes (anvil-finned sharks)|370–300 Ma|Stethacanthus, Falcatus
  †Hybodontiformes (hybodont sharks)|~360–66 Ma|Hybodus
- Selachimorpha (sharks)
-  Galeomorphii
+ Selachimorpha (sharks)||Modern sharks. They grow new teeth all their life
+  Galeomorphii||Great whites, hammerheads and whale sharks: most of the sharks people know
    Carcharhiniformes (ground sharks)||tiger shark, hammerheads, bull shark, catsharks
    Lamniformes (mackerel sharks)||great white, mako, megamouth, †megalodon
    Orectolobiformes (carpet sharks)||whale shark, nurse shark, wobbegong
    Heterodontiformes (bullhead sharks)||Port Jackson shark
-  Squalomorphii
+  Squalomorphii||Many live in deep water: dogfish, angel sharks, sawsharks and the frilled shark
    Squaliformes (dogfish sharks)||spiny dogfish, Greenland shark, cookiecutter shark
    Squatiniformes & Pristiophoriformes (angel sharks & sawsharks)||Pacific angelshark
    Hexanchiformes (cow & frilled sharks)||frilled shark, bluntnose sixgill
@@ -443,27 +443,27 @@ Elasmobranchii
 >>Actinopterygii
 Polypteriformes (bichirs & reedfish)||air-breathing African fish
 Acipenseriformes (sturgeons & paddlefish)||beluga sturgeon (caviar), American paddlefish
-Neopterygii
+Neopterygii||Fish with lighter scales and jaws that open fast. Nearly all living fish are here
  Lepisosteiformes (gars)||alligator gar
  Amiiformes (bowfin)||Amia calva
  Teleostei (teleosts)|~250 Ma–now|about 96% of all fish species
   †Ichthyodectiformes|~160–66 Ma|Xiphactinus, a 6 m predator
   Osteoglossomorpha (bonytongues)||arapaima, arowana, elephantnose fish
   Elopomorpha (eels & tarpons)||moray eel, freshwater eel, tarpon
-  Otocephala
+  Otocephala||Herrings with carp and catfish. In many, the air bladder helps the ear to hear
    Clupeiformes (herrings & anchovies)||sardine, herring, anchovy
-   Ostariophysi
+   Ostariophysi||Tiny bones carry sound from the air bladder to the ear. Most river fish are here
     Cypriniformes (carps & minnows)||goldfish, koi, zebrafish
     Characiformes (characins)||piranhas, tetras
     Siluriformes (catfish)||wels catfish, Mekong giant catfish, electric catfish
     Gymnotiformes (electric eels & knifefish)||electric eel
-  Euteleostei
+  Euteleostei||Most of the fish we know, from salmon and cod to tuna and seahorses
    Esociformes (pikes & mudminnows)||northern pike
    Salmoniformes (salmon & trout)||Atlantic salmon, rainbow trout
    Myctophiformes (lanternfish)||glowing deep-sea fish
    Gadiformes (cods & hakes)||Atlantic cod, haddock, hake
    Lampriformes (oarfish & opahs)||giant oarfish, opah (a warm-blooded fish)
-   Percomorpha (spiny-rayed fish)|~100 Ma–now
+   Percomorpha (spiny-rayed fish)|~100 Ma–now|A huge group of fish: seahorses, tuna, anglerfish and pufferfish
     Scombridae (tunas & mackerels)||bluefin tuna, mackerel
     Syngnathiformes (seahorses & pipefish)||seahorses, sea dragons
     Gobiiformes (gobies)||mudskippers
@@ -479,24 +479,24 @@ Neopterygii
     Tetraodontiformes (pufferfish & ocean sunfish)||pufferfish, Mola mola, triggerfish
 >>Sarcopterygii
 Actinistia (coelacanths)||Latimeria, †Mawsonia
-Rhipidistia
+Rhipidistia||Lungfish are the closest living fish to us and to all other land animals
  Dipnoi (lungfish)||Australian, African and South American lungfish
- Tetrapodomorpha
+ Tetrapodomorpha||From fish with strong fins to the first animals with legs
   †Rhizodontida (rhizodonts)|~377–310 Ma|Rhizodus, giant river predators
   †Tristichopteridae (tristichopterids)|~385–360 Ma|Eusthenopteron, Hyneria
   †Elpistostegalia (fish with legs)|~385–375 Ma|Tiktaalik, Panderichthys, Elpistostege|g
-  Tetrapoda (four-limbed vertebrates)|~370 Ma–now
+  Tetrapoda (four-limbed vertebrates)|~370 Ma–now|Four limbs with fingers or toes. Snakes and whales had four-legged ancestors
 >>Tetrapoda
 †'Ichthyostegalia' (first four-limbed vertebrates)|~370–350 Ma|Acanthostega, Ichthyostega, Tulerpeton|g
 †Temnospondyli (temnospondyls)|~330–120 Ma|Eryops, Mastodonsaurus, Koolasuchus|d
-Lissamphibia (modern amphibians)|~250 Ma–now
- Anura (frogs & toads)
+Lissamphibia (modern amphibians)|~250 Ma–now|Frogs, salamanders and legless caecilians. They breathe partly through damp skin
+ Anura (frogs & toads)||Frogs and toads: long back legs and, once grown up, no tail
   Pipidae (clawed frogs)||African clawed frog, Surinam toad
   Bufonidae (toads)||cane toad, common toad
   Hylidae (tree frogs)||red-eyed tree frog, green tree frog
   Dendrobatidae (poison dart frogs)||golden poison frog, strawberry poison frog
   Ranidae (true frogs)||common frog, American bullfrog
- Caudata (salamanders & newts)
+ Caudata (salamanders & newts)||Salamanders and newts: long tails, and many can grow back a lost leg
   Cryptobranchoidea (giant salamanders)||Chinese giant salamander, hellbender
   Salamandroidea (newts & most salamanders)||axolotl, great crested newt, fire salamander, lungless salamanders, olm
  Gymnophiona (caecilians)||limbless burrowing amphibians

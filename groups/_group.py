@@ -67,3 +67,15 @@ def pool(y, colour="#6fb3c8", foam="#b5dfe9"):
     """Water in front, from `y` down."""
     return (f'<path d="M0 {y} C70 {y - 10} 130 {y + 8} 210 {y} C290 {y - 8} 360 {y + 8} 448 {y - 2} V333 H0Z" fill="{colour}"/>'
             + line(f"M24 {y + 18} h54 M300 {y + 16} h70 M150 {y + 30} h50", 4, foam))
+
+
+def seabed(y=276):
+    """Shallow sea; the sandy floor starts at height y."""
+    return ('<rect width="448" height="333" fill="#6fb0cc"/><path d="M0 0 H448 V40 C330 62 220 30 110 50 C60 58 30 54 0 46Z" fill="#9fd0e0"/>'
+            f'<path d="M0 {y} C110 {y - 14} 220 {y + 6} 320 {y - 6} C370 {y - 12} 420 {y - 6} 448 {y - 2} V333 H0Z" fill="#dcc79a"/><path d="M0 314 C120 304 320 308 448 316 V333 H0Z" fill="#c9b07c"/>')
+
+
+def leafy():
+    """Pale close-up background with big soft leaves in the corners, for small animals seen from above."""
+    leaf = lambda x, y, r, s: f'<g transform="translate({x} {y}) rotate({r}) scale({s})"><path d="M0 0 C40 -46 120 -50 180 0 C120 50 40 46 0 0Z" fill="#cbe0b6"/><path d="M0 0 H170" stroke="#b7d19f" stroke-width="4"/></g>'
+    return '<rect width="448" height="333" fill="#e6f0da"/>' + leaf(-30, 60, -28, 1) + leaf(300, 350, -40, 1.1) + leaf(470, 40, 160, .9) + leaf(-20, 300, 12, .9)
