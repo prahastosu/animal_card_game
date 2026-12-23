@@ -2,15 +2,15 @@ LUCA (last universal common ancestor)|~4.2 Ga|the cell population all life desce
  Bacteria (bacteria)|~3.5 Ga–now|single cells with no nucleus; found almost everywhere on Earth
  Archaea (archaea, including eukaryotes)|~3.5 Ga–now|in the current two-domain tree, eukaryotes grew out of the archaea|d
 >>Bacteria
-Terrabacteria
+Terrabacteria||Mostly tough bacteria. Many have a thick wall, and some can survive drying out on land
  Cyanobacteriota (blue-green algae)|~2.7 Ga–now|Spirulina, Nostoc, Prochlorococcus, stromatolite builders; they filled the air with oxygen
  Bacillota (Firmicutes)||Bacillus, Lactobacillus, Clostridium, Staphylococcus
  Mycoplasmatota||Mycoplasma, the smallest free-living cells
  Actinomycetota (Actinobacteria)||Streptomyces (antibiotics), Mycobacterium (TB), Bifidobacterium
  Chloroflexota (green non-sulfur bacteria)||Chloroflexus
  Deinococcota||Deinococcus radiodurans, Thermus aquaticus
-Gracilicutes
- Pseudomonadota (Proteobacteria)
+Gracilicutes||Mostly bacteria with a thin wall and an extra skin outside. Some swim, some hunt in packs
+ Pseudomonadota (Proteobacteria)||A huge group: gut bacteria, germs and helpers in roots. Our cells' power units came from here
   Alphaproteobacteria||Rhizobium, Rickettsia, Wolbachia; mitochondria came from this group
   Gammaproteobacteria||E. coli, Salmonella, Vibrio (cholera), Pseudomonas
  Campylobacterota||Helicobacter, Campylobacter
@@ -23,76 +23,76 @@ Gracilicutes
  Planctomycetota||Gemmata, anammox bacteria
 Aquificota (hot-spring bacteria)||Aquifex|d
 >>Archaea
-Methanobacteriota (Euryarchaeota)
+Methanobacteriota (Euryarchaeota)||Archaea that make methane, love salt or love heat. Some live in cows and in our gut
  Methanogens (methane makers)||Methanobrevibacter (gut), Methanococcus; they make natural gas
  Halobacteria (salt lovers)||Halobacterium, square-celled Haloquadratum; pink salt lakes
  Thermococci (heat lovers)||Pyrococcus furiosus, which lives at 100 °C
 DPANN (nano-archaea)||Nanoarchaeum, tiny parasites of other archaea
-Proteoarchaeota
+Proteoarchaeota||Heat-loving archaea and the Asgard archaea, the line that led to all complex cells
  Thermoproteota (TACK group)||Sulfolobus, Nitrosopumilus (ocean ammonia oxidiser)
  Asgardarchaeota (Asgard archaea)||Prometheoarchaeum, Lokiarchaeia, Heimdallarchaeia; closest relatives of eukaryotes
   Eukaryota (eukaryotes, cells with a nucleus)|~1.8 Ga–now|cells that keep their DNA in a nucleus: every animal, plant, fungus and more
 >>Eukaryota
-Discoba (excavates)
+Discoba (excavates)||Single cells. Many swim with a whip, some live by light and a few cause disease
  Euglenozoa||Euglena, Trypanosoma (sleeping sickness), Leishmania
  Heterolobosea||Naegleria (the 'brain-eating amoeba')
  Jakobida (jakobids)||Andalucia, which has the most bacteria-like mitochondria
 Metamonada||Giardia, Trichomonas; oxygen-free parasites|d
-Diaphoretickes
- Archaeplastida (plants, broad sense)|~1.6 Ga–now
- SAR (SAR supergroup)
+Diaphoretickes||Plants with many kinds of algae and single cells. Most of them can live by light
+ Archaeplastida (plants, broad sense)|~1.6 Ga–now|Plants with red and green algae. An ancestor swallowed a blue-green bacterium and kept it
+ SAR (SAR supergroup)||Named from three groups: stramenopiles, alveolates and rhizaria. Mostly single cells, plus kelp
  Haptophyta (coccolithophores)||Emiliania huxleyi; chalk of the White Cliffs of Dover
  Cryptophyta (cryptomonads)||Guillardia
-Amorphea
+Amorphea||Amoebas, fungi and animals. Many of their cells can change shape
  Amoebozoa (amoebas & slime moulds)||Amoeba proteus, Physarum, Dictyostelium, Entamoeba
- Obazoa
+ Obazoa||Fungi and animals with a few small gliding cells
   Apusomonadida & Breviatea (gliding flagellates)||tiny gliding flagellates
-  Opisthokonta
-   Holomycota
+  Opisthokonta||Mushrooms are closer to us than to plants. The swimming cells push with a tail at the back
+   Holomycota||Fungi and their closest relatives, small amoebas with thin spikes
     Nucleariida||Fonticula, Nuclearia
-    Fungi (fungi)|~1 Ga–now
+    Fungi (fungi)|~1 Ga–now|They digest food outside the body and soak it up: mushrooms, moulds and yeasts
     †Prototaxites|430–360 Ma|8 m trunk-like giant of the Devonian; may be a lost lineage of its own|d
-   Holozoa
+   Holozoa||Animals and their closest single-celled relatives
     Ichthyosporea||fish parasites such as Sphaeroforma
     Choanoflagellata (collar flagellates)||Salpingoeca, Monosiga; closest living relatives of animals
     Animalia (animals)|~600 Ma–now|Living things that eat other living things, and move at some time in their life
 >>Archaeplastida
 Glaucophyta||Cyanophora
 Rhodophyta (red algae)|~1.6 Ga–now|nori, coralline algae, agar and carrageenan seaweeds
-Viridiplantae (green plants)
+Viridiplantae (green plants)||Green plants and green algae: the same green colour and starch kept inside the green parts
  Chlorophyta (green algae)||Chlamydomonas, Volvox, sea lettuce (Ulva)
- Streptophyta
+ Streptophyta||Land plants with the freshwater algae they came from
   Charophyta (stoneworts & kin)||Chara, Spirogyra, Zygnema; the algae closest to land plants|g
-  Embryophyta (land plants)|~470 Ma–now
+  Embryophyta (land plants)|~470 Ma–now|Plants of the land. The mother plant protects and feeds the young plant
    Marchantiophyta (liverworts)||Marchantia
    Bryophyta (mosses)||Sphagnum (peat moss), haircap moss
    Anthocerotophyta (hornworts)||Anthoceros
-   Tracheophyta (vascular plants)|~430 Ma–now
+   Tracheophyta (vascular plants)|~430 Ma–now|Pipes inside the stem carry water and food, so plants could grow tall
     †Rhyniophyta (first vascular plants)|430–390 Ma|Cooksonia, Rhynia|g
-    Lycopodiophyta (lycophytes)|~410 Ma–now
+    Lycopodiophyta (lycophytes)|~410 Ma–now|Small today, but giant ones were a big part of the coal forests
      Lycopodiales (clubmosses)||Lycopodium, ground pine
      Selaginellales & Isoetales (spikemosses & quillworts)||Selaginella (resurrection plant), Isoetes
      †Lepidodendrales (scale trees)|360–250 Ma|Lepidodendron, Sigillaria; 40 m trees of the coal forests
-    Euphyllophyta
-     Polypodiophyta (ferns & horsetails)|~390 Ma–now
+    Euphyllophyta||Ferns, horsetails and seed plants: true leaves with many veins
+     Polypodiophyta (ferns & horsetails)|~390 Ma–now|Ferns and horsetails. They spread by spores and have no seeds or flowers
       Equisetales (horsetails)||Equisetum, †Calamites (tree horsetail)
       Psilotales & Ophioglossales (whisk ferns & adder's-tongues)||Psilotum, Ophioglossum
       Marattiales (king ferns)||Angiopteris
       Polypodiales & kin (most ferns)||tree ferns, bracken, Boston fern, water fern Azolla
-     Lignophyta (woody plants)
+     Lignophyta (woody plants)||A ring of growing cells makes wood year after year, so trunks get thicker
       †Progymnospermophyta (progymnosperms)|385–320 Ma|Archaeopteris, the first true trees|g
-      Spermatophyta (seed plants)|~365 Ma–now
+      Spermatophyta (seed plants)|~365 Ma–now|A seed carries its own food and a coat, so it can wait and travel
        †Pteridospermatophyta (seed ferns)|365–66 Ma|Medullosa, Glossopteris|g
-       Acrogymnospermae (gymnosperms)|~310 Ma–now
+       Acrogymnospermae (gymnosperms)|~310 Ma–now|Naked seeds, with no fruit around them: conifers, cycads and ginkgo
         Cycadales (cycads)||Cycas (sago palm), Zamia
         Ginkgoales (ginkgo)||Ginkgo biloba, last survivor of a big Mesozoic group
-        Pinophyta (conifers & gnetophytes)
+        Pinophyta (conifers & gnetophytes)||Mostly cone trees. The oldest, tallest and heaviest trees are here
          Pinaceae (pine family)||pine, spruce, fir, larch, cedar
          Gnetales (gnetophytes)||Welwitschia, Ephedra, Gnetum|d
-         Araucariales
+         Araucariales||Mostly southern conifers. Dinosaurs walked among their relatives
           Araucariaceae (monkey puzzles)||monkey puzzle, Wollemi pine, kauri
           Podocarpaceae (podocarps)||yellowwoods, totara, plum pine
-         Cupressales
+         Cupressales||Cypresses, redwoods and yews. The tallest living tree is a redwood
           Cupressaceae (cypress family)||cypress, juniper, redwood, giant sequoia
           Taxaceae (yews)||English yew, Pacific yew, plum yews
          †Voltziales (early conifers)|310–200 Ma|Walchia|g
@@ -103,87 +103,87 @@ Amborellales (amborella)||Amborella trichopoda, oldest surviving flowering-plant
 Nymphaeales (water lilies)||Nymphaea, giant Victoria
 Austrobaileyales (star anise order)||star anise, Schisandra
 Magnoliidae (magnoliids)||magnolia, avocado, black pepper, nutmeg, cinnamon
-Monocotyledoneae (monocots)|~120 Ma–now
+Monocotyledoneae (monocots)|~120 Ma–now|One seed leaf, and usually leaves with straight veins and flower parts in threes
  Alismatales (arums & seagrasses)||Monstera, taro, duckweed, seagrass
  Dioscoreales (yams)||yam
  Liliales (lilies)||lily, tulip
- Asparagales
+ Asparagales||Orchids, irises, onions, asparagus and aloes. Orchids alone have about 28,000 kinds
   Orchidaceae (orchids)||Phalaenopsis, vanilla, lady's slipper
   Iridaceae (irises)||iris, saffron crocus
   Amaryllidaceae (onions & daffodils)||onion, garlic, leek, daffodil
   Asparagaceae (asparagus family)||asparagus, agave, hyacinth
   Asphodelaceae (aloes)||aloe vera, grass trees
- Commelinidae (commelinids)
+ Commelinidae (commelinids)||Palms, bananas, pineapples and grasses: much of what people eat
   Arecaceae (palms)||coconut, date palm, oil palm
   Bromeliaceae (bromeliads)||pineapple, Spanish moss
-  Poaceae (grasses)
+  Poaceae (grasses)||Rice, wheat, maize and bamboo. Grasses feed most of the world
    Bambusoideae (bamboos)||giant bamboo, moso bamboo
    Oryzoideae (rice)||rice, wild rice
    Pooideae (wheat, barley & oats)||wheat, barley, oats, rye, lawn grasses
    Panicoideae (maize, sugarcane & sorghum)||maize, sugarcane, sorghum, millet
   Cyperaceae (sedges)||papyrus
   Zingiberales (bananas & gingers)||banana, ginger, turmeric, bird-of-paradise flower
-Eudicotyledoneae (eudicots)|~125 Ma–now
+Eudicotyledoneae (eudicots)|~125 Ma–now|The largest group of flowering plants. Their pollen grains have three openings
  Ranunculales (buttercups & poppies)||buttercup, poppy, columbine, barberry
  Proteales (lotus & proteas)||sacred lotus, protea, macadamia, plane tree
- Pentapetalae (core eudicots)
-  Caryophyllales
+ Pentapetalae (core eudicots)||Most of them have flower parts in fives
+  Caryophyllales||Tough plants for dry, salty or poor soil. Many get red from the same dye as beetroot
    Cactaceae (cacti)||saguaro, prickly pear
    Amaranthaceae (amaranth family)||spinach, beet, quinoa, amaranth
    Droseraceae & Nepenthaceae (carnivorous plants)||Venus flytrap, sundew, Nepenthes pitcher plants
    Caryophyllaceae (carnations & pinks)||carnation, chickweed
   Saxifragales||peony, currants, stonecrops, jade plant
-  Rosidae (rosids)
+  Rosidae (rosids)||About a quarter of all flowering plants, from grapes and oaks to cabbage
    Vitales (grapes)||grapevine, Virginia creeper
-   Fabidae (fabids)
+   Fabidae (fabids)||Peas, apples, figs, oaks and pumpkins. Many share their roots with helpful bacteria
     Fabaceae (legumes)||beans, peas, peanut, soybean, acacia
     Rosaceae (rose family)||rose, apple, cherry, strawberry, almond
     Moraceae & Urticaceae (figs, mulberries & nettles)||fig, mulberry, jackfruit, nettle
     Fagales (oaks, birches & walnuts)||oak, beech, chestnut, birch, walnut
     Cucurbitaceae (gourds)||pumpkin, cucumber, melon, watermelon
-    Malpighiales
+    Malpighiales||A mixed group: willows, violets, passionflowers, poinsettias and mangroves
      Salicaceae (willows & poplars)||willow, poplar, aspen
      Violaceae (violets & pansies)||sweet violet, pansy
      Euphorbiaceae (spurges)||rubber tree, cassava, castor bean, poinsettia
      Passifloraceae (passionflowers)||passion fruit
      Rhizophoraceae (mangroves)||red mangrove, Asiatic mangrove
-   Malvidae (malvids)
+   Malvidae (malvids)||Cocoa, cotton, cabbage, oranges and gum trees
     Myrtales||eucalyptus, guava, clove, pomegranate
     Malvaceae (mallows)||cotton, cacao, durian, hibiscus, baobab
     Brassicaceae (mustards)||cabbage, broccoli, mustard, Arabidopsis
-    Sapindales
+    Sapindales||Oranges, mangoes, cashews, maples and mahogany. Many have strong-smelling oils
      Rutaceae (citrus family)||orange, lemon, lime, curry leaf
      Anacardiaceae (cashew family)||mango, cashew, pistachio, poison ivy
      Sapindaceae (soapberry family)||maples, lychee, rambutan, horse chestnut
      Meliaceae (mahogany family)||mahogany, neem
-  Asteridae (asterids)
+  Asteridae (asterids)||In most of them the petals join into a tube. Sunflowers, tomatoes, mint and coffee
    Cornales (dogwoods & hydrangeas)||dogwood, hydrangea
-   Ericales
+   Ericales||Tea, blueberries, kiwis, persimmons and Brazil nuts
     Theaceae (tea family)||tea, camellia
     Ericaceae (heaths)||blueberry, cranberry, rhododendron, heather
     Actinidiaceae (kiwifruit family)||kiwifruit
     Ebenaceae (ebony & persimmon)||persimmon, ebony
-   Lamiidae (lamiids)
+   Lamiidae (lamiids)||Coffee, tomatoes, potatoes, mint and olives
     Rubiaceae (coffee family)||coffee, gardenia, quinine tree
     Solanaceae (nightshades)||tomato, potato, chilli, eggplant, tobacco
     Convolvulaceae (morning glories)||sweet potato, bindweed
     Lamiaceae (mints)||mint, basil, lavender, teak
     Oleaceae (olive family)||olive, jasmine, lilac, ash
-   Campanulidae (campanulids)
+   Campanulidae (campanulids)||Sunflowers, carrots and holly. The daisy family alone has over 30,000 kinds
     Aquifoliales (hollies)||holly, yerba mate
     Asteraceae (daisies)||sunflower, daisy, lettuce, dandelion
     Apiaceae (carrot family)||carrot, celery, coriander, parsley
 >>SAR
-Stramenopiles
+Stramenopiles||Kelp, diatoms and water moulds. Many swim with one hairy whip and one smooth one
  Bacillariophyta (diatoms)||glass-walled algae that make about a fifth of Earth's oxygen
  Phaeophyceae (brown algae)||kelp, Sargassum, bladderwrack
  Chrysophyceae (golden algae)||Synura, Dinobryon
  Oomycota (water moulds)||Phytophthora (potato blight)
-Alveolata (alveolates)
+Alveolata (alveolates)||Tiny sacs lie under the skin of the cell. Some glow in the sea, one causes malaria
  Ciliophora (ciliates)||Paramecium, Stentor, Vorticella
  Dinoflagellata (dinoflagellates)||red tides, glowing Noctiluca, coral partner Symbiodinium
  Apicomplexa||Plasmodium (malaria), Toxoplasma
-Rhizaria
+Rhizaria||Single cells with thin arms, many in tiny shells. Their shells pile up on the sea floor
  Foraminifera (forams)|~540 Ma–now|Globigerina, †Nummulites (limestone of the pyramids)
  Radiolaria (radiolarians)||glass-skeleton plankton
  Cercozoa||Chlorarachnion, Paulinella
@@ -191,19 +191,19 @@ Rhizaria
 Rozellomycota & Microsporidia||Rozella, Nosema (a bee parasite)
 Chytridiomycota (chytrids)||Batrachochytrium, the frog-killing chytrid
 Zoopagomycota||insect-killing Entomophthora
-Mucoromycota
+Mucoromycota||Pin moulds, and the fungi that feed most plants through their roots
  Mucorales (pin moulds)||bread mould Rhizopus, Pilobolus
  Glomeromycotina (arbuscular mycorrhizae)||root partners of most land plants
-Dikarya
- Ascomycota (sac fungi)
+Dikarya||Most fungi you can see. For a time each cell carries two nuclei
+ Ascomycota (sac fungi)||Spores grow in tiny sacs. Yeast, truffles, moulds and most lichens
   Saccharomycotina (yeasts)||baker's yeast, Candida
   Taphrinomycotina (fission yeasts & kin)||Schizosaccharomyces, Pneumocystis
-  Pezizomycotina (filamentous sac fungi)
+  Pezizomycotina (filamentous sac fungi)||Sac fungi that grow as threads: truffles, penicillin mould and most lichens
    Pezizomycetes (morels & truffles)||morels, black truffle
    Eurotiomycetes (moulds)||Penicillium, Aspergillus
    Sordariomycetes||Cordyceps, ergot, Neurospora
    Lecanoromycetes (most lichens)||reindeer lichen, Usnea, map lichen
- Basidiomycota (club fungi)
+ Basidiomycota (club fungi)||Spores grow on tiny clubs. Mushrooms, jelly fungi, and rusts and smuts of crops
   Agaricomycetes (mushrooms & brackets)||button mushroom, fly agaric, chanterelle, shiitake, puffballs
   Tremellomycetes (jelly fungi)||witches' butter, Cryptococcus
   Pucciniomycotina (rusts)||wheat rust, coffee rust

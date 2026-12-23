@@ -79,3 +79,8 @@ def leafy():
     """Pale close-up background with big soft leaves in the corners, for small animals seen from above."""
     leaf = lambda x, y, r, s: f'<g transform="translate({x} {y}) rotate({r}) scale({s})"><path d="M0 0 C40 -46 120 -50 180 0 C120 50 40 46 0 0Z" fill="#cbe0b6"/><path d="M0 0 H170" stroke="#b7d19f" stroke-width="4"/></g>'
     return '<rect width="448" height="333" fill="#e6f0da"/>' + leaf(-30, 60, -28, 1) + leaf(300, 350, -40, 1.1) + leaf(470, 40, 160, .9) + leaf(-20, 300, 12, .9)
+
+
+def lens():
+    """Bright circle of a microscope, for scenes with single cells."""
+    return ('<rect width="448" height="333" fill="#b9cfd8"/><ellipse cx="224" cy="166" rx="262" ry="196" fill="#cfe0e6"/><ellipse cx="224" cy="166" rx="226" ry="164" fill="#e4eff2"/>')
