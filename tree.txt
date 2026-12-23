@@ -1,5 +1,5 @@
 LUCA (last universal common ancestor)|~4.2 Ga|the cell population all life descends from; known only from comparing genes
- Bacteria (bacteria)|~3.5 Ga–now
+ Bacteria (bacteria)|~3.5 Ga–now|single cells with no nucleus; found almost everywhere on Earth
  Archaea (archaea, including eukaryotes)|~3.5 Ga–now|in the current two-domain tree, eukaryotes grew out of the archaea|d
 >>Bacteria
 Terrabacteria
@@ -31,7 +31,7 @@ DPANN (nano-archaea)||Nanoarchaeum, tiny parasites of other archaea
 Proteoarchaeota
  Thermoproteota (TACK group)||Sulfolobus, Nitrosopumilus (ocean ammonia oxidiser)
  Asgardarchaeota (Asgard archaea)||Prometheoarchaeum, Lokiarchaeia, Heimdallarchaeia; closest relatives of eukaryotes
-  Eukaryota (eukaryotes, cells with a nucleus)|~1.8 Ga–now|protists, plants, fungi and animals
+  Eukaryota (eukaryotes, cells with a nucleus)|~1.8 Ga–now|cells that keep their DNA in a nucleus: every animal, plant, fungus and more
 >>Eukaryota
 Discoba (excavates)
  Euglenozoa||Euglena, Trypanosoma (sleeping sickness), Leishmania
@@ -97,7 +97,7 @@ Viridiplantae (green plants)
           Taxaceae (yews)||English yew, Pacific yew, plum yews
          †Voltziales (early conifers)|310–200 Ma|Walchia|g
        †Bennettitales (cycadeoids)|250–66 Ma|Williamsonia, Cycadeoidea; cycad-like Mesozoic plants|d
-       Angiospermae (flowering plants)|~140 Ma–now
+       Angiospermae (flowering plants)|~140 Ma–now|plants with flowers, and seeds wrapped inside a fruit
 >>Angiospermae
 Amborellales (amborella)||Amborella trichopoda, oldest surviving flowering-plant lineage
 Nymphaeales (water lilies)||Nymphaea, giant Victoria
@@ -327,7 +327,7 @@ Mandibulata
    Remipedia (remipedes)||blind cave crustaceans
    Hexapoda (six-legged)|~410 Ma–now
     Collembola (springtails)||soil-dwelling jumpers
-    Insecta (insects)|~410 Ma–now
+    Insecta (insects)|~410 Ma–now|six legs, three body parts and, in most, two pairs of wings
 >>Insecta
 Archaeognatha (bristletails)||jumping bristletails
 Zygentoma (silverfish & firebrats)||silverfish
@@ -407,7 +407,7 @@ Chordata (chordates)|~530 Ma–now
  Cephalochordata (lancelets)||amphioxus
  Olfactores
   Tunicata (sea squirts & salps)||sea squirts, salps, larvaceans
-  Vertebrata (vertebrates)|~520 Ma–now
+  Vertebrata (vertebrates)|~520 Ma–now|animals with a backbone and a skull
 >>Vertebrata
 †Myllokunmingiida (earliest jawless fish)|~518 Ma|Haikouichthys, Myllokunmingia|g
 †Conodonta (conodonts)|~500–200 Ma|eel-like; known mostly from tiny teeth|d
@@ -586,7 +586,7 @@ Haplorhini
    Cercopithecidae (Old World monkeys)
     Cercopithecinae (baboons, macaques & guenons)||baboons, macaques, mandrill, vervet
     Colobinae (colobus & langurs)||black-and-white colobus, langurs, proboscis monkey
-   Hominoidea (apes)
+   Hominoidea (apes)||no tail, a broad chest and shoulders built for swinging
     Hylobatidae (gibbons)||siamang
     Hominidae (great apes)
      Ponginae (orangutans & †Gigantopithecus)||Bornean orangutan, †Gigantopithecus (a 3 m ape)
@@ -613,7 +613,7 @@ Fereuungulata
   Artiodactyla (even-toed ungulates & whales)
 >>Carnivora
 †'Miacoidea' (early carnivorans)|~60–35 Ma|Miacis, viverravids|g
-Feliformia (cat-like)
+Feliformia (cat-like)||cats and their relatives: the short-faced branch of the meat-eaters
  †Nimravidae (false sabretooths)|~40–7 Ma|Hoplophoneus, Dinictis
  Felidae (cats)
   Pantherinae (big cats)||lion, tiger, leopard, jaguar, snow leopard
@@ -749,7 +749,7 @@ Crocodylomorpha (crocodylomorphs)|~230 Ma–now
  †Thalattosuchia (sea crocodiles)|~190–125 Ma|Metriorhynchus, Dakosaurus
  †Notosuchia (land crocodiles)|~130–11 Ma|Simosuchus, Baurusuchus
  †Pholidosauridae (pholidosaurs)|~150–66 Ma|Sarcosuchus ('SuperCroc')
- Crocodylia (crocodilians)|~95 Ma–now
+ Crocodylia (crocodilians)|~95 Ma–now|armoured ambush hunters of the water's edge, with eyes and nostrils on top of the head
   Alligatoridae (alligators & caimans)||American alligator, black caiman, †Deinosuchus, †Purussaurus
   Crocodylidae (true crocodiles)||saltwater crocodile, Nile crocodile
   Gavialidae (gharials)||gharial, false gharial
@@ -764,7 +764,7 @@ Pterosauromorpha
    †Azhdarchoidea (azhdarchoids)|~125–66 Ma|Quetzalcoatlus, Hatzegopteryx, Tupandactylus
 Dinosauromorpha
  †Silesauridae (silesaurids)|~245–200 Ma|Silesaurus, Asilisaurus|d
- Dinosauria (dinosaurs)|~233 Ma–now
+ Dinosauria (dinosaurs)|~233 Ma–now|legs held straight under the body; birds are the branch that survived
 >>Dinosauria
 †Herrerasauridae (herrerasaurids)|~233–215 Ma|Herrerasaurus, Staurikosaurus|d
 †Ornithischia (bird-hipped dinosaurs)|~200–66 Ma

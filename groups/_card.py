@@ -25,7 +25,7 @@ def slugify(name):
 
 
 def load_tree():
-    """End groups of tree.txt by slug. '>>X' continues under X; one space of indent is one level."""
+    """Every group of tree.txt by slug. '>>X' continues under X; one space of indent is one level."""
     nodes, stack = {}, [None]
     for line in (ROOT / "tree.txt").read_text(encoding="utf-8").splitlines():
         if not line.strip():
@@ -45,7 +45,7 @@ def load_tree():
         if parent:
             parent["leaf"] = False
         stack[depth + 1:] = [node]
-    return {slugify(n["name"]): n for n in nodes.values() if n["leaf"]}
+    return {slugify(n["name"]): n for n in nodes.values()}
 
 
 def text(x, y, size, s, fill, weight=400, room=448, anchor="start"):
@@ -58,11 +58,11 @@ def card_svg(node, art):
     def cap(s):
         return s[:1].upper() + s[1:]
 
-    c, parent = node["color"], node["path"][-1]
+    c, parent = node["color"], (node["path"] or [node])[-1]
     status = "† Extinct" if node["extinct"] else "Living"
-    when = " · ".join([node["time"] or "Living today"]
+    when = " · ".join([node["time"] or ("Extinct" if node["extinct"] else "Living today")]
                       + [w for f, w in (("g", "grade"), ("d", "debated")) if f in node["flags"]])
-    lines = textwrap.wrap("e.g. " + node["examples"], 54) if node["examples"] else []
+    lines = textwrap.wrap("e.g. " + node["examples"] if node["leaf"] else cap(node["examples"]), 54) if node["examples"] else []
     assert len(lines) <= 3, f"examples too long: {node['name']}"
     crumbs = " › ".join((["…"] if len(node["path"]) > 3 else []) + [p["name"] for p in node["path"][-3:]])
     panel = "#f4f2f0" if node["extinct"] else c
@@ -79,7 +79,7 @@ def card_svg(node, art):
 <path d="M26 534H474" stroke="{c}" stroke-opacity=".5" stroke-width="2"/>
 {text(26, 564, 17, when, c, 600)}
 {"".join(text(26, 592 + 22 * i, 16, s, "#333") for i, s in enumerate(lines))}
-{text(26, 675, 13, crumbs, "#777")}
+{text(26, 675, 13, crumbs, "#777") if crumbs else ""}
 </svg>'''
 
 
@@ -149,11 +149,12 @@ def draw(path):
 
 if __name__ == "__main__":
     tree = load_tree()
-    assert len(tree) == 619, len(tree)
+    assert len(tree) == 888, len(tree)
     for n in tree.values():
         card_svg(n, "")  # every group's text must fit, drawn or not
     scripts = sorted(p for p in Path(__file__).parent.glob("*.py") if p.name[0] != "_")
     assert not (bad := [p.name for p in scripts if p.stem not in tree]), bad
     with ProcessPoolExecutor() as pool:
-        list(pool.map(draw, map(str, scripts)))  # list() so a failing card stops the run
+        for leaf in (True, False):  # parent groups reuse the finished drawings of their members
+            list(pool.map(draw, [str(p) for p in scripts if tree[p.stem]["leaf"] == leaf]))  # list() so a failing card stops the run
     print(f"{len(scripts)} cards written to out/, {len(tree) - len(scripts)} groups still to draw")

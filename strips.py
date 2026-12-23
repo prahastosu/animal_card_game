@@ -23,7 +23,7 @@ def pack(k):
 
 
 if __name__ == "__main__":
-    assert sorted(SLUGS) == sorted(load_tree()), "page and tree.txt list different groups"
+    assert sorted(SLUGS) == sorted(k for k, n in load_tree().items() if n["leaf"]), "page and tree.txt list different groups"
     (ROOT / "out/cards").mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor() as pool:
         list(pool.map(pack, range((len(SLUGS) + 9) // 10)))
