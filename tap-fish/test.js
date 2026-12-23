@@ -101,6 +101,25 @@ const { chromium } = require("playwright");
   await page.waitForSelector("#big:not([hidden])");
   await page.waitForTimeout(600);
   await shot("big");
+  const card = () => page.innerText("#card"), first = await page.evaluate(() => bigFish.a.info);
+  for (const lang of ["en", "id"]) { for (const text of [first.latin, ...first[lang]]) assert.ok((await card()).includes(text), `${lang}: ${text}`); if (lang === "en") await page.tap("#lang"); }
+  await shot("big-id");
+  assert.ok(await page.evaluate(() => ANIMALS.every(a => a.info.latin && ["en", "id"].every(l => a.info[l].length === 4 && a.info[l].every(Boolean)))), "every animal has its story in both languages");
+  for (const [width, height] of [[412, 892], [892, 412], [360, 640]]) {  // the text never covers the close button, and the whole of it can be reached
+    await page.setViewportSize({ width, height }); await page.waitForTimeout(150);
+    const [c, x] = [await page.locator("#card").boundingBox(), await page.locator("#bigClose").boundingBox()];
+    assert.ok((c.y >= x.y + x.height || c.x + c.width <= x.x) && c.y >= 0 && c.x >= 0 && c.x + c.width <= width && c.y + c.height <= height, `card fits ${width}x${height}`);
+    const cut = await page.evaluate(() => {  // how many animals need a scroll to be read to the end
+      const now = bigFish.a, n = ANIMALS.filter(a => { tell(a); return $("card").scrollHeight > $("card").clientHeight; }).length;
+      tell(now); return n;
+    });
+    console.log(`story card ${width}x${height}: ${cut} of ${await page.evaluate(() => ANIMALS.length)} need a scroll`);
+    if (width > height) await shot("big-wide");
+  }
+  await page.setViewportSize({ width: 412, height: 892 }); await page.waitForTimeout(150);
+  await page.tap("#bigClose");
+  assert.deepEqual(await page.evaluate(() => [$("big").hidden, $("book").hidden]), [true, false], "the X goes back to the book");
+  await page.evaluate(a => showBig(ANIMALS.find(b => b.info.latin === a)), first.latin);
   assert.deepEqual(await page.evaluate(() => [goBack(), goBack(), goBack()]), [true, true, false]);
 
   // buttons are big enough for small fingers, nothing is wider than the screen

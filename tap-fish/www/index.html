@@ -14,14 +14,14 @@ button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulat
 button:focus-visible{outline:4px solid #ffb300;outline-offset:2px}
 #bar{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;gap:10px}
 #tools{position:fixed;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px}
-#bar button,#tools button,#close,#placesClose{display:flex;align-items:center;gap:8px;min-width:56px;height:56px;padding:0 14px;border-radius:28px;background:#fff;box-shadow:0 4px 0 #0b3a5255}
+#bar button,#tools button,#close,#placesClose,#bigClose{display:flex;align-items:center;gap:8px;min-width:56px;height:56px;padding:0 14px;border-radius:28px;background:#fff;box-shadow:0 4px 0 #0b3a5255}
 #tools button{justify-content:center;width:56px;padding:0;overflow:hidden}
 #placeBtn{border:4px solid #fff}
 #placeBtn{position:relative}
 #placeBtn canvas{width:56px;height:56px;flex:none}
 #placeBtn img{position:absolute;width:38px;height:38px;object-fit:contain}
 #plantBtn[aria-pressed=true]{background:#ffc21f}
-#bar button:active,#tools button:active,#close:active,#placesClose:active{transform:translateY(3px);box-shadow:0 1px 0 #0b3a5255}
+#bar button:active,#tools button:active,#close:active,#placesClose:active,#bigClose:active{transform:translateY(3px);box-shadow:0 1px 0 #0b3a5255}
 svg{width:30px;height:30px;flex:none;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 #sound[aria-pressed=false] .on,#sound[aria-pressed=true] .off{display:none}
 #bookBtn.bump{animation:bump .45s}
@@ -39,7 +39,7 @@ svg{width:30px;height:30px;flex:none;fill:none;stroke:currentColor;stroke-width:
 #cards img{position:absolute;left:22%;top:14%;width:56%;height:56%;object-fit:contain}
 #cards span{position:absolute;left:0;right:0;bottom:6px;color:#fff;text-shadow:0 1px 3px #000a,0 0 2px #000a}
 #book{position:fixed;inset:0;background:#ffe9b8;overflow-y:auto;padding:calc(12px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
-#close,#placesClose{margin-left:auto;background:#ff7043;color:#fff;flex:none}
+#close,#placesClose,#bigClose{margin-left:auto;background:#ff7043;color:#fff;flex:none}
 #head{position:sticky;top:0;z-index:1;display:flex;gap:10px;align-items:center}
 #tabs{display:flex;gap:6px;overflow-x:auto;min-width:0;padding:4px;border-radius:24px;background:#ffe9b8;scrollbar-width:none}
 #tabs button{flex:none;width:51px;height:56px;border-radius:18px;background:#fff;padding:5px;display:grid;place-items:center;border:4px solid transparent}
@@ -49,9 +49,15 @@ svg{width:30px;height:30px;flex:none;fill:none;stroke:currentColor;stroke-width:
 #grid img{width:100%;height:100%;object-fit:contain;display:block;pointer-events:none}
 #grid .unknown{background:#f6d58c}
 #grid .unknown img{filter:brightness(0);opacity:.3}
-#big{position:fixed;inset:0;background:#1f8fbd;display:block}
+#big{position:fixed;inset:0;z-index:2;background:#1f8fbd;display:block}
 #big canvas{width:100%;height:100%;display:block}
-#big b{position:absolute;left:0;right:0;bottom:calc(8% + env(safe-area-inset-bottom));text-align:center;font-size:clamp(32px,9vmin,64px);color:#fff}
+#card{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-height:56%;overflow-y:auto;padding:16px 18px;border-radius:26px;background:#fff;font-size:20px;line-height:1.35}
+#card h2{font-size:30px;line-height:1.1;padding-right:76px}
+#card dt{color:#1572a0;font-size:16px;margin-top:10px}
+#card dd{margin:0;font-weight:400}
+#lang{position:absolute;top:12px;right:12px;min-width:64px;height:52px;border-radius:26px;background:#ffc21f}
+#bigClose{position:absolute;top:calc(12px + env(safe-area-inset-top));right:calc(14px + env(safe-area-inset-right))}
+@media (orientation:landscape){#card{left:44%;right:calc(84px + env(safe-area-inset-right));max-height:calc(100% - 24px)}}
 [hidden]{display:none!important}
 .fly{position:fixed;pointer-events:none;width:120px;height:120px;object-fit:contain;left:0;top:0}
 </style>
@@ -75,7 +81,10 @@ svg{width:30px;height:30px;flex:none;fill:none;stroke:currentColor;stroke-width:
 <div id="book" hidden role="dialog" aria-label="Sticker book">
   <div id="head"><div id="tabs"></div><button id="close" aria-label="Back to the sea"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div id="grid"></div>
-  <button id="big" hidden aria-label="Back to the book"><canvas></canvas><b></b></button>
+  <div id="big" hidden role="dialog" aria-labelledby="animal"><canvas></canvas>
+    <button id="bigClose" aria-label="Back to the book"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div id="card"><h2 id="animal"></h2><dl></dl><button id="lang"></button></div>
+  </div>
 </div>
 <script src="animals.js"></script>
 <script src="game.js"></script>

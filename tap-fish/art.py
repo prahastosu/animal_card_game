@@ -19,6 +19,7 @@ from _group import pieces  # noqa: E402
 from draw import DRAWN  # noqa: E402
 from draw_sea import SEA  # noqa: E402
 from decor import DECOR  # noqa: E402
+from facts import FACTS, info  # noqa: E402
 from nature import BOOK, GLOW, LIVES, TAPS  # noqa: E402
 
 
@@ -281,6 +282,7 @@ def cut(slug):
         assert row["places"], f"{name} lives nowhere"
         if not fixed:
             row |= {"page": next((page for page, who in BOOK.items() if name in who), "fish"), "taps": [tap for tap, who in TAPS.items() if name in who]}
+            row["info"] = info(name, row["places"])
             if name in GLOW:
                 row["glow"] = GLOW[name]
         rows.append(row)
@@ -296,8 +298,8 @@ if __name__ == "__main__":
         rows = [row for group in pool.map(cut, ANIMALS) for row in group]
     assert not [s for s in ANIMALS if s not in DRAWN and tree[s]["extinct"]], "extinct animals stay out of the game"
     assert len({r["id"] for r in rows}) == len(rows), "two species share a name"
-    unknown = {n for table in (LIVES, BOOK, TAPS) for who in table.values() for n in who} | {*GLOW}
-    assert not (unknown := unknown - {r["name"] for r in rows}), f"nature.py names animals that are not drawn: {unknown}"
+    unknown = {n for table in (LIVES, BOOK, TAPS) for who in table.values() for n in who} | {*GLOW} | {*FACTS}
+    assert not (unknown := unknown - {r["name"] for r in rows}), f"nature.py or facts.py names animals that are not drawn: {unknown}"
     order = [n for place, who in LIVES.items() if place.endswith("*") for n in who]  # the tray shows them as nature.py lists them
     animals, decor = [r for r in rows if r["move"] not in FIXED], sorted((r for r in rows if r["move"] in FIXED), key=lambda r: order.index(r["name"]))
     (HERE / "www/animals.js").write_text("// Made by art.py\n" + "".join(f"const {name} = [\n" + "".join(f"  {json.dumps(r, ensure_ascii=False)},\n" for r in part) + "];\n" for name, part in (("ANIMALS", animals), ("DECOR", decor))), encoding="utf-8")

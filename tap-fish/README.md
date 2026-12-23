@@ -12,6 +12,7 @@ A sea for small children. Tap the water: a random real sea animal that lives the
 - `draw_sea.py`: more of them, built from one drawing tool per body type, each with its movement and real length.
 - `decor.py`: corals, seaweeds and other decorations drawn for the game. Living things that stay put or barely move are decorations: they are not in the sticker book or its count.
 - `nature.py`: where each species lives, its page in the book, and what it does when tapped.
+- `facts.py`: Latin name, region, food and fun fact of every animal, in English and Indonesian, for the sticker pages.
 - `android/`: a small app that shows `www/` full screen. It asks for no permissions, so it cannot go online.
 
 Rules agreed for the design: no reading needed, no way to lose, no score; at most 5 to 40 animals (the fish button), then the oldest swims away; living animals only; every species has one fixed size, squeezed from its real length (10 times longer shows as twice as long); each place shows only what lives there; with the tray open a tap on the sand plants or pulls out (at most 24 per place, then the oldest goes), with it closed decorations just react; species not found yet are 15 times more likely; sounds are pops and chimes, no music. The signing key is never committed.

@@ -31,6 +31,7 @@ function readSave(text) {
     found: new Set(Array.isArray(s?.found) ? s.found.filter(id => ANIMALS.some(a => a.id === id)) : []),
     limit: LIMITS.includes(s?.limit) ? s.limit : 20,
     sound: s?.sound !== false,
+    lang: ["en", "id"].includes(s?.lang) ? s.lang : /^(id|in)\b/.test(navigator.language) ? "id" : "en",
     place: Object.keys(PLACES).includes(s?.place) ? s.place : "reef",
     decor: Object.fromEntries(Object.entries(PLACES).map(([id, p]) => [id, (Array.isArray(s?.decor?.[id]) ? s.decor[id] : p.start)
       .filter(d => Array.isArray(d) && DECOR.some(a => a.id === d[0] && a.places.includes(id)) && d[1] >= 0 && d[1] <= 1 && d[2] >= 0 && d[2] <= 1).slice(-PLANTS)])),
@@ -40,7 +41,7 @@ let stored = null;
 try { stored = localStorage.getItem("tapfish"); } catch { /* storage blocked: play without saving */ }
 const save = readSave(stored);
 function store() {
-  try { localStorage.setItem("tapfish", JSON.stringify({ found: [...save.found], limit: save.limit, sound: save.sound, place: save.place, decor: save.decor })); } catch { /* same */ }
+  try { localStorage.setItem("tapfish", JSON.stringify({ found: [...save.found], limit: save.limit, sound: save.sound, lang: save.lang, place: save.place, decor: save.decor })); } catch { /* same */ }
 }
 
 // ---- which animal comes next ----
@@ -556,16 +557,32 @@ function openBook(page = "all") {
   }));
   $("book").hidden = false; $("book").scrollTop = 0;
 }
+const LABELS = { en: ["Latin name", "Habitat", "Food", "Fun fact"], id: ["Nama Latin", "Habitat", "Makanan", "Fakta seru"] };
+function tell(a) {
+  const { latin, [save.lang]: [name, ...rest] } = a.info;
+  $("card").lang = save.lang;
+  $("animal").textContent = name;
+  $("card").children[1].replaceChildren(...[latin, ...rest].flatMap((text, i) => {
+    const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = LABELS[save.lang][i]; dd.textContent = text;
+    if (!i) { dd.lang = "la"; dd.style.fontStyle = "italic"; }
+    return [dt, dd];
+  }));
+  $("lang").textContent = save.lang === "en" ? "ID" : "EN";
+  $("lang").setAttribute("aria-label", save.lang === "en" ? "Baca dalam bahasa Indonesia" : "Read in English");
+}
+$("lang").onclick = () => { save.lang = save.lang === "en" ? "id" : "en"; store(); tell(bigFish.a); pop(); };
 async function showBig(a) {
   let skins;
   try { skins = await Promise.all(a.forms.map((_, n) => picture(a, n))); } catch (e) { console.error(e); return; }
   const c = $("big").firstElementChild;
   c.width = W * DPR; c.height = H * DPR;
-  bigFish = make(a, skins[0], W / 2, H * .43);
-  const k = Math.min(W * .8 / a.w, H * .6 / a.h);
+  const wide = W > H;  // the text is beside the animal, or under it
+  bigFish = make(a, skins[0], W * (wide ? .22 : .5), H * (wide ? .5 : .24));
+  const k = Math.min(W * (wide ? .38 : .78) / a.w, H * (wide ? .7 : .28) / a.h);
   Object.assign(bigFish, { w: a.w * k, h: a.h * k, dir: 1, face: 1, skin: skins[0], skins });
-  $("big").lastElementChild.textContent = a.name;
-  $("big").hidden = false;
+  tell(a);
+  $("big").hidden = false; $("card").scrollTop = 0;
   pop();
 }
 function closeBig() { $("big").hidden = true; bigFish = null; }
@@ -580,7 +597,7 @@ function goBack() {
 }
 $("bookBtn").onclick = () => openBook();
 $("close").onclick = () => { closeBig(); $("book").hidden = true; };
-$("big").onclick = closeBig;
+$("bigClose").onclick = $("big").firstElementChild.onclick = closeBig;
 addEventListener("keydown", e => { if (e.key === "Escape") goBack(); });
 
 addEventListener("resize", () => { resize(); if (bigFish) showBig(bigFish.a); });
