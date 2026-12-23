@@ -1,5 +1,7 @@
 # Tree of life cards
 
+Run the commands below from this `cards/` folder.
+
 One Python script per group of the tree, end groups and parent groups. Each script holds only that group's drawing.
 
     pip install -r requirements.txt
