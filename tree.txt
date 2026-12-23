@@ -502,9 +502,9 @@ Lissamphibia (modern amphibians)|~250 Ma–now
  Gymnophiona (caecilians)||limbless burrowing amphibians
 †'Lepospondyli' (lepospondyls)|~340–260 Ma|Diplocaulus (boomerang head), Ophiderpeton|gd
 †'Reptiliomorpha' (near-amniotes)|~300–255 Ma|Seymouria, Diadectes|g
-Amniota (amniotes, egg-layers on land)|~320 Ma–now
+Amniota (amniotes, egg-layers on land)|~320 Ma–now|Eggs with a waterproof wrapping, so life could leave the water for good
  Synapsida (synapsids, mammal line)|~315 Ma–now|The mammal line: one opening in the skull behind each eye. Dimetrodon is closer to us than to dinosaurs
- Sauropsida (reptiles, including birds)|~315 Ma–now
+ Sauropsida (reptiles, including birds)|~315 Ma–now|The reptile line: from lizards and turtles to dinosaurs and birds
 >>Synapsida
 †Caseasauria (caseasaurs)|~300–265 Ma|Cotylorhynchus, Casea; tiny heads, barrel bodies
 Eupelycosauria||The branch with the famous sail-backs, and the one that led to mammals
@@ -680,54 +680,54 @@ Odontoceti (toothed whales)||Whales with teeth that hunt by sound, listening for
  Monodontidae (narwhal & beluga)||unicorn of the sea
 >>Sauropsida
 †'Parareptilia' (parareptiles)|~305–200 Ma|Scutosaurus (pareiasaurs), procolophonids, mesosaurs|d
-Eureptilia
+Eureptilia||The main reptile branch. It began with small lizard-like animals
  †Captorhinidae (captorhinids)|~305–250 Ma|Captorhinus
- Diapsida (diapsids)
+ Diapsida (diapsids)||Two openings in the skull behind each eye, with more room for jaw muscles
   †Araeoscelidia (araeoscelids)|~305–280 Ma|Petrolacosaurus
   †Ichthyosauria (fish lizards)|~250–90 Ma|Ichthyosaurus, Shonisaurus, Ophthalmosaurus, Shastasaurus|d
   †Sauropterygia (sauropterygians)|~250–66 Ma|marine reptiles; exact place among reptiles is debated|d
-  Sauria (crown reptiles)|~255 Ma–now
+  Sauria (crown reptiles)|~255 Ma–now|All living reptiles and birds, with the ancestor they share
 >>Sauropterygia
 †Placodontia (placodonts)|250–200 Ma|Placodus, Henodus; shell-crushers
 †Nothosauroidea (nothosaurs)|245–200 Ma|Nothosaurus
-†Plesiosauria (plesiosaurs)|~200–66 Ma
+†Plesiosauria (plesiosaurs)|~200–66 Ma|Four big flippers for flying through water: some with long necks, some with huge heads
  †Plesiosauroidea (long-necked plesiosaurs)|~200–66 Ma|Elasmosaurus, Plesiosaurus, Albertonectes
  †Pliosauridae (pliosaurs, short-necked)|~200–90 Ma|Liopleurodon, Kronosaurus, Pliosaurus
 >>Sauria
-Lepidosauria (lepidosaurs)
+Lepidosauria (lepidosaurs)||Tuatara, lizards and snakes. They shed their scaly skin as they grow
  Rhynchocephalia (tuatara)||Sphenodon, †Pleurosaurus
- Squamata (lizards & snakes)|~190 Ma–now
-Archelosauria
+ Squamata (lizards & snakes)|~190 Ma–now|Lizards and snakes, with loose skull joints that help them swallow big meals
+Archelosauria||Turtles with crocodiles and birds: a family found by DNA, not by looks
  Testudines (turtles)|~240 Ma–now|genomes put them next to archosaurs|d
- Archosauromorpha
+ Archosauromorpha||The wider family around crocodiles, dinosaurs and birds
 >>Squamata
 Gekkota (geckos)||tokay gecko, leopard gecko
 Scincoidea (skinks & kin)||blue-tongued skink, girdled lizards
 Lacertoidea (lacertoids)||wall lizards, tegus, worm lizards (amphisbaenians)
-Toxicofera
- Iguania (iguanians)
+Toxicofera||Lizards and snakes that may share an old origin of venom. Scientists still argue about it
+ Iguania (iguanians)||Many show off with frills, throat fans and colour, and most sit and wait for their food
   Iguanidae (iguanas)||green iguana, marine iguana, chuckwalla
   Dactyloidae (anoles)||green anole, brown anole
   Agamidae (agamas)||bearded dragon, frilled lizard, thorny devil, flying lizards
   Chamaeleonidae (chameleons)||panther chameleon, veiled chameleon
- Anguimorpha
+ Anguimorpha||Monitor lizards, venomous Gila monsters, legless slow worms and giant sea lizards
   Varanidae (monitor lizards)||Komodo dragon, Nile monitor, †Megalania
   Helodermatidae (Gila monster & beaded lizards)||Heloderma
   Anguidae (glass lizards & slow worms)||slow worm
   †Mosasauridae (mosasaurs)|~98–66 Ma|Mosasaurus, Tylosaurus, Prognathodon|d
- Serpentes (snakes)|~170 Ma–now
+ Serpentes (snakes)|~170 Ma–now|Lizards that lost their legs. Stretchy jaws let them swallow prey whole
   †Basal Serpentes (early snakes)|~170–40 Ma|Najash, Eophis, madtsoiids|g
   Scolecophidia (blind snakes)||worm-like burrowers|g
   Booidea (boas & anacondas)||boa constrictor, green anaconda, †Titanoboa (13 m)
   Pythonidae (pythons)||reticulated python, Burmese python, ball python
-  Colubroidea (advanced snakes)
+  Colubroidea (advanced snakes)||Most living snakes are here, with nearly all the dangerously venomous ones
    Viperidae (vipers)||rattlesnakes, adders, Gaboon viper
    Elapidae (elapids)||cobras, mambas, sea snakes, taipans, coral snakes
    Colubridae (colubrids)||garter snake, rat snakes, king snakes
 >>Testudines
 †Basal Testudinata (stem turtles)|~240–150 Ma|Pappochelys, Odontochelys, Proganochelys|g
 Pleurodira (side-necked turtles)||mata mata, †Stupendemys (giant river turtle)
-Cryptodira (hidden-necked turtles)
+Cryptodira (hidden-necked turtles)||Most of them pull the head straight back into the shell
  Testudinidae (tortoises)||Galápagos tortoise, Aldabra tortoise
  Chelonioidea (sea turtles)||leatherback, green turtle, †Archelon (4.6 m)
  Chelydridae (snapping turtles)||alligator snapping turtle
@@ -737,14 +737,14 @@ Cryptodira (hidden-necked turtles)
 †Rhynchosauria (rhynchosaurs)|~250–200 Ma|Hyperodapedon
 †Tanystropheidae (tanystropheids)|~245–200 Ma|Tanystropheus, with its very long neck
 †Erythrosuchidae (erythrosuchids)|~250–235 Ma|Erythrosuchus
-Archosauria (ruling reptiles)|~250 Ma–now
- Pseudosuchia (crocodile line)|~250 Ma–now
- Avemetatarsalia (bird line)|~250 Ma–now
+Archosauria (ruling reptiles)|~250 Ma–now|The ruling reptiles: crocodiles, pterosaurs, dinosaurs and birds
+ Pseudosuchia (crocodile line)|~250 Ma–now|The crocodile side. In the Triassic many of the top hunters on land were from here
+ Avemetatarsalia (bird line)|~250 Ma–now|The bird side: pterosaurs, dinosaurs and birds, on straight, upright legs
 >>Pseudosuchia
 †Phytosauria (phytosaurs)|~230–200 Ma|Rutiodon, Smilosuchus; croc-like but not crocodiles|d
 †Aetosauria (aetosaurs)|~230–200 Ma|Desmatosuchus, Stagonolepis; armoured plant eaters
 †'Rauisuchia' (rauisuchians & poposaurs)|~245–200 Ma|Postosuchus, Prestosuchus, Lotosaurus|g
-Crocodylomorpha (crocodylomorphs)|~230 Ma–now
+Crocodylomorpha (crocodylomorphs)|~230 Ma–now|Not just river hunters: some ran on land, some ate plants and some had tail fins
  †'Sphenosuchia' (long-legged early crocs)|~230–150 Ma|Hesperosuchus, Terrestrisuchus|g
  †Thalattosuchia (sea crocodiles)|~190–125 Ma|Metriorhynchus, Dakosaurus
  †Notosuchia (land crocodiles)|~130–11 Ma|Simosuchus, Baurusuchus
@@ -754,169 +754,169 @@ Crocodylomorpha (crocodylomorphs)|~230 Ma–now
   Crocodylidae (true crocodiles)||saltwater crocodile, Nile crocodile
   Gavialidae (gharials)||gharial, false gharial
 >>Avemetatarsalia
-Pterosauromorpha
+†Pterosauromorpha||Flying reptiles and their small running cousins
  †Lagerpetidae (lagerpetids)|~237–210 Ma|Kongonaphon; small, closest relatives of pterosaurs
- †Pterosauria (pterosaurs)|~228–66 Ma
+ †Pterosauria (pterosaurs)|~228–66 Ma|The first animals with a backbone to fly, on skin wings held by one very long finger
   †'Rhamphorhynchoidea' (early long-tailed pterosaurs)|~228–145 Ma|Eudimorphodon, Dimorphodon, Rhamphorhynchus|g
-  †Pterodactyloidea (short-tailed pterosaurs)|~160–66 Ma
+  †Pterodactyloidea (short-tailed pterosaurs)|~160–66 Ma|Short tails, long necks and big heads. The largest stood as tall as a giraffe
    †Ctenochasmatoidea (filter-feeding pterosaurs)|~155–100 Ma|Pterodactylus, Pterodaustro
    †Ornithocheiroidea (ornithocheiroids)|~125–66 Ma|Pteranodon, Anhanguera, Nyctosaurus
    †Azhdarchoidea (azhdarchoids)|~125–66 Ma|Quetzalcoatlus, Hatzegopteryx, Tupandactylus
-Dinosauromorpha
+Dinosauromorpha||Dinosaurs, their closest cousins, and the birds of today
  †Silesauridae (silesaurids)|~245–200 Ma|Silesaurus, Asilisaurus|d
  Dinosauria (dinosaurs)|~233 Ma–now|legs held straight under the body; birds are the branch that survived
 >>Dinosauria
 †Herrerasauridae (herrerasaurids)|~233–215 Ma|Herrerasaurus, Staurikosaurus|d
-†Ornithischia (bird-hipped dinosaurs)|~200–66 Ma
-Saurischia (lizard-hipped dinosaurs)
- †Sauropodomorpha (sauropodomorphs)|~231–66 Ma
- Theropoda (theropods)|~231 Ma–now
+†Ornithischia (bird-hipped dinosaurs)|~200–66 Ma|Plant-eaters with a beak bone at the tip of the lower jaw: horns, plates, crests and clubs
+Saurischia (lizard-hipped dinosaurs)||Long-necked giants and two-legged hunters. Birds belong here too
+ †Sauropodomorpha (sauropodomorphs)|~231–66 Ma|Long necks and small heads: from two-legged early ones to the biggest land animals ever
+ Theropoda (theropods)|~231 Ma–now|Two-legged dinosaurs with hollow bones, mostly meat-eaters. Birds are living theropods
 >>Ornithischia
 †Basal Ornithischia (early ornithischians)|~200–190 Ma|Lesothosaurus, Heterodontosaurus|gd
-†Thyreophora (armoured dinosaurs)|~200–66 Ma
+†Thyreophora (armoured dinosaurs)|~200–66 Ma|Armoured plant-eaters with plates, spikes or clubs growing from the skin
  †Basal Thyreophora (early armoured dinosaurs)|~200–185 Ma|Scelidosaurus, Scutellosaurus|g
  †Stegosauria (stegosaurs)|~170–100 Ma|Stegosaurus, Kentrosaurus, Huayangosaurus
- †Ankylosauria (ankylosaurs)|~170–66 Ma
+ †Ankylosauria (ankylosaurs)|~170–66 Ma|Bony armour from head to tail. Some had a tail club, others long shoulder spikes
   †Ankylosauridae (club-tailed ankylosaurs)|~125–66 Ma|Ankylosaurus, Euoplocephalus, Zuul
   †Nodosauridae (nodosaurs)|~140–66 Ma|Borealopelta, Sauropelta, Edmontonia
-†Neornithischia|~190–66 Ma
+†Neornithischia|~190–66 Ma|Plant-eaters whose teeth wore down unevenly, so they kept a sharp edge
  †Thescelosauridae (thescelosaurs)|~125–66 Ma|Thescelosaurus, Oryctodromeus (a burrower)
- †Marginocephalia|~160–66 Ma
+ †Marginocephalia|~160–66 Ma|A shelf or frill of bone at the back of the skull
   †Pachycephalosauria (dome-headed dinosaurs)|~85–66 Ma|Pachycephalosaurus, Stegoceras, Dracorex
-  †Ceratopsia (horned dinosaurs)|~160–66 Ma
+  †Ceratopsia (horned dinosaurs)|~160–66 Ma|A parrot-like beak and wide cheeks and, later, horns and frills
    †Basal Ceratopsia (early ceratopsians)|~160–100 Ma|Psittacosaurus, Yinlong|g
    †Protoceratopsidae (protoceratopsids)|~85–66 Ma|Protoceratops, Leptoceratops
-   †Ceratopsidae (ceratopsids)|~85–66 Ma
+   †Ceratopsidae (ceratopsids)|~85–66 Ma|Big horns, big frills and hundreds of teeth packed together for slicing plants
     †Centrosaurinae (nose-horned ceratopsids)|~80–66 Ma|Styracosaurus, Centrosaurus, Pachyrhinosaurus
     †Chasmosaurinae (long-frilled ceratopsids)|~80–66 Ma|Triceratops, Chasmosaurus, Torosaurus
- †Ornithopoda (ornithopods)|~170–66 Ma
+ †Ornithopoda (ornithopods)|~170–66 Ma|Small two-legged runners that grew into big herd animals with strong chewing teeth
   †Basal Ornithopoda (early ornithopods)|~170–66 Ma|Hypsilophodon, Dryosaurus|g
   †'Iguanodontia' (iguanodontians)|~160–66 Ma|Iguanodon, Ouranosaurus, Tenontosaurus, Muttaburrasaurus|g
-  †Hadrosauridae (duck-billed dinosaurs)|~85–66 Ma
+  †Hadrosauridae (duck-billed dinosaurs)|~85–66 Ma|Duck-like beaks and hundreds of teeth. Some had hollow crests, probably for making calls
    †Saurolophinae (solid- or no-crested duck-bills)|~85–66 Ma|Edmontosaurus, Maiasaura, Shantungosaurus
    †Lambeosaurinae (hollow-crested duck-bills)|~85–66 Ma|Parasaurolophus, Corythosaurus, Lambeosaurus
 >>Sauropodomorpha
 †'Prosauropoda' (early sauropodomorphs)|~231–180 Ma|Plateosaurus, Massospondylus, Eoraptor|g
-†Sauropoda (sauropods)|~200–66 Ma
+†Sauropoda (sauropods)|~200–66 Ma|Four pillar legs, a long neck and a small head: the biggest animals ever to walk on land
  †Basal Sauropoda (early sauropods)|~200–160 Ma|Vulcanodon, Shunosaurus, Cetiosaurus|g
  †Mamenchisauridae (extreme-necked sauropods)|~170–145 Ma|Mamenchisaurus, Omeisaurus
- †Neosauropoda|~170–66 Ma
-  †Diplodocoidea (diplodocoids)|~170–90 Ma
+ †Neosauropoda|~170–66 Ma|Two great branches: one long and low with a whip tail, one tall at the front
+  †Diplodocoidea (diplodocoids)|~170–90 Ma|Peg-like teeth only at the front of the mouth, and often a whip-like tail
    †Diplodocidae (diplodocids)|~160–140 Ma|Diplodocus, Apatosaurus, Brontosaurus, Supersaurus
    †Dicraeosauridae (dicraeosaurids)|~165–125 Ma|Amargasaurus, with neck spines
    †Rebbachisauridae (rebbachisaurids)|~140–90 Ma|Nigersaurus
-  †Macronaria (macronarians)|~170–66 Ma
+  †Macronaria (macronarians)|~170–66 Ma|Big nose openings and, in many, long front legs that lifted the head high
    †Camarasauridae (camarasaurids)|~155–145 Ma|Camarasaurus
    †Brachiosauridae (brachiosaurids)|~160–100 Ma|Brachiosaurus, Giraffatitan
    †Titanosauria (titanosaurs)|~140–66 Ma|Argentinosaurus, Patagotitan, Dreadnoughtus, Saltasaurus
 >>Theropoda
 †Coelophysoidea (coelophysoids)|~221–190 Ma|Coelophysis, Liliensternus
 †Dilophosauridae (dilophosaurids)|~195–185 Ma|Dilophosaurus|d
-Averostra
- †Ceratosauria (ceratosaurs)|~185–66 Ma
+Averostra||Hunters with extra openings in the snout, which made a big head lighter. Birds are included
+ †Ceratosauria (ceratosaurs)|~185–66 Ma|Meat-eaters with four-fingered hands. Some had horns, and some had tiny arms
   †Ceratosauridae (ceratosaurids)|~155–145 Ma|Ceratosaurus
   †Abelisauridae (abelisaurids)|~120–66 Ma|Carnotaurus, Majungasaurus, Abelisaurus
   †Noasauridae (noasaurids)|~150–66 Ma|Masiakasaurus, Limusaurus
- Tetanurae
-  †Megalosauroidea (megalosauroids)|~175–94 Ma
+ Tetanurae||Stiff tails and three fingers at most on each hand. Birds are part of this branch
+  †Megalosauroidea (megalosauroids)|~175–94 Ma|Long, low skulls and strong arms, from land hunters to fish-catchers
    †Megalosauridae (megalosaurids)|~170–145 Ma|Megalosaurus, Torvosaurus
-   †Spinosauridae (spinosaurids)|~135–94 Ma
+   †Spinosauridae (spinosaurids)|~135–94 Ma|Crocodile-like snouts and cone-shaped teeth for gripping fish
     †Baryonychinae (baryonychines)|~130–100 Ma|Baryonyx, Suchomimus
     †Spinosaurinae (spinosaurines)|~110–94 Ma|Spinosaurus, Irritator, Oxalaia
-  Avetheropoda
-   †Allosauroidea (allosauroids)|~170–66 Ma
+  Avetheropoda||Big hunters and small feathered dinosaurs. One line of them became the birds
+   †Allosauroidea (allosauroids)|~170–66 Ma|Big hunters with large, light skulls and three strong claws on each hand
     †Metriacanthosauridae (metriacanthosaurids)|~165–145 Ma|Sinraptor, Yangchuanosaurus
     †Allosauridae (allosaurids)|~155–145 Ma|Allosaurus
     †Carcharodontosauridae (carcharodontosaurids)|~130–90 Ma|Giganotosaurus, Carcharodontosaurus, Acrocanthosaurus
     †Megaraptora (megaraptorans)|~125–66 Ma|Megaraptor, Australovenator|d
-   Coelurosauria (coelurosaurs)
+   Coelurosauria (coelurosaurs)||Feathers of some kind in most branches, and bigger brains. Birds come from here
     †Compsognathidae (compsognathids)|~155–110 Ma|Compsognathus, Sinosauropteryx (first feathered dinosaur found)|g
-    †Tyrannosauroidea (tyrannosauroids)|~165–66 Ma
+    †Tyrannosauroidea (tyrannosauroids)|~165–66 Ma|They began small with long arms and three fingers, and ended as giants with two
      †Basal Tyrannosauroidea (early tyrannosauroids)|~165–100 Ma|Guanlong, Dilong, Yutyrannus|g
-     †Tyrannosauridae (tyrannosaurids)|~80–66 Ma
+     †Tyrannosauridae (tyrannosaurids)|~80–66 Ma|Huge heads, bone-crushing bites and tiny two-fingered arms
       †Albertosaurinae (albertosaurines)|~80–68 Ma|Albertosaurus, Gorgosaurus
       †Tyrannosaurinae (tyrannosaurines)|~80–66 Ma|Tyrannosaurus rex, Tarbosaurus, Daspletosaurus
-    Maniraptoriformes
+    Maniraptoriformes||Ostrich-like runners, giant-clawed plant-eaters and birds, with real feathers on the arms
      †Ornithomimosauria (ostrich-mimic dinosaurs)|~130–66 Ma|Ornithomimus, Gallimimus, Deinocheirus
-     Maniraptora (maniraptorans)
+     Maniraptora (maniraptorans)||A half-moon wrist bone that let the hand fold sideways, and later let the wing flap
       †Alvarezsauridae (alvarezsaurs)|~160–66 Ma|Shuvuuia, Mononykus
       †Therizinosauria (therizinosaurs)|~130–66 Ma|Therizinosaurus, Beipiaosaurus, Nothronychus
       †Oviraptorosauria (oviraptorosaurs)|~130–66 Ma|Oviraptor, Citipati, Gigantoraptor, Caudipteryx
       †Scansoriopterygidae (bat-winged dinosaurs)|~165–155 Ma|Yi qi, Epidexipteryx|d
-      Paraves
+      Paraves||Small feathered dinosaurs, some with a raised claw on each foot. One line became birds
        †Dromaeosauridae (raptors)|~165–66 Ma|Velociraptor, Deinonychus, Utahraptor, Microraptor
        †Troodontidae (troodontids)|~160–66 Ma|Troodon, Mei, Saurornithoides
-       Avialae (birds)|~160 Ma–now
+       Avialae (birds)|~160 Ma–now|Wings big enough to fly or glide, from Archaeopteryx to the birds in your garden
 >>Avialae
 †Basal Avialae (Archaeopteryx & early birds)|~160–120 Ma|Archaeopteryx, Jeholornis, Anchiornis|gd
 †Confuciusornithidae (confuciusornithids)|~130–120 Ma|Confuciusornis, among the first toothless beaks
 †Enantiornithes (opposite birds)|~130–66 Ma|Sinornis, Iberomesornis; the commonest Cretaceous birds
-Ornithuromorpha
+Ornithuromorpha||Short tail stumps with a fan of feathers. Some early ones still had teeth
  †Hesperornithes (toothed diving birds)|~100–66 Ma|Hesperornis
  †Ichthyornithes (toothed seabirds)|~95–83 Ma|Ichthyornis
- Aves (modern birds)|~70 Ma–now
+ Aves (modern birds)|~70 Ma–now|Feathers, a toothless beak and hard-shelled eggs. About 11,000 species, all of them dinosaurs
 >>Aves
-Palaeognathae (ratites & tinamous)
+Palaeognathae (ratites & tinamous)||An old branch of birds. Nearly all of them walk or run instead of flying
  Struthioniformes (ostriches)||common ostrich
  Rheiformes (rheas)||greater rhea
  Tinamiformes & †Dinornithiformes (tinamous & †moas)||tinamous, †giant moa (3.6 m, New Zealand)
  Casuariiformes (emus & cassowaries)||emu, southern cassowary
  Apterygiformes & †Aepyornithiformes (kiwis & †elephant birds)||kiwis, †Aepyornis (heaviest bird ever)
-Neognathae
- Galloanserae (landfowl & waterfowl)
+Neognathae||Nearly every bird alive, from ducks to sparrows
+ Galloanserae (landfowl & waterfowl)||Ducks, geese, chickens and peacocks. The chicks can walk soon after they hatch
   Galliformes (gamebirds)||chicken, turkey, pheasants, peafowl, guineafowl, quail
   Anseriformes (ducks, geese & swans)||mallard, Canada goose, mute swan, eiders, screamers
   †Gastornithidae (gastornithids)|~56–45 Ma|Gastornis, a 2 m flightless plant eater
   †Dromornithidae (mihirungs, 'thunder birds')|~25–0.05 Ma|Dromornis, Genyornis; giant duck relatives
  †Pelagornithidae (bony-toothed birds)|~60–2.5 Ma|Pelagornis, with a 6 m wingspan|d
- Neoaves
+ Neoaves||More than nine in ten bird species, which spread fast around the time the big dinosaurs died
   Columbiformes (pigeons & doves)||rock dove, crowned pigeons, †dodo, †passenger pigeon
   Mirandornithes (flamingos & grebes)||greater flamingo, great crested grebe
-  Strisores
+  Strisores||Tiny feet and wide mouths or long tongues. Some of the best fliers of all
    Caprimulgiformes (nightjars & frogmouths)||tawny frogmouth
    Apodidae (swifts)||common swift
    Trochilidae (hummingbirds)||bee hummingbird, the smallest bird
   Cuculiformes (cuckoos)||common cuckoo, roadrunner
   Gruiformes (cranes & rails)||cranes, coots, moorhens
-  Charadriiformes (shorebirds)
+  Charadriiformes (shorebirds)||Shorebirds, gulls and puffins: birds that live along the edge of the water
    Charadriidae (plovers & lapwings)||northern lapwing, killdeer
    Scolopacidae (sandpipers & snipes)||sandpipers, curlews, woodcock, snipes
    Laridae (gulls & terns)||herring gull, Arctic tern, skimmers
    Alcidae (auks & puffins)||Atlantic puffin, guillemots, †great auk
-  Aequornithes (waterbirds)
+  Aequornithes (waterbirds)||Water birds: loons, penguins, albatrosses, storks and pelicans
    Gaviiformes (loons)||common loon
    Sphenisciformes (penguins)||emperor penguin, Adélie penguin, †Kumimanu (giant)
    Procellariiformes (albatrosses & petrels)||wandering albatross, storm petrels
    Ciconiiformes (storks)||marabou stork
-   Pelecaniformes (pelicans, herons & ibises)
+   Pelecaniformes (pelicans, herons & ibises)||Big-beaked waders and fishers, each with its own way of catching a meal
     Pelecanidae (pelicans)||great white pelican, brown pelican
     Balaenicipitidae (shoebill)||shoebill
     Ardeidae (herons & egrets)||grey heron, great egret, bitterns
     Threskiornithidae (ibises & spoonbills)||scarlet ibis, roseate spoonbill
    Suliformes (cormorants, boobies & frigatebirds)||blue-footed booby
-  Telluraves (land birds)
-   Afroaves
+  Telluraves (land birds)||Land birds that most likely came from one hunting ancestor
+   Afroaves||Hawks, owls, hornbills, kingfishers and woodpeckers
     Cathartiformes (New World vultures)||condors, turkey vulture
-    Accipitriformes (hawks & eagles)
+    Accipitriformes (hawks & eagles)||Sharp-eyed day hunters with hooked beaks and strong gripping claws
      Sagittariidae (secretarybird)||secretarybird
      Pandionidae (osprey)||osprey
      Accipitridae (hawks, eagles & Old World vultures)||golden eagle, harpy eagle, kites, griffon vulture, †Haast's eagle
-    Strigiformes (owls)
+    Strigiformes (owls)||Night hunters with soft, silent wings and a face that gathers sound like a dish
      Tytonidae (barn owls)||barn owl
      Strigidae (typical owls)||great horned owl, snowy owl, eagle-owls, little owl
     Bucerotiformes (hornbills & hoopoes)||great hornbill, hoopoe
     Coraciiformes (kingfishers & bee-eaters)||kookaburra, rollers
     Piciformes (woodpeckers & toucans)||woodpeckers, toucans, barbets
-   Australaves
+   Australaves||A surprise from DNA: falcons are closer to parrots and sparrows than to eagles
     Cariamiformes (seriemas & †terror birds)||seriemas, †Titanis, †Kelenken
     Falconiformes (falcons)||peregrine falcon, kestrel, caracaras; closer to parrots than to hawks
-    Psittaciformes (parrots)
+    Psittaciformes (parrots)||Curved beaks, two toes forward and two back, and clever minds
      Strigopoidea (New Zealand parrots)||kea, kākā, kākāpō
      Cacatuidae (cockatoos)||sulphur-crested cockatoo, cockatiel
      Psittacoidea (true parrots)||macaws, African grey, budgerigar, lovebirds
-    Passeriformes (perching birds)|~50 Ma–now
+    Passeriformes (perching birds)|~50 Ma–now|Perching birds: three toes forward and one back. More than half of all bird species
      Tyranni (suboscines)||tyrant flycatchers, ovenbirds, antbirds, pittas
-     Passeri (songbirds)
+     Passeri (songbirds)||Songbirds, with a fine voice box and songs that many of them learn from others
       Menuridae (lyrebirds)||superb lyrebird
       Corvidae (crows & jays)||raven, magpie, blue jay
       Paradisaeidae (birds-of-paradise)||greater bird-of-paradise
