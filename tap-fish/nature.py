@@ -24,7 +24,7 @@ LIVES = {place: names(text) for place, text in {
         Yellowtail coris, Potato grouper, Peacock grouper, Blackspotted puffer, Valentini puffer, Orange-spotted filefish, Blackbar soldierfish, Yellowfin goatfish, Bluespotted cornetfish,
         Coral shrimpfish, Neon goby, Purple firefish, Yellow-and-blueback fusilier, Longfin batfish, Emperor red snapper, Peacock flounder, Dogtooth tuna, Narrow-barred Spanish mackerel,
         Golden trevally, Bigeye trevally, Thorny seahorse, Bluestripe pipefish, Coconut octopus, Day octopus, Bigfin reef squid, Pharaoh cuttlefish, Yellowline arrow crab,
-        Banded coral shrimp, Sexy shrimp, Emperor shrimp""",
+        Banded coral shrimp, Squat shrimp, Emperor shrimp""",
     "farm": """Foxface rabbitfish, Blue parrotfish, Milkfish, Banggai cardinalfish, Sergeant major, Humbug damselfish, Moon wrasse, Orange-lined triggerfish, Yellow boxfish, Longhorn cowfish, Porcupinefish, Convict tang, Indian mackerel, Anchovy, European sardine, Needlefish,
         Great barracuda, Green turtle, Hawksbill turtle, Olive ridley turtle, Dugong, Bottlenose dolphin, Annulated sea snake, Bluespotted ribbontail ray, Common seahorse, Tiger tail seahorse, Banded pipefish, Ornate ghost pipefish,
         Common cuttlefish, Bobtail squid, Mimic octopus, Blue-ringed octopus, Moon jelly, Hermit crab, Giant tiger prawn, Stonefish, Zebra moray,
@@ -79,7 +79,7 @@ BOOK = {page: names(text) for page, text in {  # every other animal is on the fi
         Olive sea snake, Turtle-headed sea snake, Spine-bellied sea snake""",
     "crab": """Fiddler crab, Caribbean spiny lobster, California spiny lobster, European lobster, American lobster, Pistol shrimp, Hermit crab, Horseshoe crab, Peacock mantis shrimp, Sea spider, Atlantic blue crab, Sally Lightfoot crab, Red king crab, Japanese spider crab, Boxer crab, Porcelain crab, Ghost crab, Skunk cleaner shrimp,
         Peppermint shrimp, Harlequin shrimp, Giant tiger prawn, Giant isopod, Slipper lobster, Antarctic krill,
-        Mud crab, Flower crab, Dungeness crab, Snow crab, Yellowline arrow crab, Light-blue soldier crab, European green crab, Banded coral shrimp, Sexy shrimp, Emperor shrimp""",
+        Mud crab, Flower crab, Dungeness crab, Snow crab, Yellowline arrow crab, Light-blue soldier crab, European green crab, Banded coral shrimp, Squat shrimp, Emperor shrimp""",
     "octopus": """Common octopus, Blue-ringed octopus, Mimic octopus, Giant Pacific octopus, Dumbo octopus, Vampire squid, Giant squid, Humboldt squid, Common cuttlefish, Flamboyant cuttlefish, Caribbean reef squid, Bobtail squid, Chambered nautilus, Scallop, Spanish dancer, Blue dragon, Violet sea snail, Sea angel,
         Coconut octopus, Wunderpus, Day octopus, Bigfin reef squid, Pharaoh cuttlefish, Giant cuttlefish, Firefly squid, Strawberry squid, Colossal squid, Cockatoo squid, Greater argonaut""",
     "jelly": """Lion's mane jellyfish, Blue jellyfish, Sea wasp, Moon jelly, Compass jellyfish, Pacific sea nettle, Fried egg jellyfish, Mauve stinger, Crystal jelly, Cannonball jellyfish, Man o' war, By-the-wind sailor, Sea gooseberry,
@@ -95,7 +95,7 @@ TAPS = {tap: names(text) for tap, text in {
     "back": """Common octopus, Blue-ringed octopus, Mimic octopus, Giant Pacific octopus, Giant squid, Humboldt squid, Common cuttlefish, Caribbean reef squid, Bobtail squid, Chambered nautilus, Caribbean spiny lobster, California spiny lobster, European lobster, American lobster, Slipper lobster,
         Pistol shrimp, Skunk cleaner shrimp, Peppermint shrimp, Giant tiger prawn, Antarctic krill,
         Coconut octopus, Wunderpus, Day octopus, Bigfin reef squid, Pharaoh cuttlefish, Giant cuttlefish, Firefly squid, Strawberry squid, Colossal squid, Cockatoo squid, Greater argonaut,
-        Banded coral shrimp, Sexy shrimp, Emperor shrimp""",  # shoots off tail first
+        Banded coral shrimp, Squat shrimp, Emperor shrimp""",  # shoots off tail first
     "leap": """Flying fish, Bottlenose dolphin, Common dolphin, Spinner dolphin, Risso's dolphin, Orca, Humpback whale, Minke whale, Great white shark, Shortfin mako, Thresher shark, Basking shark, Spotted eagle ray, Giant manta ray, Spinetail devil ray, Blue marlin, Black marlin, White marlin, Striped marlin, Sailfish, Swordfish,
         Mahi-mahi, Atlantic salmon, Milkfish, Atlantic tarpon, Needlefish, Yellowfin tuna, Skipjack tuna, Bluefin tuna, Adélie penguin, California sea lion,
         Reef manta ray, Common eagle ray, Striped dolphin, Atlantic spotted dolphin, Pacific white-sided dolphin, Commerson's dolphin, Hourglass dolphin, Indo-Pacific humpback dolphin,
