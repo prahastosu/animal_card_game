@@ -18,6 +18,8 @@ from _group import pieces  # noqa: E402
 
 from draw import DRAWN  # noqa: E402
 from draw_sea import SEA  # noqa: E402
+from decor import DECOR  # noqa: E402
+from nature import BOOK, GLOW, LIVES, TAPS  # noqa: E402
 
 
 def tint(hue, sat=1, light=0, when=lambda h, s, l: s > .15):
@@ -27,189 +29,202 @@ def tint(hue, sat=1, light=0, when=lambda h, s, l: s > .15):
 
 ORANGE = lambda h, s, l: s > .3 and h < 50  # noqa: E731
 
-# Card drawing, or drawing in draw.py: how it moves, its species, then optional: turn = degrees clockwise to level it, skip = drawing pieces to leave out,
+# Card drawing, or drawing in draw.py: how it moves (www/game.js draws each movement), its species, then optional: turn = degrees clockwise to level it, skip = drawing pieces to leave out,
 # alone = keep only the biggest separate shape. A species has a name, the usual length in metres of a grown one (all that the picture shows,
 # tail, arms and tentacles included), and its real-life colour forms as (how common, recolour rule).
 # Only add a species or form that has this very shape and colour in nature.
 OWN = (1, None)
 ANIMALS = {
-    "pomacentridae": ("swim", {
+    "pomacentridae": ("fish", {
         "Ocellaris clownfish": (0.11, [OWN, (.3, tint(None, .15, -.42, ORANGE))]),  # black form, northern Australia
         "Maroon clownfish": (0.16, [(1, tint(352, .8, -.2, ORANGE))])}),
-    "labridae": ("swim", {
+    "labridae": ("fish", {
         "Daisy parrotfish": (0.4, [OWN]),
         "Blue parrotfish": (0.9, [(1, tint(205, .95))]),
         "Midnight parrotfish": (0.8, [(1, tint(224, .9, -.2))])}),
-    "lutjanidae": ("swim", {
+    "lutjanidae": ("fish", {
         "Red snapper": (0.8, [OWN]),
         "Gray snapper": (0.5, [(1, tint(20, .22, -.04))])}),
-    "perciformes": ("swim", {"Red lionfish": (0.38, [OWN, (.4, tint(None, .35, -.17, lambda h, s, l: s > .3 and l < .6))])}),  # estuary fish are almost black
+    "perciformes": ("fish", {"Red lionfish": (0.38, [OWN, (.4, tint(None, .35, -.17, lambda h, s, l: s > .3 and l < .6))])}),  # estuary fish are almost black
     # coral reef fish drawn for the game, see draw.py
-    "blue-tang": ("swim", {"Blue tang": (0.25, [OWN])}),
-    "yellow-tang": ("swim", {"Yellow tang": (0.18, [OWN])}),
-    "powder-blue-tang": ("swim", {"Powder blue tang": (0.23, [OWN])}),
-    "moorish-idol": ("swim", {"Moorish idol": (0.22, [OWN])}),
-    "copperband-butterflyfish": ("swim", {"Copperband butterflyfish": (0.18, [OWN])}),
-    "raccoon-butterflyfish": ("swim", {"Raccoon butterflyfish": (0.2, [OWN])}),
-    "emperor-angelfish": ("swim", {"Emperor angelfish": (0.35, [OWN])}),
-    "royal-angelfish": ("swim", {"Royal angelfish": (0.22, [OWN])}),
-    "clown-triggerfish": ("swim", {"Clown triggerfish": (0.45, [OWN])}),
-    "picasso-triggerfish": ("swim", {"Picasso triggerfish": (0.25, [OWN])}),
-    "banggai-cardinalfish": ("swim", {"Banggai cardinalfish": (0.08, [OWN])}),
-    "mandarinfish": ("swim", {"Mandarinfish": (0.07, [OWN])}),
-    "royal-gramma": ("swim", {"Royal gramma": (0.08, [OWN])}),
-    "sergeant-major": ("swim", {"Sergeant major": (0.17, [OWN])}),
-    "blue-green-chromis": ("swim", {"Blue-green chromis": (0.08, [OWN])}),
-    "cleaner-wrasse": ("swim", {"Cleaner wrasse": (0.1, [OWN])}),
-    "yellow-boxfish": ("swim", {"Yellow boxfish": (0.2, [OWN])}),
-    "humphead-wrasse": ("swim", {"Humphead wrasse": (1.8, [OWN])}),
-    "coral-hind": ("swim", {"Coral hind": (0.35, [OWN])}),
-    "oriental-sweetlips": ("swim", {"Oriental sweetlips": (0.6, [OWN])}),
-    "sea-goldie": ("swim", {"Sea goldie": (0.12, [OWN])}),
-    "foxface-rabbitfish": ("swim", {"Foxface rabbitfish": (0.22, [OWN])}),
-    "tomato-clownfish": ("swim", {"Tomato clownfish": (0.13, [OWN])}),
-    "pink-skunk-clownfish": ("swim", {"Pink skunk clownfish": (0.1, [OWN])}),
-    "sailfin-tang": ("swim", {"Sailfin tang": (0.3, [OWN])}),
-    "naso-tang": ("swim", {"Naso tang": (0.4, [OWN])}),
-    "purple-tang": ("swim", {"Purple tang": (0.2, [OWN])}),
-    "convict-tang": ("swim", {"Convict tang": (0.18, [OWN])}),
-    "achilles-tang": ("swim", {"Achilles tang": (0.22, [OWN])}),
-    "threadfin-butterflyfish": ("swim", {"Threadfin butterflyfish": (0.2, [OWN])}),
-    "longnose-butterflyfish": ("swim", {"Longnose butterflyfish": (0.2, [OWN])}),
-    "pennant-coralfish": ("swim", {"Pennant coralfish": (0.22, [OWN])}),
-    "flame-angelfish": ("swim", {"Flame angelfish": (0.1, [OWN])}),
-    "bicolor-angelfish": ("swim", {"Bicolor angelfish": (0.14, [OWN])}),
-    "queen-angelfish": ("swim", {"Queen angelfish": (0.35, [OWN])}),
-    "french-angelfish": ("swim", {"French angelfish": (0.38, [OWN])}),
-    "coral-beauty": ("swim", {"Coral beauty": (0.1, [OWN])}),
-    "rock-beauty": ("swim", {"Rock beauty": (0.22, [OWN])}),
-    "queen-triggerfish": ("swim", {"Queen triggerfish": (0.4, [OWN])}),
-    "orange-lined-triggerfish": ("swim", {"Orange lined triggerfish": (0.28, [OWN])}),
-    "redtoothed-triggerfish": ("swim", {"Redtoothed triggerfish": (0.35, [OWN])}),
-    "yellowtail-damselfish": ("swim", {"Yellowtail damselfish": (0.06, [OWN])}),
-    "blue-devil": ("swim", {"Blue devil": (0.08, [OWN])}),
-    "humbug-damselfish": ("swim", {"Humbug damselfish": (0.09, [OWN])}),
-    "domino-damselfish": ("swim", {"Domino damselfish": (0.13, [OWN])}),
-    "firefish": ("swim", {"Firefish": (0.08, [OWN])}),
-    "yellow-coral-goby": ("swim", {"Yellow coral goby": (0.035, [OWN])}),
-    "flame-hawkfish": ("swim", {"Flame hawkfish": (0.09, [OWN])}),
-    "longnose-hawkfish": ("swim", {"Longnose hawkfish": (0.12, [OWN])}),
-    "moon-wrasse": ("swim", {"Moon wrasse": (0.25, [OWN])}),
-    "sixline-wrasse": ("swim", {"Sixline wrasse": (0.08, [OWN])}),
-    "harlequin-tuskfish": ("swim", {"Harlequin tuskfish": (0.25, [OWN])}),
-    "bird-wrasse": ("swim", {"Bird wrasse": (0.26, [OWN])}),
-    "bluestripe-snapper": ("swim", {"Bluestripe snapper": (0.3, [OWN])}),
-    "harlequin-sweetlips": ("swim", {"Harlequin sweetlips": (0.15, [OWN])}),
-    "pajama-cardinalfish": ("swim", {"Pajama cardinalfish": (0.08, [OWN])}),
-    "sabre-squirrelfish": ("swim", {"Sabre squirrelfish": (0.4, [OWN])}),
-    "humpback-grouper": ("swim", {"Humpback grouper": (0.6, [OWN])}),
-    "trumpetfish": ("swim", {"Trumpetfish": (0.65, [OWN])}),
-    "longhorn-cowfish": ("swim", {"Longhorn cowfish": (0.35, [OWN])}),
-    "bluespine-unicornfish": ("swim", {"Bluespine unicornfish": (0.6, [OWN])}),
-    "scombridae": ("swim", {"Bluefin tuna": (2.5, [OWN])}),
-    "tetraodontiformes": ("swim", {"Porcupinefish": (0.4, [OWN])}),
-    "istiophoriformes": ("swim", {"Sailfish": (3, [OWN])}),
-    "lophiiformes": ("swim", {"Anglerfish": (0.15, [OWN])}),
-    "myctophiformes": ("swim", {"Lanternfish": (0.1, [OWN])}),
-    "gadiformes": ("swim", {"Atlantic cod": (1, [OWN, (.5, tint(14, 1.6, 0, lambda h, s, l: l < .75))])}),  # red-brown from eating shellfish
-    "salmoniformes": ("swim", {"Atlantic salmon": (0.9, [OWN])}, {"turn": 38}),
-    "lampriformes": ("swim", {"Giant oarfish": (8, [OWN])}),
-    "actinistia": ("swim", {
+    "blue-tang": ("fish", {"Blue tang": (0.25, [OWN])}),
+    "yellow-tang": ("fish", {"Yellow tang": (0.18, [OWN])}),
+    "powder-blue-tang": ("fish", {"Powder blue tang": (0.23, [OWN])}),
+    "moorish-idol": ("fish", {"Moorish idol": (0.22, [OWN])}),
+    "copperband-butterflyfish": ("fish", {"Copperband butterflyfish": (0.18, [OWN])}),
+    "raccoon-butterflyfish": ("fish", {"Raccoon butterflyfish": (0.2, [OWN])}),
+    "emperor-angelfish": ("fish", {"Emperor angelfish": (0.35, [OWN])}),
+    "royal-angelfish": ("fish", {"Royal angelfish": (0.22, [OWN])}),
+    "clown-triggerfish": ("fish", {"Clown triggerfish": (0.45, [OWN])}),
+    "picasso-triggerfish": ("fish", {"Picasso triggerfish": (0.25, [OWN])}),
+    "banggai-cardinalfish": ("fish", {"Banggai cardinalfish": (0.08, [OWN])}),
+    "mandarinfish": ("fish", {"Mandarinfish": (0.07, [OWN])}),
+    "royal-gramma": ("fish", {"Royal gramma": (0.08, [OWN])}),
+    "sergeant-major": ("fish", {"Sergeant major": (0.17, [OWN])}),
+    "blue-green-chromis": ("fish", {"Blue-green chromis": (0.08, [OWN])}),
+    "cleaner-wrasse": ("fish", {"Cleaner wrasse": (0.1, [OWN])}),
+    "yellow-boxfish": ("fish", {"Yellow boxfish": (0.2, [OWN])}),
+    "humphead-wrasse": ("fish", {"Humphead wrasse": (1.8, [OWN])}),
+    "coral-hind": ("fish", {"Coral hind": (0.35, [OWN])}),
+    "oriental-sweetlips": ("fish", {"Oriental sweetlips": (0.6, [OWN])}),
+    "sea-goldie": ("fish", {"Sea goldie": (0.12, [OWN])}),
+    "foxface-rabbitfish": ("fish", {"Foxface rabbitfish": (0.22, [OWN])}),
+    "tomato-clownfish": ("fish", {"Tomato clownfish": (0.13, [OWN])}),
+    "pink-skunk-clownfish": ("fish", {"Pink skunk clownfish": (0.1, [OWN])}),
+    "sailfin-tang": ("fish", {"Sailfin tang": (0.3, [OWN])}),
+    "naso-tang": ("fish", {"Naso tang": (0.4, [OWN])}),
+    "purple-tang": ("fish", {"Purple tang": (0.2, [OWN])}),
+    "convict-tang": ("fish", {"Convict tang": (0.18, [OWN])}),
+    "achilles-tang": ("fish", {"Achilles tang": (0.22, [OWN])}),
+    "threadfin-butterflyfish": ("fish", {"Threadfin butterflyfish": (0.2, [OWN])}),
+    "longnose-butterflyfish": ("fish", {"Longnose butterflyfish": (0.2, [OWN])}),
+    "pennant-coralfish": ("fish", {"Pennant coralfish": (0.22, [OWN])}),
+    "flame-angelfish": ("fish", {"Flame angelfish": (0.1, [OWN])}),
+    "bicolor-angelfish": ("fish", {"Bicolor angelfish": (0.14, [OWN])}),
+    "queen-angelfish": ("fish", {"Queen angelfish": (0.35, [OWN])}),
+    "french-angelfish": ("fish", {"French angelfish": (0.38, [OWN])}),
+    "coral-beauty": ("fish", {"Coral beauty": (0.1, [OWN])}),
+    "rock-beauty": ("fish", {"Rock beauty": (0.22, [OWN])}),
+    "queen-triggerfish": ("fish", {"Queen triggerfish": (0.4, [OWN])}),
+    "orange-lined-triggerfish": ("fish", {"Orange-lined triggerfish": (0.28, [OWN])}),
+    "redtoothed-triggerfish": ("fish", {"Redtoothed triggerfish": (0.35, [OWN])}),
+    "yellowtail-damselfish": ("fish", {"Yellowtail damselfish": (0.06, [OWN])}),
+    "blue-devil": ("fish", {"Blue devil": (0.08, [OWN])}),
+    "humbug-damselfish": ("fish", {"Humbug damselfish": (0.09, [OWN])}),
+    "domino-damselfish": ("fish", {"Domino damselfish": (0.13, [OWN])}),
+    "firefish": ("fish", {"Firefish": (0.08, [OWN])}),
+    "yellow-coral-goby": ("fish", {"Yellow coral goby": (0.035, [OWN])}),
+    "flame-hawkfish": ("fish", {"Flame hawkfish": (0.09, [OWN])}),
+    "longnose-hawkfish": ("fish", {"Longnose hawkfish": (0.12, [OWN])}),
+    "moon-wrasse": ("fish", {"Moon wrasse": (0.25, [OWN])}),
+    "sixline-wrasse": ("fish", {"Sixline wrasse": (0.08, [OWN])}),
+    "harlequin-tuskfish": ("fish", {"Harlequin tuskfish": (0.25, [OWN])}),
+    "bird-wrasse": ("fish", {"Bird wrasse": (0.26, [OWN])}),
+    "bluestripe-snapper": ("fish", {"Bluestripe snapper": (0.3, [OWN])}),
+    "harlequin-sweetlips": ("fish", {"Harlequin sweetlips": (0.15, [OWN])}),
+    "pajama-cardinalfish": ("fish", {"Pajama cardinalfish": (0.08, [OWN])}),
+    "sabre-squirrelfish": ("fish", {"Sabre squirrelfish": (0.4, [OWN])}),
+    "humpback-grouper": ("fish", {"Humpback grouper": (0.6, [OWN])}),
+    "trumpetfish": ("fish", {"Trumpetfish": (0.65, [OWN])}),
+    "longhorn-cowfish": ("fish", {"Longhorn cowfish": (0.35, [OWN])}),
+    "bluespine-unicornfish": ("fish", {"Bluespine unicornfish": (0.6, [OWN])}),
+    "scombridae": ("fish", {"Bluefin tuna": (2.5, [OWN])}),
+    "tetraodontiformes": ("fish", {"Porcupinefish": (0.4, [OWN])}),
+    "istiophoriformes": ("fish", {"Sailfish": (3, [OWN])}),
+    "lophiiformes": ("fish", {"Anglerfish": (0.15, [OWN])}),
+    "myctophiformes": ("fish", {"Lanternfish": (0.1, [OWN])}),
+    "gadiformes": ("fish", {"Atlantic cod": (1, [OWN, (.5, tint(14, 1.6, 0, lambda h, s, l: l < .75))])}),  # red-brown from eating shellfish
+    "salmoniformes": ("fish", {"Atlantic salmon": (0.9, [OWN])}, {"turn": 38}),
+    "lampriformes": ("eel", {"Giant oarfish": (8, [OWN])}),
+    "actinistia": ("fish", {
         "African coelacanth": (1.8, [OWN]),
         "Indonesian coelacanth": (1.4, [(1, tint(26, .95, 0, lambda h, s, l: h > 180 and l < .8))])}),
-    "holocephali": ("swim", {"Spotted ratfish": (0.8, [OWN])}),
+    "holocephali": ("fish", {"Spotted ratfish": (0.8, [OWN])}),
     # sharks drawn for the game
-    "great-white": ("swim", {"Great white shark": (4.9, [OWN])}),
-    "tiger-shark": ("swim", {"Tiger shark": (4, [OWN])}),
-    "bull-shark": ("swim", {"Bull shark": (2.8, [OWN])}),
-    "blacktip-reef-shark": ("swim", {"Blacktip reef shark": (1.5, [OWN])}),
-    "whitetip-reef-shark": ("swim", {"Whitetip reef shark": (1.6, [OWN])}),
-    "blue-shark": ("swim", {"Blue shark": (3, [OWN])}),
-    "shortfin-mako": ("swim", {"Shortfin mako": (3, [OWN])}),
-    "thresher-shark": ("swim", {"Thresher shark": (5, [OWN])}),
-    "lemon-shark": ("swim", {"Lemon shark": (3, [OWN])}),
-    "nurse-shark": ("swim", {"Nurse shark": (2.7, [OWN])}),
-    "zebra-shark": ("swim", {"Zebra shark": (2.4, [OWN])}),
-    "leopard-shark": ("swim", {"Leopard shark": (1.4, [OWN])}),
-    "goblin-shark": ("swim", {"Goblin shark": (3.5, [OWN])}),
-    "basking-shark": ("swim", {"Basking shark": (8, [OWN])}),
-    "epaulette-shark": ("swim", {"Epaulette shark": (0.9, [OWN])}),
-    "sand-tiger-shark": ("swim", {"Sand tiger shark": (2.7, [OWN])}),
-    "carcharhiniformes": ("swim", {"Hammerhead shark": (3.5, [OWN])}, {"turn": 25}),
-    "heterodontiformes": ("swim", {"Port Jackson shark": (1.4, [OWN])}),
-    "orectolobiformes": ("swim", {"Whale shark": (12, [OWN])}, {"skip": [3, 6]}),
-    "squaliformes": ("swim", {"Spiny dogfish": (1, [OWN])}, {"skip": [2]}),
-    "batoidea": ("swim", {"Giant manta ray": (6, [OWN, (.3, lambda h, s, l: (h, s, min(l, .32) * .75))])}, {"turn": 40}),  # black form
-    "chelonioidea": ("swim", {
+    "great-white": ("fish", {"Great white shark": (4.9, [OWN])}),
+    "tiger-shark": ("fish", {"Tiger shark": (4, [OWN])}),
+    "bull-shark": ("fish", {"Bull shark": (2.8, [OWN])}),
+    "blacktip-reef-shark": ("fish", {"Blacktip reef shark": (1.5, [OWN])}),
+    "whitetip-reef-shark": ("fish", {"Whitetip reef shark": (1.6, [OWN])}),
+    "blue-shark": ("fish", {"Blue shark": (3, [OWN])}),
+    "shortfin-mako": ("fish", {"Shortfin mako": (3, [OWN])}),
+    "thresher-shark": ("fish", {"Thresher shark": (5, [OWN])}),
+    "lemon-shark": ("fish", {"Lemon shark": (3, [OWN])}),
+    "nurse-shark": ("fish", {"Nurse shark": (2.7, [OWN])}),
+    "zebra-shark": ("fish", {"Zebra shark": (2.4, [OWN])}),
+    "leopard-shark": ("fish", {"Leopard shark": (1.4, [OWN])}),
+    "goblin-shark": ("fish", {"Goblin shark": (3.5, [OWN])}),
+    "basking-shark": ("fish", {"Basking shark": (8, [OWN])}),
+    "epaulette-shark": ("fish", {"Epaulette shark": (0.9, [OWN])}),
+    "sand-tiger-shark": ("fish", {"Sand tiger shark": (2.7, [OWN])}),
+    "carcharhiniformes": ("fish", {"Hammerhead shark": (3.5, [OWN])}, {"turn": 25}),
+    "heterodontiformes": ("fish", {"Port Jackson shark": (1.4, [OWN])}),
+    "orectolobiformes": ("fish", {"Whale shark": (12, [OWN])}, {"skip": [3, 6]}),
+    "squaliformes": ("fish", {"Spiny dogfish": (1, [OWN])}, {"skip": [2]}),
+    "batoidea": ("ray", {"Giant manta ray": (6, [OWN, (.3, lambda h, s, l: (h, s, min(l, .32) * .75))])}, {"turn": 40}),  # black form
+    "chelonioidea": ("turtle", {
         "Green turtle": (1.3, [OWN]),
         "Hawksbill turtle": (0.9, [(1, tint(28, 1.15, 0, lambda h, s, l: s > .15 and h > 52))])}, {"turn": 45}),
     # whales, a ray and an eel drawn for the game
-    "narwhal": ("swim", {"Narwhal": (6.8, [OWN])}),
-    "orca": ("swim", {"Orca": (7, [OWN])}),
-    "beluga-whale": ("swim", {"Beluga whale": (4.5, [OWN])}),
-    "humpback-whale": ("swim", {"Humpback whale": (14, [OWN])}),
-    "blue-whale": ("swim", {"Blue whale": (25, [OWN])}),
-    "spotted-eagle-ray": ("swim", {"Spotted eagle ray": (4, [OWN])}),
-    "giant-moray": ("swim", {"Giant moray": (2, [OWN])}),
-    "delphinidae": ("swim", {"Bottlenose dolphin": (3, [OWN, (.06, lambda h, s, l: (345, .6, .5 + l * .5) if l > .12 else (h, s, l))])}),  # albino, pink
-    "physeteroidea": ("swim", {"Sperm whale": (15, [OWN, (.06, lambda h, s, l: (40, .15, .52 + l * .48) if l > .12 else (h, s, l))])}, {"turn": -108}),  # white
-    "ziphiidae": ("swim", {"Cuvier's beaked whale": (6, [OWN])}),
-    "sirenia": ("swim", {"Manatee": (3, [OWN])}, {"skip": [13, 14, 15, 16]}),
-    "phocidae": ("swim", {"Harbour seal": (1.7, [
+    "narwhal": ("whale", {"Narwhal": (6.8, [OWN])}),
+    "orca": ("whale", {"Orca": (7, [OWN])}),
+    "beluga-whale": ("whale", {"Beluga whale": (4.5, [OWN])}),
+    "humpback-whale": ("whale", {"Humpback whale": (14, [OWN])}),
+    "blue-whale": ("whale", {"Blue whale": (25, [OWN])}),
+    "spotted-eagle-ray": ("ray", {"Spotted eagle ray": (4, [OWN])}),
+    "giant-moray": ("eel", {"Giant moray": (2, [OWN])}),
+    "delphinidae": ("whale", {"Bottlenose dolphin": (3, [OWN, (.06, lambda h, s, l: (345, .6, .5 + l * .5) if l > .12 else (h, s, l))])}),  # albino, pink
+    "physeteroidea": ("whale", {"Sperm whale": (15, [OWN, (.06, lambda h, s, l: (40, .15, .52 + l * .48) if l > .12 else (h, s, l))])}, {"turn": -108}),  # white
+    "ziphiidae": ("whale", {"Cuvier's beaked whale": (6, [OWN])}),
+    "sirenia": ("whale", {"Manatee": (3, [OWN])}, {"skip": [13, 14, 15, 16]}),
+    "phocidae": ("fish", {"Harbour seal": (1.7, [
         OWN, (.7, lambda h, s, l: (h, s, l * .6)),  # dark coat
         (.15, lambda h, s, l: (18, .5, l * .85) if l > .12 else (h, s, l))])}),  # rust-red coat, San Francisco Bay
-    "sphenisciformes": ("swim", {"Adélie penguin": (0.7, [OWN, (.06, lambda h, s, l: (30, .3, l * .7 + .38) if l < .6 and h > 200 else (h, s, l))])}, {"skip": [5]}),  # brown mutation
-    "euphausiacea": ("swim", {"Antarctic krill": (0.06, [OWN])}, {"alone": True}),
-    "octopodiformes": ("drift", {"Common octopus": (0.9, [
+    "sphenisciformes": ("fly", {"Adélie penguin": (0.7, [OWN, (.06, lambda h, s, l: (30, .3, l * .7 + .38) if l < .6 and h > 200 else (h, s, l))])}, {"skip": [5]}),  # brown mutation
+    "euphausiacea": ("fish", {"Antarctic krill": (0.06, [OWN])}, {"alone": True}),
+    "octopodiformes": ("octopus", {"Common octopus": (0.9, [
         OWN, (.7, tint(20, .55, -.1, ORANGE)), (.4, tint(28, .5, .22, ORANGE))])}),  # it changes colour to hide
-    "decapodiformes": ("swim", {"Giant squid": (11, [OWN])}, {"skip": [3]}),
-    "nautiloidea": ("drift", {"Chambered nautilus": (0.22, [OWN])}),
-    "scyphozoa": ("drift", {
+    "decapodiformes": ("squid", {"Giant squid": (11, [OWN])}, {"skip": [3]}),
+    "nautiloidea": ("squid", {"Chambered nautilus": (0.22, [OWN])}),
+    "scyphozoa": ("jelly", {
         "Lion's mane jellyfish": (3, [OWN, (.6, tint(38, .8, .08))]),
         "Blue jellyfish": (0.5, [(1, tint(222, .75, .06))])}),
-    "cubozoa": ("drift", {"Sea wasp": (2, [OWN])}),
-    "hydrozoa": ("drift", {"Man o' war": (1, [OWN, (.5, tint(318, .9, .04))])}, {"skip": [21, 22]}),  # pink floats
-    "ctenophora": ("drift", {"Sea gooseberry": (0.1, [OWN])}),
-    "syngnathiformes": ("drift", {"Common seahorse": (0.17, [OWN, (.8, tint(28, .25, -.32, lambda h, s, l: s > .25))])}),  # yellow and black phases
-    "lutrinae": ("drift", {"Sea otter": (1.3, [OWN])}),
-    "brachyura": ("crawl", {"Fiddler crab": (0.08, [OWN])}),
-    "achelata": ("crawl", {
+    "cubozoa": ("jelly", {"Sea wasp": (2, [OWN])}),
+    "hydrozoa": ("float", {"Man o' war": (1, [OWN, (.5, tint(318, .9, .04))])}, {"skip": [21, 22]}),  # pink floats
+    "ctenophora": ("hover", {"Sea gooseberry": (0.1, [OWN])}),
+    "syngnathiformes": ("hover", {"Common seahorse": (0.17, [OWN, (.8, tint(28, .25, -.32, lambda h, s, l: s > .25))])}),  # yellow and black phases
+    "lutrinae": ("float", {"Sea otter": (1.3, [OWN])}),
+    "brachyura": ("walk", {"Fiddler crab": (0.08, [OWN])}),
+    "achelata": ("walk", {
         "Caribbean spiny lobster": (0.5, [OWN]),
         "California spiny lobster": (0.6, [(1, tint(4, 1, -.04, lambda h, s, l: s > .4 and l < .75))])}),
-    "astacidea": ("crawl", {
+    "astacidea": ("walk", {
         "European lobster": (0.5, [OWN]),
         "American lobster": (0.6, [
             (1, tint(24, .85, -.02, lambda h, s, l: h > 180 and l > .1)),
             (.06, tint(43, 1.6, .22, lambda h, s, l: h > 180 and l > .1)),  # yellow
             (.06, lambda h, s, l: (215, .2, .6 + l * .4) if l > .1 else (h, s, l))])}),  # white
-    "caridea": ("crawl", {"Pistol shrimp": (0.05, [OWN])}),
-    "anomura": ("crawl", {"Hermit crab": (0.1, [OWN])}),
-    "xiphosura": ("crawl", {"Horseshoe crab": (0.5, [OWN])}, {"turn": 45}),
-    "stomatopoda": ("crawl", {"Peacock mantis shrimp": (0.15, [OWN])}),
-    "asteroidea": ("crawl", {"Common starfish": (0.25, [
+    "caridea": ("walk", {"Pistol shrimp": (0.05, [OWN])}),
+    "anomura": ("walk", {"Hermit crab": (0.1, [OWN])}),
+    "xiphosura": ("walk", {"Horseshoe crab": (0.5, [OWN])}, {"turn": 45}),
+    "stomatopoda": ("walk", {"Peacock mantis shrimp": (0.15, [OWN])}),
+    "asteroidea": ("creep", {"Common starfish": (0.25, [
         OWN, (.7, tint(282, .5, -.1, lambda h, s, l: l < .75)), (.7, tint(30, .5, .02, lambda h, s, l: l < .75))])}),  # violet, pale brown
-    "ophiuroidea": ("crawl", {"Common brittle star": (0.2, [OWN, (.8, tint(12, 1.6, .06)), (.6, tint(44, 1.4, .1))])}),  # red, yellow
-    "echinoidea": ("crawl", {
+    "ophiuroidea": ("creep", {"Common brittle star": (0.2, [OWN, (.8, tint(12, 1.6, .06)), (.6, tint(44, 1.4, .1))])}),  # red, yellow
+    "echinoidea": ("creep", {
         "Purple sea urchin": (0.1, [OWN]),
         "Red sea urchin": (0.18, [(1, tint(350, 1.05, -.08))])}),
-    "holothuroidea": ("crawl", {"Sea apple": (0.15, [OWN])}, {"alone": True}),
-    "nudibranchia": ("crawl", {"Blue dragon": (0.03, [OWN])}, {"turn": -45}),
-    "otariidae": ("crawl", {"California sea lion": (2.2, [OWN])}),
-    "odobenidae": ("crawl", {"Walrus": (3.2, [OWN])}),
-    "phocoenidae": ("swim", {"Vaquita": (1.4, [OWN])}),
-    "hexanchiformes": ("swim", {"Frilled shark": (1.6, [OWN])}),
-    "acipenseriformes": ("swim", {"Beluga sturgeon": (3.5, [OWN])}, {"turn": -18}),
-    "petromyzontiformes": ("swim", {"Sea lamprey": (0.8, [OWN])}),
-    "myxini": ("swim", {"Hagfish": (0.5, [OWN])}),
-    "gobiiformes": ("crawl", {"Mudskipper": (0.15, [OWN])}),
-    "cardiida-venerida": ("crawl", {"Giant clam": (1.2, [OWN])}),
-    "pectinidae": ("drift", {"Scallop": (0.1, [OWN])}, {"turn": -50}),
-    "vetigastropoda": ("crawl", {"Red abalone": (0.25, [OWN])}),
-    "polyplacophora": ("crawl", {"Chiton": (0.08, [OWN])}),
-    "pycnogonida": ("crawl", {"Sea spider": (0.3, [OWN])}),
+    "holothuroidea": ("wave", {"Sea apple": (0.15, [OWN])}, {"alone": True}),
+    "nudibranchia": ("float", {"Blue dragon": (0.03, [OWN])}, {"turn": -45}),
+    "otariidae": ("walk", {"California sea lion": (2.2, [OWN])}),
+    "odobenidae": ("walk", {"Walrus": (3.2, [OWN])}),
+    "phocoenidae": ("whale", {"Vaquita": (1.4, [OWN])}),
+    "hexanchiformes": ("eel", {"Frilled shark": (1.6, [OWN])}),
+    "acipenseriformes": ("fish", {"Beluga sturgeon": (3.5, [OWN])}, {"turn": -18}),
+    "petromyzontiformes": ("eel", {"Sea lamprey": (0.8, [OWN])}),
+    "myxini": ("eel", {"Hagfish": (0.5, [OWN])}),
+    "gobiiformes": ("walk", {"Mudskipper": (0.15, [OWN])}),
+    "cardiida-venerida": ("open", {"Giant clam": (1.2, [OWN])}),
+    "pectinidae": ("jelly", {"Scallop": (0.1, [OWN])}, {"turn": -50}),
+    "vetigastropoda": ("creep", {"Red abalone": (0.25, [OWN])}),
+    "polyplacophora": ("creep", {"Chiton": (0.08, [OWN])}),
+    "pycnogonida": ("walk", {"Sea spider": (0.3, [OWN])}),
+    # decorations
+    "octocorallia": ("sway", {"Sea fan": (0.8, [OWN])}),
+    "demospongiae": ("still", {"Tube sponge": (0.8, [OWN])}),
+    "tunicata": ("open", {"Blue sea squirt": (0.1, [OWN])}),
+    "actiniaria": ("wave", {"Dahlia anemone": (0.2, [OWN])}),
+    "crinoidea": ("sway", {"Sea lily": (0.6, [OWN])}),
+    "staurozoa": ("sway", {"Stalked jellyfish": (0.05, [OWN])}),
+    "hexactinellida": ("still", {"Venus's flower basket": (0.3, [OWN])}),
+    "ostreidae": ("open", {"Pacific oyster": (0.2, [OWN])}),
+    "mytilidae": ("still", {"Blue mussels": (0.2, [OWN])}),
+    "patellogastropoda": ("still", {"Common limpet": (0.06, [OWN])}),
 }
+SEA |= DECOR
 DRAWN |= {name: art for name, (*_, art) in SEA.items()}
 ANIMALS |= {name: (move, {name: (length, [OWN])}) for name, (move, length, _) in SEA.items()}
+FIXED = "sway", "wave", "open", "creep", "still", "smoke"  # motions of the decorations: living things that stay put or barely move
 SIDE = 512
 
 
@@ -260,7 +275,15 @@ def cut(slug):
             im = im.crop(im.getchannel("A").getbbox())
             im.thumbnail((SIDE, SIDE), Image.LANCZOS)
             im.save(HERE / f"www/art/{key}-{n}.webp", quality=82, method=4)
-        rows.append({"id": key, "name": name, "from": slug, "move": move, "length": length, "w": im.width, "h": im.height, "forms": [f[0] for f in forms]})
+        fixed = move in FIXED
+        row = {"id": key, "name": name, "move": move, "length": length, "w": im.width, "h": im.height, "forms": [f[0] for f in forms],
+               "places": [place.rstrip("*") for place, who in LIVES.items() if name in who and place.endswith("*") == fixed]}
+        assert row["places"], f"{name} lives nowhere"
+        if not fixed:
+            row |= {"page": next((page for page, who in BOOK.items() if name in who), "fish"), "taps": [tap for tap, who in TAPS.items() if name in who]}
+            if name in GLOW:
+                row["glow"] = GLOW[name]
+        rows.append(row)
     return rows
 
 
@@ -273,6 +296,10 @@ if __name__ == "__main__":
         rows = [row for group in pool.map(cut, ANIMALS) for row in group]
     assert not [s for s in ANIMALS if s not in DRAWN and tree[s]["extinct"]], "extinct animals stay out of the game"
     assert len({r["id"] for r in rows}) == len(rows), "two species share a name"
-    (HERE / "www/animals.js").write_text("// Made by art.py\nconst ANIMALS = [\n" + "".join(f"  {json.dumps(r, ensure_ascii=False)},\n" for r in rows) + "];\n", encoding="utf-8")
-    print(f"{len(rows)} species, {sum(len(r['forms']) for r in rows)} pictures, "
+    unknown = {n for table in (LIVES, BOOK, TAPS) for who in table.values() for n in who} | {*GLOW}
+    assert not (unknown := unknown - {r["name"] for r in rows}), f"nature.py names animals that are not drawn: {unknown}"
+    order = [n for place, who in LIVES.items() if place.endswith("*") for n in who]  # the tray shows them as nature.py lists them
+    animals, decor = [r for r in rows if r["move"] not in FIXED], sorted((r for r in rows if r["move"] in FIXED), key=lambda r: order.index(r["name"]))
+    (HERE / "www/animals.js").write_text("// Made by art.py\n" + "".join(f"const {name} = [\n" + "".join(f"  {json.dumps(r, ensure_ascii=False)},\n" for r in part) + "];\n" for name, part in (("ANIMALS", animals), ("DECOR", decor))), encoding="utf-8")
+    print(f"{len(animals)} animals, {len(decor)} decorations, {sum(len(r['forms']) for r in rows)} pictures, "
           f"{sum(p.stat().st_size for p in (HERE / 'www/art').glob('*.webp')) / 1e6:.1f} MB")
