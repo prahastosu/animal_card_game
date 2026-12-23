@@ -1,4 +1,4 @@
-"""Pack the 619 cards into the Tree of life page's strips: out/cards/s<k>.webp, ten 500 x 700 cards each, in the page's own order."""
+"""Pack the 888 cards into the Tree of life page's strips: out/cards/s<k>.webp, ten 500 x 700 cards each, in the page's own order."""
 import json
 import re
 import sys
@@ -11,7 +11,7 @@ ROOT = Path(__file__).parent
 sys.path.insert(0, str(ROOT / "groups"))
 from _card import load_tree  # noqa: E402
 
-SLUGS = json.loads(re.search(r"const SLUGS=(\[.*?\])", (ROOT / "old_page/index.html").read_text(encoding="utf-8"))[1])
+SLUGS = json.loads(re.search(r"const SLUGS=(\[.*?\])", (ROOT / "page/index.html").read_text(encoding="utf-8"))[1])
 
 
 def pack(k):
@@ -23,7 +23,7 @@ def pack(k):
 
 
 if __name__ == "__main__":
-    assert sorted(SLUGS) == sorted(k for k, n in load_tree().items() if n["leaf"]), "page and tree.txt list different groups"
+    assert sorted(SLUGS) == sorted(k for k in load_tree()), "page and tree.txt list different groups"
     (ROOT / "out/cards").mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor() as pool:
         list(pool.map(pack, range((len(SLUGS) + 9) // 10)))

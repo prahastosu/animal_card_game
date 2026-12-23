@@ -59,7 +59,7 @@ def card_svg(node, art):
         return s[:1].upper() + s[1:]
 
     c, parent = node["color"], (node["path"] or [node])[-1]
-    status = "† Extinct" if node["extinct"] else "Living"
+    status = "Common ancestor" if node is parent else "† Extinct" if node["extinct"] else "Living"
     when = " · ".join([node["time"] or ("Extinct" if node["extinct"] else "Living today")]
                       + [w for f, w in (("g", "grade"), ("d", "debated")) if f in node["flags"]])
     lines = textwrap.wrap("e.g. " + node["examples"] if node["leaf"] else cap(node["examples"]), 54) if node["examples"] else []

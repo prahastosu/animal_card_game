@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tree of life</title>
+<meta name="claude:search" content="An interactive cladogram of all life, from LUCA through bacteria, archaea, protists, plants and fungi to animals, with extinct groups such as dinosaurs, pterosaurs, trilobites and sabretooth cats marked with a dagger. Tap a clade to open it, zoom into one branch, search for an animal or plant, and hide extinct groups. Every group has an illustrated card with a short fact. Looks like a clean field-guide outline with coloured dots per kingdom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf3);--mute:light-dark(#5d5a66,#a3a1b3);--line:light-dark(#e4e3ea,#262838);--acc:light-dark(#1d2bd8,#8c95ff);--ext:light-dark(#b4233c,#ff7a8f);--soft:light-dark(#f3f3f8,#171a2a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:28px 0 12px}
+h1{font:600 clamp(34px,6vw,50px)/1.05 Spectral,Georgia,serif;margin:0 0 8px}
+.lead{color:var(--mute);margin:0;max-width:66ch}
+.lead b{color:var(--ink);font-weight:600}
+.dag{color:var(--ext);font-weight:600}
+</style>
+<header class="wrap">
+  <h1>Tree of life</h1>
+  <p class="lead" id="lead">Every branch is a clade, named by its scientific name with the common name below, from the last universal common ancestor to living birds. Extinct groups carry a <span class="dag">†</span>.</p>
+</header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#q{flex:1 1 220px;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 14px;background:var(--soft);font-size:16px}
+.btn{height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);cursor:pointer;font-weight:500;font-size:15px}
+.btn:hover{border-color:var(--acc)}
+.chk{display:flex;align-items:center;gap:8px;height:44px;padding:0 6px;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.chips{display:flex;gap:6px;margin-top:10px;padding-bottom:2px}
+.chip{flex:none;display:flex;align-items:center;gap:7px;height:36px;padding:0 12px;border-radius:18px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px;white-space:nowrap}
+.chip i,.dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.chip[aria-pressed=true]{border-color:var(--c);background:color-mix(in srgb,var(--c) 14%,var(--bg))}
+.crumbs{display:flex;gap:2px;margin-top:8px;font-size:14px;color:var(--mute);align-items:center}
+.crumbs button{flex:none;border:0;background:none;padding:6px 4px;cursor:pointer;color:var(--acc);white-space:nowrap}
+.crumbs span{flex:none}
+.crumbs b{flex:none;color:var(--ink);font-weight:600;padding:6px 4px;white-space:nowrap}
+#info{font-size:14px;color:var(--mute);margin-top:6px;min-height:21px}
+</style>
+<div class="bar"><div class="wrap">
+  <div class="ctl">
+    <input id="q" type="search" placeholder="Search a group or animal, e.g. bears, T. rex, orchids" aria-label="Search the tree" autocomplete="off">
+    <button class="btn" id="all" type="button">Expand all</button>
+    <button class="btn" id="none" type="button">Collapse</button>
+    <label class="chk"><input id="ext" type="checkbox" checked> Show extinct</label>
+    <label class="chk"><input id="leaf" type="checkbox"> Leaves only</label>
+  </div>
+  <div class="chips scroll" id="chips" aria-label="Jump to a branch"></div>
+  <nav class="crumbs scroll" id="crumbs" aria-label="Branch path"></nav>
+  <div id="info" aria-live="polite"></div>
+</div></div>
+
+<style>
+main{padding:8px 0 48px}
+.r{display:flex;align-items:flex-start;gap:4px;border-bottom:1px solid var(--line);padding-block:4px}
+.tg{width:36px;height:36px;flex:none;border:0;background:none;cursor:pointer;border-radius:8px;display:grid;place-items:center;color:var(--mute)}
+.tg::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);transition:transform .15s}
+.tg[aria-expanded=true]::before{transform:rotate(45deg) translate(-2px,-2px)}
+.sp{width:36px;flex:none;display:grid;place-items:center;height:36px}
+.b{flex:1;text-align:start;border:0;background:none;padding:6px 0;cursor:pointer;display:block}
+div.b{cursor:default}
+.n{font-weight:600;font-size:16px}
+.n .dot{display:inline-block;margin-inline-end:8px;vertical-align:1px}
+.cm{display:block;color:var(--ink);font-size:15px;margin-top:1px}
+.x .n{color:var(--ext)}
+.tag{display:inline-block;font-size:12px;font-weight:500;padding:0 7px;border-radius:9px;margin-inline-start:6px;border:1px solid var(--line);color:var(--mute);vertical-align:1px}
+.m{display:block;font-size:14px;color:var(--mute);margin-top:1px}
+.pa{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
+.m .t{color:var(--ink);font-variant-numeric:tabular-nums}
+.fo{flex:none;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-size:13px;color:var(--acc);margin-top:2px}
+mark{background:color-mix(in srgb,var(--acc) 22%,transparent);color:inherit;border-radius:3px}
+.empty{padding:32px 0;color:var(--mute)}
+.bt{display:flex;gap:4px;flex:none}
+@media(max-width:520px){.bt{flex-direction:column}.bt>*{width:100%}}
+.cdb{flex:none;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);cursor:pointer;font-size:13px;color:var(--acc);margin-top:2px}
+#cbox{border:0;padding:0;background:transparent;width:min(92vw,460px);max-width:none;max-height:none;overflow:visible}
+#cbox::backdrop{background:rgba(8,8,16,.8)}
+.cbx{display:flex;flex-direction:column;gap:10px}
+#cimg{width:min(100%,calc(76vh * 5 / 7));aspect-ratio:5/7;margin:0 auto;border-radius:14px;background:#fff no-repeat;background-size:1000% 100%;touch-action:pan-y}
+.cnav{display:flex;align-items:center;gap:8px;color:#fff}
+.cnav button{flex:none;height:44px;min-width:44px;border-radius:22px;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;font-size:20px;line-height:1;cursor:pointer}
+#cpos{flex:1;text-align:center;font-size:14px;color:#e6e6ee}
+</style>
+<main class="wrap"><div id="tree" role="list"></div></main>
+<dialog id="cbox" aria-label="Group card"><div class="cbx"><div id="cimg" role="img" aria-label=""></div><div class="cnav"><button id="cprev" type="button" aria-label="Previous card">‹</button><span id="cpos" aria-live="polite"></span><button id="cnext" type="button" aria-label="Next card">›</button><button id="cclose" type="button" aria-label="Close card">✕</button></div></div></dialog>
+
+<script type="text/plain" id="data">
+LUCA (last universal common ancestor)|~4.2 Ga|the cell population all life descends from; known only from comparing genes
+ Bacteria (bacteria)|~3.5 Ga–now
+ Archaea (archaea, including eukaryotes)|~3.5 Ga–now|in the current two-domain tree, eukaryotes grew out of the archaea|d
+>>Bacteria
+Terrabacteria
+ Cyanobacteriota (blue-green algae)|~2.7 Ga–now|Spirulina, Nostoc, Prochlorococcus, stromatolite builders; they filled the air with oxygen
+ Bacillota (Firmicutes)||Bacillus, Lactobacillus, Clostridium, Staphylococcus
+ Mycoplasmatota||Mycoplasma, the smallest free-living cells
+ Actinomycetota (Actinobacteria)||Streptomyces (antibiotics), Mycobacterium (TB), Bifidobacterium
+ Chloroflexota (green non-sulfur bacteria)||Chloroflexus
+ Deinococcota||Deinococcus radiodurans, Thermus aquaticus
+Gracilicutes
+ Pseudomonadota (Proteobacteria)
+  Alphaproteobacteria||Rhizobium, Rickettsia, Wolbachia; mitochondria came from this group
+  Gammaproteobacteria||E. coli, Salmonella, Vibrio (cholera), Pseudomonas
+ Campylobacterota||Helicobacter, Campylobacter
+ Thermodesulfobacteriota (sulfate reducers)||Desulfovibrio
+ Myxococcota (social bacteria)||Myxococcus
+ Bacteroidota||Bacteroides (gut), Flavobacterium
+ Chlorobiota (green sulfur bacteria)||Chlorobium
+ Spirochaetota (spirochetes)||Treponema (syphilis), Borrelia (Lyme disease)
+ Chlamydiota||Chlamydia
+ Planctomycetota||Gemmata, anammox bacteria
+Aquificota (hot-spring bacteria)||Aquifex|d
+>>Archaea
+Methanobacteriota (Euryarchaeota)
+ Methanogens (methane makers)||Methanobrevibacter (gut), Methanococcus; they make natural gas
+ Halobacteria (salt lovers)||Halobacterium, square-celled Haloquadratum; pink salt lakes
+ Thermococci (heat lovers)||Pyrococcus furiosus, which lives at 100 °C
+DPANN (nano-archaea)||Nanoarchaeum, tiny parasites of other archaea
+Proteoarchaeota
+ Thermoproteota (TACK group)||Sulfolobus, Nitrosopumilus (ocean ammonia oxidiser)
+ Asgardarchaeota (Asgard archaea)||Prometheoarchaeum, Lokiarchaeia, Heimdallarchaeia; closest relatives of eukaryotes
+  Eukaryota (eukaryotes, cells with a nucleus)|~1.8 Ga–now|protists, plants, fungi and animals
+>>Eukaryota
+Discoba (excavates)
+ Euglenozoa||Euglena, Trypanosoma (sleeping sickness), Leishmania
+ Heterolobosea||Naegleria (the 'brain-eating amoeba')
+ Jakobida (jakobids)||Andalucia, which has the most bacteria-like mitochondria
+Metamonada||Giardia, Trichomonas; oxygen-free parasites|d
+Diaphoretickes
+ Archaeplastida (plants, broad sense)|~1.6 Ga–now
+ SAR (SAR supergroup)
+ Haptophyta (coccolithophores)||Emiliania huxleyi; chalk of the White Cliffs of Dover
+ Cryptophyta (cryptomonads)||Guillardia
+Amorphea
+ Amoebozoa (amoebas & slime moulds)||Amoeba proteus, Physarum, Dictyostelium, Entamoeba
+ Obazoa
+  Apusomonadida & Breviatea (gliding flagellates)||tiny gliding flagellates
+  Opisthokonta
+   Holomycota
+    Nucleariida||Fonticula, Nuclearia
+    Fungi (fungi)|~1 Ga–now
+    †Prototaxites|430–360 Ma|8 m trunk-like giant of the Devonian; may be a lost lineage of its own|d
+   Holozoa
+    Ichthyosporea||fish parasites such as Sphaeroforma
+    Choanoflagellata (collar flagellates)||Salpingoeca, Monosiga; closest living relatives of animals
+    Animalia (animals)|~600 Ma–now
+>>Archaeplastida
+Glaucophyta||Cyanophora
+Rhodophyta (red algae)|~1.6 Ga–now|nori, coralline algae, agar and carrageenan seaweeds
+Viridiplantae (green plants)
+ Chlorophyta (green algae)||Chlamydomonas, Volvox, sea lettuce (Ulva)
+ Streptophyta
+  Charophyta (stoneworts & kin)||Chara, Spirogyra, Zygnema; the algae closest to land plants|g
+  Embryophyta (land plants)|~470 Ma–now
+   Marchantiophyta (liverworts)||Marchantia
+   Bryophyta (mosses)||Sphagnum (peat moss), haircap moss
+   Anthocerotophyta (hornworts)||Anthoceros
+   Tracheophyta (vascular plants)|~430 Ma–now
+    †Rhyniophyta (first vascular plants)|430–390 Ma|Cooksonia, Rhynia|g
+    Lycopodiophyta (lycophytes)|~410 Ma–now
+     Lycopodiales (clubmosses)||Lycopodium, ground pine
+     Selaginellales & Isoetales (spikemosses & quillworts)||Selaginella (resurrection plant), Isoetes
+     †Lepidodendrales (scale trees)|360–250 Ma|Lepidodendron, Sigillaria; 40 m trees of the coal forests
+    Euphyllophyta
+     Polypodiophyta (ferns & horsetails)|~390 Ma–now
+      Equisetales (horsetails)||Equisetum, †Calamites (tree horsetail)
+      Psilotales & Ophioglossales (whisk ferns & adder's-tongues)||Psilotum, Ophioglossum
+      Marattiales (king ferns)||Angiopteris
+      Polypodiales & kin (most ferns)||tree ferns, bracken, Boston fern, water fern Azolla
+     Lignophyta (woody plants)
+      †Progymnospermophyta (progymnosperms)|385–320 Ma|Archaeopteris, the first true trees|g
+      Spermatophyta (seed plants)|~365 Ma–now
+       †Pteridospermatophyta (seed ferns)|365–66 Ma|Medullosa, Glossopteris|g
+       Acrogymnospermae (gymnosperms)|~310 Ma–now
+        Cycadales (cycads)||Cycas (sago palm), Zamia
+        Ginkgoales (ginkgo)||Ginkgo biloba, last survivor of a big Mesozoic group
+        Pinophyta (conifers & gnetophytes)
+         Pinaceae (pine family)||pine, spruce, fir, larch, cedar
+         Gnetales (gnetophytes)||Welwitschia, Ephedra, Gnetum|d
+         Araucariales
+          Araucariaceae (monkey puzzles)||monkey puzzle, Wollemi pine, kauri
+          Podocarpaceae (podocarps)||yellowwoods, totara, plum pine
+         Cupressales
+          Cupressaceae (cypress family)||cypress, juniper, redwood, giant sequoia
+          Taxaceae (yews)||English yew, Pacific yew, plum yews
+         †Voltziales (early conifers)|310–200 Ma|Walchia|g
+       †Bennettitales (cycadeoids)|250–66 Ma|Williamsonia, Cycadeoidea; cycad-like Mesozoic plants|d
+       Angiospermae (flowering plants)|~140 Ma–now
+>>Angiospermae
+Amborellales (amborella)||Amborella trichopoda, oldest surviving flowering-plant lineage
+Nymphaeales (water lilies)||Nymphaea, giant Victoria
+Austrobaileyales (star anise order)||star anise, Schisandra
+Magnoliidae (magnoliids)||magnolia, avocado, black pepper, nutmeg, cinnamon
+Monocotyledoneae (monocots)|~120 Ma–now
+ Alismatales (arums & seagrasses)||Monstera, taro, duckweed, seagrass
+ Dioscoreales (yams)||yam
+ Liliales (lilies)||lily, tulip
+ Asparagales
+  Orchidaceae (orchids)||Phalaenopsis, vanilla, lady's slipper
+  Iridaceae (irises)||iris, saffron crocus
+  Amaryllidaceae (onions & daffodils)||onion, garlic, leek, daffodil
+  Asparagaceae (asparagus family)||asparagus, agave, hyacinth
+  Asphodelaceae (aloes)||aloe vera, grass trees
+ Commelinidae (commelinids)
+  Arecaceae (palms)||coconut, date palm, oil palm
+  Bromeliaceae (bromeliads)||pineapple, Spanish moss
+  Poaceae (grasses)
+   Bambusoideae (bamboos)||giant bamboo, moso bamboo
+   Oryzoideae (rice)||rice, wild rice
+   Pooideae (wheat, barley & oats)||wheat, barley, oats, rye, lawn grasses
+   Panicoideae (maize, sugarcane & sorghum)||maize, sugarcane, sorghum, millet
+  Cyperaceae (sedges)||papyrus
+  Zingiberales (bananas & gingers)||banana, ginger, turmeric, bird-of-paradise flower
+Eudicotyledoneae (eudicots)|~125 Ma–now
+ Ranunculales (buttercups & poppies)||buttercup, poppy, columbine, barberry
+ Proteales (lotus & proteas)||sacred lotus, protea, macadamia, plane tree
+ Pentapetalae (core eudicots)
+  Caryophyllales
+   Cactaceae (cacti)||saguaro, prickly pear
+   Amaranthaceae (amaranth family)||spinach, beet, quinoa, amaranth
+   Droseraceae & Nepenthaceae (carnivorous plants)||Venus flytrap, sundew, Nepenthes pitcher plants
+   Caryophyllaceae (carnations & pinks)||carnation, chickweed
+  Saxifragales||peony, currants, stonecrops, jade plant
+  Rosidae (rosids)
+   Vitales (grapes)||grapevine, Virginia creeper
+   Fabidae (fabids)
+    Fabaceae (legumes)||beans, peas, peanut, soybean, acacia
+    Rosaceae (rose family)||rose, apple, cherry, strawberry, almond
+    Moraceae & Urticaceae (figs, mulberries & nettles)||fig, mulberry, jackfruit, nettle
+    Fagales (oaks, birches & walnuts)||oak, beech, chestnut, birch, walnut
+    Cucurbitaceae (gourds)||pumpkin, cucumber, melon, watermelon
+    Malpighiales
+     Salicaceae (willows & poplars)||willow, poplar, aspen
+     Violaceae (violets & pansies)||sweet violet, pansy
+     Euphorbiaceae (spurges)||rubber tree, cassava, castor bean, poinsettia
+     Passifloraceae (passionflowers)||passion fruit
+     Rhizophoraceae (mangroves)||red mangrove, Asiatic mangrove
+   Malvidae (malvids)
+    Myrtales||eucalyptus, guava, clove, pomegranate
+    Malvaceae (mallows)||cotton, cacao, durian, hibiscus, baobab
+    Brassicaceae (mustards)||cabbage, broccoli, mustard, Arabidopsis
+    Sapindales
+     Rutaceae (citrus family)||orange, lemon, lime, curry leaf
+     Anacardiaceae (cashew family)||mango, cashew, pistachio, poison ivy
+     Sapindaceae (soapberry family)||maples, lychee, rambutan, horse chestnut
+     Meliaceae (mahogany family)||mahogany, neem
+  Asteridae (asterids)
+   Cornales (dogwoods & hydrangeas)||dogwood, hydrangea
+   Ericales
+    Theaceae (tea family)||tea, camellia
+    Ericaceae (heaths)||blueberry, cranberry, rhododendron, heather
+    Actinidiaceae (kiwifruit family)||kiwifruit
+    Ebenaceae (ebony & persimmon)||persimmon, ebony
+   Lamiidae (lamiids)
+    Rubiaceae (coffee family)||coffee, gardenia, quinine tree
+    Solanaceae (nightshades)||tomato, potato, chilli, eggplant, tobacco
+    Convolvulaceae (morning glories)||sweet potato, bindweed
+    Lamiaceae (mints)||mint, basil, lavender, teak
+    Oleaceae (olive family)||olive, jasmine, lilac, ash
+   Campanulidae (campanulids)
+    Aquifoliales (hollies)||holly, yerba mate
+    Asteraceae (daisies)||sunflower, daisy, lettuce, dandelion
+    Apiaceae (carrot family)||carrot, celery, coriander, parsley
+>>SAR
+Stramenopiles
+ Bacillariophyta (diatoms)||glass-walled algae that make about a fifth of Earth's oxygen
+ Phaeophyceae (brown algae)||kelp, Sargassum, bladderwrack
+ Chrysophyceae (golden algae)||Synura, Dinobryon
+ Oomycota (water moulds)||Phytophthora (potato blight)
+Alveolata (alveolates)
+ Ciliophora (ciliates)||Paramecium, Stentor, Vorticella
+ Dinoflagellata (dinoflagellates)||red tides, glowing Noctiluca, coral partner Symbiodinium
+ Apicomplexa||Plasmodium (malaria), Toxoplasma
+Rhizaria
+ Foraminifera (forams)|~540 Ma–now|Globigerina, †Nummulites (limestone of the pyramids)
+ Radiolaria (radiolarians)||glass-skeleton plankton
+ Cercozoa||Chlorarachnion, Paulinella
+>>Fungi
+Rozellomycota & Microsporidia||Rozella, Nosema (a bee parasite)
+Chytridiomycota (chytrids)||Batrachochytrium, the frog-killing chytrid
+Zoopagomycota||insect-killing Entomophthora
+Mucoromycota
+ Mucorales (pin moulds)||bread mould Rhizopus, Pilobolus
+ Glomeromycotina (arbuscular mycorrhizae)||root partners of most land plants
+Dikarya
+ Ascomycota (sac fungi)
+  Saccharomycotina (yeasts)||baker's yeast, Candida
+  Taphrinomycotina (fission yeasts & kin)||Schizosaccharomyces, Pneumocystis
+  Pezizomycotina (filamentous sac fungi)
+   Pezizomycetes (morels & truffles)||morels, black truffle
+   Eurotiomycetes (moulds)||Penicillium, Aspergillus
+   Sordariomycetes||Cordyceps, ergot, Neurospora
+   Lecanoromycetes (most lichens)||reindeer lichen, Usnea, map lichen
+ Basidiomycota (club fungi)
+  Agaricomycetes (mushrooms & brackets)||button mushroom, fly agaric, chanterelle, shiitake, puffballs
+  Tremellomycetes (jelly fungi)||witches' butter, Cryptococcus
+  Pucciniomycotina (rusts)||wheat rust, coffee rust
+  Ustilaginomycotina (smuts)||corn smut
+>>Animalia
+Ctenophora (comb jellies)|~540 Ma–now|sea gooseberry, Mnemiopsis; may be the first animal branch|d
+Porifera (sponges)|~600 Ma–now
+ Demospongiae (demosponges)||bath sponge, freshwater sponges
+ Hexactinellida (glass sponges)||Venus' flower basket
+ Calcarea (calcareous sponges)||Sycon
+ †Archaeocyatha (archaeocyathids)|525–510 Ma|the first reef-building animals
+Placozoa||Trichoplax, a flat blob with the simplest animal body
+†Vendobionta (Ediacaran biota)|575–539 Ma|Dickinsonia, Charnia, Spriggina, Kimberella|gd
+Cnidaria (cnidarians)|~570 Ma–now
+ Anthozoa
+  Actiniaria (sea anemones)||clownfish host anemones
+  Scleractinia (stony corals)||brain coral, staghorn coral
+  Octocorallia (soft corals & sea fans)||sea fans, sea pens, red coral
+  †Rugosa & Tabulata (rugose & tabulate corals)|485–252 Ma|Paleozoic reef builders, horn corals
+ Medusozoa
+  Scyphozoa (true jellyfish)||moon jelly, lion's mane jellyfish
+  Cubozoa (box jellyfish)||sea wasp, Irukandji
+  Hydrozoa (hydrozoans)||Hydra, Portuguese man o' war
+  Staurozoa (stalked jellyfish)||Haliclystus
+ Myxozoa||tiny parasites of fish
+Bilateria (bilaterians)|~560 Ma–now
+ Xenacoelomorpha||acoel worms, Xenoturbella|d
+ Nephrozoa
+  Protostomia (protostomes)
+   Spiralia
+   Ecdysozoa (moulting animals)
+  Deuterostomia (deuterostomes)
+>>Spiralia
+Platyhelminthes (flatworms)||planarians, tapeworms, flukes
+Rotifera (rotifers)||bdelloid rotifers, spiny-headed worms
+Bryozoa (moss animals)||lace corals, sea mats
+Brachiopoda (lampshells)|~525 Ma–now|Lingula; huge Paleozoic diversity
+Nemertea (ribbon worms)||bootlace worm, up to 50 m long
+Annelida (segmented worms)
+ Clitellata (earthworms & leeches)||earthworm, medicinal leech
+ 'Polychaeta' (bristle worms)||ragworm, fan worms, giant tube worm Riftia, bobbit worm|g
+ Sipuncula (peanut worms)||Sipunculus
+Mollusca (molluscs)|~540 Ma–now
+ Polyplacophora (chitons)||gumboot chiton
+ Gastropoda (snails & slugs)
+  Patellogastropoda (true limpets)||common limpet
+  Vetigastropoda (abalones & top snails)||abalone, top shells, keyhole limpets
+  Caenogastropoda (periwinkles, whelks & cone snails)||periwinkles, whelks, conches, cone snails, cowries
+  Heterobranchia
+   Stylommatophora (land snails & slugs)||garden snail, giant African snail, leopard slug
+   Nudibranchia (nudibranchs, sea slugs)||Spanish dancer, blue dragon
+ Bivalvia (bivalves)
+  Unionida (freshwater mussels)||pearly mussels
+  Pteriomorphia
+   Ostreidae (oysters)||Pacific oyster, European flat oyster
+   Mytilidae (mussels)||blue mussel, green-lipped mussel
+   Pectinidae (scallops)||king scallop, bay scallop
+  Heterodonta
+   Cardiida & Venerida (clams & cockles)||giant clam, cockles, quahog
+   †Hippuritida (rudists)|~160–66 Ma|reef-building bivalves of the Cretaceous
+ Scaphopoda (tusk shells)||Dentalium
+ Cephalopoda (cephalopods)|~520 Ma–now
+  'Nautiloidea' (nautiloids)||chambered nautilus, †Cameroceras (giant straight shell)|g
+  †Ammonoidea (ammonites)|410–66 Ma|Dactylioceras, coiled and bizarre heteromorphs like Nipponites
+  Coleoidea (squids & octopuses)
+   †Belemnoidea (belemnites)|~300–66 Ma|bullet-shaped fossils of squid-like animals
+   Decapodiformes (squids & cuttlefish)||giant squid, colossal squid, cuttlefish
+   Octopodiformes (octopuses & vampire squid)||common octopus, blue-ringed octopus, dumbo octopus, vampire squid
+>>Ecdysozoa
+Nematoida
+ Nematoda (roundworms)||C. elegans, Ascaris, hookworm, heartworm
+ Nematomorpha (horsehair worms)||Gordius
+Scalidophora (penis worms & mud dragons)||priapulids, kinorhynchs, †Ottoia
+Panarthropoda
+ Tardigrada (water bears)||they survive the vacuum of space
+ Onychophora (velvet worms)||Peripatus
+ †'Lobopodia' (lobopodians)|~520–300 Ma|Hallucigenia, Aysheaia|g
+ †Radiodonta (radiodonts)|~520–400 Ma|Anomalocaris, Aegirocassis, Hurdia
+ Arthropoda (arthropods)|~530 Ma–now
+>>Arthropoda
+†Trilobita (trilobites)|521–252 Ma|Paradoxides, Phacops, Isotelus, Walliserops
+Chelicerata (chelicerates)
+ Pycnogonida (sea spiders)||Pycnogonum
+ Xiphosura (horseshoe crabs)||Atlantic horseshoe crab
+ †Eurypterida (sea scorpions)|467–252 Ma|Jaekelopterus (2.5 m), Pterygotus, Eurypterus
+ Arachnida (arachnids)
+  Scorpiones (scorpions)||emperor scorpion, deathstalker
+  Araneae (spiders)
+   Mygalomorphae (tarantulas & trapdoor spiders)||goliath birdeater, funnel-web spider
+   Araneomorphae (modern spiders)
+    Araneidae (orb weavers)||garden spider, golden silk orb-weaver
+    Theridiidae (cobweb spiders & widows)||black widow, redback, house spider
+    Lycosidae (wolf spiders)||tarantula wolf spider
+    Salticidae (jumping spiders)||peacock spiders, regal jumper
+  Acari (mites & ticks)||dust mites, deer tick, velvet mite|d
+  Opiliones (harvestmen)||daddy longlegs
+  Solifugae (camel spiders)||sun spiders
+Mandibulata
+ Myriapoda (myriapods)
+  Chilopoda (centipedes)||giant centipede, house centipede
+  Diplopoda (millipedes)||giant African millipede, †Arthropleura (2.6 m)
+ Pancrustacea
+  Oligostraca||seed shrimps (ostracods), fish lice, tongue worms
+  Multicrustacea
+   Hexanauplia (barnacles & copepods)||acorn barnacles, goose barnacles, copepods|d
+   Malacostraca
+    Stomatopoda (mantis shrimps)||peacock mantis shrimp
+    Euphausiacea (krill)||Antarctic krill
+    Isopoda (isopods)||woodlice (pill bugs), giant deep-sea isopod
+    Amphipoda (amphipods)||beach hoppers, skeleton shrimp
+    Decapoda (decapods)
+     Dendrobranchiata (prawns)||tiger prawn, whiteleg shrimp
+     Pleocyemata (egg-brooding decapods)
+      Caridea (true shrimps)||pistol shrimp, cleaner shrimp, brown shrimp
+      Achelata (spiny & slipper lobsters)||spiny lobster, slipper lobster
+      Astacidea (true lobsters & crayfish)||American lobster, European lobster, crayfish
+      Anomura (hermit & king crabs)||hermit crab, king crab, coconut crab
+      Brachyura (true crabs)||blue crab, fiddler crab, Japanese spider crab
+  Allotriocarida
+   Branchiopoda (branchiopods)||brine shrimp (sea monkeys), Daphnia, tadpole shrimp
+   Remipedia (remipedes)||blind cave crustaceans
+   Hexapoda (six-legged)|~410 Ma–now
+    Collembola (springtails)||soil-dwelling jumpers
+    Insecta (insects)|~410 Ma–now
+>>Insecta
+Archaeognatha (bristletails)||jumping bristletails
+Zygentoma (silverfish & firebrats)||silverfish
+Pterygota (winged insects)|~330 Ma–now
+ Ephemeroptera (mayflies)||adults live about a day
+ Odonata (dragonflies & damselflies)||emperor dragonfly, damselflies
+ †Meganisoptera (griffinflies)|~320–250 Ma|Meganeura, with a 70 cm wingspan
+ †Palaeodictyoptera (beaked Paleozoic insects)|320–252 Ma|Stenodictya
+ Neoptera
+  Polyneoptera
+   Orthoptera (grasshoppers & crickets)
+    Caelifera (grasshoppers & locusts)||desert locust, lubber grasshoppers
+    Ensifera (crickets & katydids)||field cricket, katydids, mole crickets, wētā
+   Phasmatodea (stick & leaf insects)||walking stick, leaf insect
+   Blattodea (cockroaches & termites)||German cockroach, termites
+   Mantodea (mantises)||praying mantis, orchid mantis
+   Dermaptera (earwigs)||common earwig
+   Plecoptera (stoneflies)||nymphs live in clean streams
+  Paraneoptera
+   Hemiptera (bugs)
+    Sternorrhyncha (aphids, scale insects & whiteflies)||aphids, scale insects, whiteflies, psyllids
+    Auchenorrhyncha (cicadas & hoppers)||cicadas, leafhoppers, spittlebugs, lanternflies|d
+    Heteroptera (true bugs)||stink bugs, bed bugs, water striders, assassin bugs
+   Psocodea (lice & booklice)||head louse, booklice
+   Thysanoptera (thrips)||thunderflies
+  Holometabola (complete metamorphosis)|~300 Ma–now
+   Hymenoptera
+    'Symphyta' (sawflies & wood wasps)||pine sawfly, horntail|g
+    Apocrita (wasp-waisted)
+     'Parasitica' (parasitoid wasps)||ichneumon wasps, fig wasps|g
+     Aculeata (stinging)
+      Formicidae (ants)||leafcutter ants, army ants, fire ants
+      Vespidae (social wasps)||hornets, yellowjackets, paper wasps
+      Anthophila (bees)||honeybee, bumblebee, carpenter bee
+   Neuropterida (lacewings & kin)||green lacewing, antlion, snakeflies, dobsonfly
+   Coleoptera (beetles)|~300 Ma–now
+    Adephaga (ground & diving beetles)||tiger beetles, bombardier beetle, diving beetles
+    Polyphaga
+     Scarabaeoidea (scarabs & stag beetles)||dung beetle, rhinoceros beetle, Goliath beetle, stag beetle
+     Curculionoidea (weevils)||boll weevil, giraffe weevil
+     Coccinellidae (ladybirds)||seven-spot ladybird
+     Lampyridae (fireflies)||glowing lightning bugs
+     Cerambycidae (longhorn beetles)||titan beetle
+   Panorpida
+    Mecoptera (scorpionflies)||Panorpa
+    Siphonaptera (fleas)||cat flea, rat flea
+    Diptera (flies)
+     Culicidae (mosquitoes)||Aedes, Anopheles
+     Tipulidae (crane flies)||leatherjackets
+     Drosophilidae (fruit flies)||Drosophila
+     Muscidae & Calliphoridae (houseflies & blowflies)||housefly, bluebottle
+     Syrphidae (hoverflies)||bee-mimicking flies
+     Tabanidae (horseflies)||deer flies, clegs
+   Amphiesmenoptera
+    Trichoptera (caddisflies)||case-building larvae
+    Lepidoptera (butterflies & moths)|~200 Ma–now
+     Tineidae (clothes moths)||webbing clothes moth|g
+     Bombycoidea (silk & hawk moths)||silkworm moth, atlas moth, hawk moths
+     Noctuoidea (owlet & tiger moths)||armyworm, tiger moths
+     Papilionoidea (butterflies)
+      Papilionidae (swallowtails)||birdwings, swallowtails, Apollo
+      Hesperiidae (skippers)||silver-spotted skipper
+      Pieridae (whites & sulphurs)||cabbage white, brimstone
+      Lycaenidae (blues & coppers)||common blue, hairstreaks, coppers
+      Nymphalidae (brush-footed butterflies)||monarch, morpho, painted lady, peacock butterfly
+>>Deuterostomia
+Ambulacraria
+ Echinodermata (echinoderms)|~520 Ma–now
+  Crinoidea (sea lilies & feather stars)||they carpeted Paleozoic seafloors
+  Asteroidea (starfish)||crown-of-thorns, sunflower star
+  Ophiuroidea (brittle stars)||basket stars
+  Echinoidea (sea urchins & sand dollars)||purple urchin, sand dollar
+  Holothuroidea (sea cucumbers)||sea apple
+  †Blastoidea (blastoids)|~460–252 Ma|Pentremites
+ Hemichordata (acorn worms)||acorn worms, †graptolites (Paleozoic colonies)
+Chordata (chordates)|~530 Ma–now
+ Cephalochordata (lancelets)||amphioxus
+ Olfactores
+  Tunicata (sea squirts & salps)||sea squirts, salps, larvaceans
+  Vertebrata (vertebrates)|~520 Ma–now
+>>Vertebrata
+†Myllokunmingiida (earliest jawless fish)|~518 Ma|Haikouichthys, Myllokunmingia|g
+†Conodonta (conodonts)|~500–200 Ma|eel-like; known mostly from tiny teeth|d
+Cyclostomi (living jawless fish)
+ Myxini (hagfish)||slime-producing scavengers
+ Petromyzontiformes (lampreys)||sea lamprey
+†Heterostraci (armoured jawless fish)|~480–370 Ma|Pteraspis, Doryaspis
+†Osteostraci (head-shield fish)|~430–370 Ma|Cephalaspis; horseshoe-shaped head shields
+Gnathostomata (jawed vertebrates)|~440 Ma–now
+ †'Placodermi' (armoured fish)|430–359 Ma|Dunkleosteus, Bothriolepis, Materpiscis|g
+ Chondrichthyes (cartilaginous fish)|~440 Ma–now
+ Osteichthyes (bony vertebrates)|~425 Ma–now
+  Actinopterygii (ray-finned fish)|~420 Ma–now
+  Sarcopterygii (lobe-finned fish & tetrapods)|~420 Ma–now
+>>Chondrichthyes
+†'Acanthodii' (spiny sharks)|440–270 Ma|Climatius, Acanthodes; early shark relatives|g
+†Eugeneodontida (buzz-saw sharks)|300–250 Ma|Helicoprion and its tooth whorl|d
+Holocephali (chimaeras, ratfish)||spotted ratfish, elephantfish
+Elasmobranchii
+ †Symmoriiformes (anvil-finned sharks)|370–300 Ma|Stethacanthus, Falcatus
+ †Hybodontiformes (hybodont sharks)|~360–66 Ma|Hybodus
+ Selachimorpha (sharks)
+  Galeomorphii
+   Carcharhiniformes (ground sharks)||tiger shark, hammerheads, bull shark, catsharks
+   Lamniformes (mackerel sharks)||great white, mako, megamouth, †megalodon
+   Orectolobiformes (carpet sharks)||whale shark, nurse shark, wobbegong
+   Heterodontiformes (bullhead sharks)||Port Jackson shark
+  Squalomorphii
+   Squaliformes (dogfish sharks)||spiny dogfish, Greenland shark, cookiecutter shark
+   Squatiniformes & Pristiophoriformes (angel sharks & sawsharks)||Pacific angelshark
+   Hexanchiformes (cow & frilled sharks)||frilled shark, bluntnose sixgill
+ Batoidea (rays & skates)||manta ray, stingrays, sawfish, electric rays, skates
+>>Actinopterygii
+Polypteriformes (bichirs & reedfish)||air-breathing African fish
+Acipenseriformes (sturgeons & paddlefish)||beluga sturgeon (caviar), American paddlefish
+Neopterygii
+ Lepisosteiformes (gars)||alligator gar
+ Amiiformes (bowfin)||Amia calva
+ Teleostei (teleosts)|~250 Ma–now|about 96% of all fish species
+  †Ichthyodectiformes|~160–66 Ma|Xiphactinus, a 6 m predator
+  Osteoglossomorpha (bonytongues)||arapaima, arowana, elephantnose fish
+  Elopomorpha (eels & tarpons)||moray eel, freshwater eel, tarpon
+  Otocephala
+   Clupeiformes (herrings & anchovies)||sardine, herring, anchovy
+   Ostariophysi
+    Cypriniformes (carps & minnows)||goldfish, koi, zebrafish
+    Characiformes (characins)||piranhas, tetras
+    Siluriformes (catfish)||wels catfish, Mekong giant catfish, electric catfish
+    Gymnotiformes (electric eels & knifefish)||electric eel
+  Euteleostei
+   Esociformes (pikes & mudminnows)||northern pike
+   Salmoniformes (salmon & trout)||Atlantic salmon, rainbow trout
+   Myctophiformes (lanternfish)||glowing deep-sea fish
+   Gadiformes (cods & hakes)||Atlantic cod, haddock, hake
+   Lampriformes (oarfish & opahs)||giant oarfish, opah (a warm-blooded fish)
+   Percomorpha (spiny-rayed fish)|~100 Ma–now
+    Scombridae (tunas & mackerels)||bluefin tuna, mackerel
+    Syngnathiformes (seahorses & pipefish)||seahorses, sea dragons
+    Gobiiformes (gobies)||mudskippers
+    Cichlidae (cichlids)||tilapia, angelfish, oscar
+    Pomacentridae (clownfish & damselfish)||clownfish
+    Pleuronectiformes (flatfish)||flounder, halibut, sole
+    Istiophoriformes (swordfish & marlins)||sailfish
+    Labridae (wrasses & parrotfish)||Napoleon wrasse, parrotfish
+    Lutjanidae (snappers)||red snapper
+    Blenniiformes (blennies)||combtooth blennies
+    Perciformes (perches, groupers & lionfish)||European perch, giant grouper, lionfish, stonefish, sticklebacks
+    Lophiiformes (anglerfish)||deep-sea anglers, frogfish
+    Tetraodontiformes (pufferfish & ocean sunfish)||pufferfish, Mola mola, triggerfish
+>>Sarcopterygii
+Actinistia (coelacanths)||Latimeria, †Mawsonia
+Rhipidistia
+ Dipnoi (lungfish)||Australian, African and South American lungfish
+ Tetrapodomorpha
+  †Rhizodontida (rhizodonts)|~377–310 Ma|Rhizodus, giant river predators
+  †Tristichopteridae (tristichopterids)|~385–360 Ma|Eusthenopteron, Hyneria
+  †Elpistostegalia (fish with legs)|~385–375 Ma|Tiktaalik, Panderichthys, Elpistostege|g
+  Tetrapoda (four-limbed vertebrates)|~370 Ma–now
+>>Tetrapoda
+†'Ichthyostegalia' (first four-limbed vertebrates)|~370–350 Ma|Acanthostega, Ichthyostega, Tulerpeton|g
+†Temnospondyli (temnospondyls)|~330–120 Ma|Eryops, Mastodonsaurus, Koolasuchus|d
+Lissamphibia (modern amphibians)|~250 Ma–now
+ Anura (frogs & toads)
+  Pipidae (clawed frogs)||African clawed frog, Surinam toad
+  Bufonidae (toads)||cane toad, common toad
+  Hylidae (tree frogs)||red-eyed tree frog, green tree frog
+  Dendrobatidae (poison dart frogs)||golden poison frog, strawberry poison frog
+  Ranidae (true frogs)||common frog, American bullfrog
+ Caudata (salamanders & newts)
+  Cryptobranchoidea (giant salamanders)||Chinese giant salamander, hellbender
+  Salamandroidea (newts & most salamanders)||axolotl, great crested newt, fire salamander, lungless salamanders, olm
+ Gymnophiona (caecilians)||limbless burrowing amphibians
+†'Lepospondyli' (lepospondyls)|~340–260 Ma|Diplocaulus (boomerang head), Ophiderpeton|gd
+†'Reptiliomorpha' (near-amniotes)|~300–255 Ma|Seymouria, Diadectes|g
+Amniota (amniotes, egg-layers on land)|~320 Ma–now
+ Synapsida (synapsids, mammal line)|~315 Ma–now
+ Sauropsida (reptiles, including birds)|~315 Ma–now
+>>Synapsida
+†Caseasauria (caseasaurs)|~300–265 Ma|Cotylorhynchus, Casea; tiny heads, barrel bodies
+Eupelycosauria
+ †Edaphosauridae (edaphosaurs)|~300–280 Ma|Edaphosaurus, a sail-backed plant eater
+ †Sphenacodontidae (sphenacodonts)|~300–270 Ma|Dimetrodon, a sail-backed predator
+ Therapsida (therapsids)|~275 Ma–now
+  †Dinocephalia (dinocephalians)|~265–260 Ma|Moschops, Estemmenosuchus
+  †Anomodontia (anomodonts, incl. dicynodonts)|~270–200 Ma|Lystrosaurus, Dicynodon, Lisowicia
+  †Gorgonopsia (gorgonopsians)|~265–252 Ma|Inostrancevia, Gorgonops; sabre-toothed predators
+  †Therocephalia (therocephalians)|~265–240 Ma|Euchambersia, Lycosuchus
+  Cynodontia (cynodonts)|~260 Ma–now
+   †Basal Cynodontia (early cynodonts)|~260–100 Ma|Thrinaxodon, Cynognathus, tritylodontids|g
+   Mammaliaformes|~210 Ma–now
+    †Morganucodonta & Docodonta (early mammaliaforms)|~210–120 Ma|Morganucodon, Castorocauda (a Jurassic 'beaver')|g
+    Mammalia (mammals)|~180 Ma–now
+>>Mammalia
+Monotremata (monotremes, egg-laying mammals)||platypus, echidnas
+†Eutriconodonta (eutriconodonts)|~165–80 Ma|Repenomamus, which ate baby dinosaurs
+†Multituberculata (multituberculates)|~165–35 Ma|Taeniolabis; rodent-like
+Theria (therians)
+ Metatheria (marsupials & kin)
+  †Sparassodonta (sparassodonts)|~65–3 Ma|Thylacosmilus (marsupial sabretooth), Borhyaena
+  Didelphimorphia (opossums)||Virginia opossum
+  Dasyuromorphia (dasyurids & kin)||Tasmanian devil, quolls, numbat, †thylacine (Tasmanian tiger)
+  Peramelemorphia (bandicoots & bilbies)||greater bilby
+  Diprotodontia
+   Macropodidae (kangaroos & wallabies)||red kangaroo, tree kangaroos, †Procoptodon (giant short-faced kangaroo)
+   Phalangeriformes (possums & gliders)||sugar glider, brushtail possum
+   Vombatiformes (koala, wombats & †diprotodonts)||koala, common wombat, †Diprotodon (rhino-sized)
+   †Thylacoleonidae (marsupial lions)|~25–0.04 Ma|Thylacoleo
+ Eutheria (placentals)
+  Afrotheria (afrotheres)
+   Proboscidea (elephants & kin)
+    Elephantidae (elephants & †mammoths)||African and Asian elephants, †woolly mammoth, †Palaeoloxodon
+    †Mammutidae (mastodons)|~27–0.01 Ma|American mastodon
+    †Gomphotheriidae (gomphotheres)|~20–0.01 Ma|Gomphotherium, Platybelodon (shovel tusker), Cuvieronius|g
+    †Deinotheriidae (deinotheres)|~28–1 Ma|Deinotherium, with down-curved tusks
+   Sirenia (sea cows)||manatees, dugong, †Steller's sea cow
+   Hyracoidea (hyraxes)||rock hyrax
+   †Embrithopoda (embrithopods)|~35–27 Ma|Arsinoitherium, with twin horns
+   Tubulidentata (aardvark)||the only living tubulidentate
+   Macroscelidea (elephant shrews, sengis)||giant sengi
+   Afrosoricida (tenrecs & golden moles)||Madagascar tenrecs
+  Xenarthra (xenarthrans)
+   Cingulata (armadillos & †glyptodonts)||nine-banded armadillo, †Glyptodon (car-sized)
+   Folivora (sloths)||two- and three-toed sloths, †Megatherium (giant ground sloth)
+   Vermilingua (anteaters)||giant anteater
+  Boreoeutheria
+   Euarchontoglires
+    Glires
+     Rodentia (rodents)
+     Lagomorpha (rabbits, hares & pikas)||European rabbit, snowshoe hare, pika
+    Euarchonta
+     Scandentia (treeshrews)||Tupaia
+     Dermoptera (colugos)||'flying lemurs'
+     Primates (primates)
+   Laurasiatheria
+>>Rodentia
+Sciuromorpha (squirrels & dormice)
+ Sciuridae (squirrels)||tree squirrels, flying squirrels, marmots, prairie dogs, chipmunks
+ Gliridae (dormice)||hazel dormouse, edible dormouse
+Castorimorpha (beavers & gophers)||beavers, pocket gophers, kangaroo rats
+Myomorpha (mice, rats & hamsters)||house mouse, brown rat, golden hamster, gerbils, voles, jerboas
+Hystricomorpha (porcupines & cavies)
+ Hystricidae (Old World porcupines)||crested porcupine
+ Erethizontidae (New World porcupines)||North American porcupine
+ Caviidae (cavies & capybara)||guinea pig, capybara, maras
+ Chinchilloidea (chinchillas & †giant rodents)||chinchilla, pacarana, †Josephoartigasia (1 tonne)
+>>Primates
+†Plesiadapiformes (plesiadapiforms)|~65–40 Ma|Plesiadapis, Purgatorius; early primate relatives|d
+Strepsirrhini (lemurs & lorises)
+ Lemuriformes (lemurs)||ring-tailed lemur, sifakas, aye-aye, †giant lemurs (Megaladapis)
+ Lorisiformes (lorises & galagos)||slow lorises, bushbabies, potto
+Haplorhini
+ Tarsiiformes (tarsiers)||Philippine tarsier
+ Simiiformes (monkeys & apes)
+  Platyrrhini (New World monkeys)||capuchins, howler monkeys, spider monkeys, marmosets, uakaris
+  Catarrhini
+   Cercopithecidae (Old World monkeys)
+    Cercopithecinae (baboons, macaques & guenons)||baboons, macaques, mandrill, vervet
+    Colobinae (colobus & langurs)||black-and-white colobus, langurs, proboscis monkey
+   Hominoidea (apes)
+    Hylobatidae (gibbons)||siamang
+    Hominidae (great apes)
+     Ponginae (orangutans & †Gigantopithecus)||Bornean orangutan, †Gigantopithecus (a 3 m ape)
+     Homininae
+      Gorillini (gorillas)||western and eastern gorillas
+      Hominini
+       Panina (chimpanzees & bonobos)||common chimpanzee, bonobo
+       Hominina (hominins, human lineage)||humans, †Neanderthals, †Homo erectus, †Australopithecus ('Lucy')
+>>Laurasiatheria
+Eulipotyphla (hedgehogs, moles & shrews)||hedgehog, mole, shrew, solenodon
+Chiroptera (bats)|~55 Ma–now
+ Yinpterochiroptera (fruit bats & horseshoe bats)
+  Pteropodidae (fruit bats)||flying foxes, Egyptian fruit bat
+  Rhinolophidae (horseshoe bats)||greater horseshoe bat
+ Yangochiroptera (microbats)||common vampire bat, pipistrelles, brown bats, Mexican free-tailed bat
+Fereuungulata
+ Ferae
+  Pholidota (pangolins)||ground pangolin
+  †Hyaenodonta (hyaenodonts)|~65–9 Ma|Hyaenodon, Megistotherium|d
+  Carnivora (carnivorans)
+ Euungulata (hoofed mammals)
+  †Meridiungulata (South American native ungulates)|~65–0.01 Ma|Toxodon, Macrauchenia|d
+  Perissodactyla (odd-toed ungulates)
+  Artiodactyla (even-toed ungulates & whales)
+>>Carnivora
+†'Miacoidea' (early carnivorans)|~60–35 Ma|Miacis, viverravids|g
+Feliformia (cat-like)
+ †Nimravidae (false sabretooths)|~40–7 Ma|Hoplophoneus, Dinictis
+ Felidae (cats)
+  Pantherinae (big cats)||lion, tiger, leopard, jaguar, snow leopard
+  Felinae (small cats)||house cat, cheetah, puma, lynx, ocelot
+  †Machairodontinae (sabretooth cats)|~15–0.01 Ma|Smilodon, Homotherium
+ Hyaenidae (hyenas)||spotted hyena, aardwolf
+ Herpestidae (mongooses)||meerkat, banded mongoose
+ Viverridae (civets & genets)||binturong, genet
+ Eupleridae (Malagasy carnivorans)||fossa
+Caniformia (dog-like)
+ Canidae (dogs)
+  Caninae (living dogs & foxes)||grey wolf, domestic dog, coyote, red fox, fennec, African wild dog, †dire wolf
+  †Borophaginae (bone-crushing dogs)|~30–2 Ma|Epicyon, Borophagus
+ †Amphicyonidae (bear-dogs)|~45–2 Ma|Amphicyon|d
+ Arctoidea
+  Ursidae (bears)||brown bear, polar bear, giant panda, sun bear, †short-faced bear, †cave bear
+  Pinnipedia (seals & walruses)
+   Phocidae (earless seals)||harbour seal, elephant seals, leopard seal
+   Otariidae (sea lions & fur seals)||California sea lion
+   Odobenidae (walrus)||Odobenus
+  Musteloidea
+   Mustelidae (weasels, badgers & otters)
+    Basal Mustelidae (badgers, martens & wolverine)||European badger, honey badger, pine marten, wolverine|g
+    Lutrinae (otters)||sea otter, giant otter, Eurasian otter
+    Mustelinae (weasels, stoats & ferrets)||least weasel, stoat, ferret, minks
+   Procyonidae (raccoons & coatis)||raccoon, coati, kinkajou
+   Mephitidae (skunks)||striped skunk
+   Ailuridae (red panda)||Ailurus
+>>Perissodactyla
+Equidae (horses)||horse, zebras, donkey, †Eohippus (fox-sized ancestor)
+Ceratomorpha (rhinos & tapirs)
+ Rhinocerotidae (rhinoceroses)||white, black and Sumatran rhinos, †woolly rhino, †Paraceratherium (largest land mammal)
+ Tapiridae (tapirs)||Malayan tapir
+†Brontotheriidae (brontotheres, 'thunder beasts')|~50–34 Ma|Megacerops
+†Chalicotheriidae (chalicotheres)|~50–0.8 Ma|Moropus, Anisodon; clawed knuckle-walkers
+>>Artiodactyla
+Tylopoda (camels & llamas)||dromedary, Bactrian camel, llama, alpaca
+Suina (pigs & peccaries)||wild boar, warthog, peccaries
+Cetruminantia
+ Ruminantia (ruminants)
+  Tragulidae (mouse deer, chevrotains)||lesser mouse deer
+  Antilocapridae (pronghorn)||fastest land animal in the Americas
+  Giraffidae (giraffes & okapi)||giraffe, okapi, †Sivatherium
+  Cervidae (deer)||moose, elk, reindeer, muntjac, †Irish elk
+  Bovidae (bovids)
+   Bovinae (cattle, bison & buffalo)||cattle, American bison, water buffalo, nilgai
+   Caprinae (sheep & goats)||sheep, goats, ibex, musk ox
+   Antilopinae (gazelles & dwarf antelopes)||gazelles, springbok, blackbuck, dik-dik
+   Alcelaphinae (wildebeest & hartebeest)||blue wildebeest, hartebeest, topi
+   Hippotraginae (oryxes & sable antelope)||Arabian oryx, gemsbok, sable antelope
+ Whippomorpha
+  †Entelodontidae (entelodonts, 'hell pigs')|~37–16 Ma|Daeodon, Entelodon|d
+  Hippopotamoidea (hippos & †anthracotheres)||common hippo, pygmy hippo
+  Cetacea (whales & dolphins)|~50 Ma–now
+>>Cetacea
+†'Archaeoceti' (walking whales)|~50–25 Ma|Pakicetus, Ambulocetus, Basilosaurus|g
+Mysticeti (baleen whales)||blue whale, humpback, right whales, grey whale
+Odontoceti (toothed whales)
+ Physeteroidea (sperm whales)||sperm whale, †Livyatan
+ Ziphiidae (beaked whales)||Cuvier's beaked whale
+ 'Platanistoidea' (river dolphins)||Amazon river dolphin, Ganges river dolphin|g
+ Delphinidae (oceanic dolphins)||bottlenose dolphin, orca, pilot whales
+ Phocoenidae (porpoises)||vaquita
+ Monodontidae (narwhal & beluga)||unicorn of the sea
+>>Sauropsida
+†'Parareptilia' (parareptiles)|~305–200 Ma|Scutosaurus (pareiasaurs), procolophonids, mesosaurs|d
+Eureptilia
+ †Captorhinidae (captorhinids)|~305–250 Ma|Captorhinus
+ Diapsida (diapsids)
+  †Araeoscelidia (araeoscelids)|~305–280 Ma|Petrolacosaurus
+  †Ichthyosauria (fish lizards)|~250–90 Ma|Ichthyosaurus, Shonisaurus, Ophthalmosaurus, Shastasaurus|d
+  †Sauropterygia (sauropterygians)|~250–66 Ma|marine reptiles; exact place among reptiles is debated|d
+  Sauria (crown reptiles)|~255 Ma–now
+>>Sauropterygia
+†Placodontia (placodonts)|250–200 Ma|Placodus, Henodus; shell-crushers
+†Nothosauroidea (nothosaurs)|245–200 Ma|Nothosaurus
+†Plesiosauria (plesiosaurs)|~200–66 Ma
+ †Plesiosauroidea (long-necked plesiosaurs)|~200–66 Ma|Elasmosaurus, Plesiosaurus, Albertonectes
+ †Pliosauridae (pliosaurs, short-necked)|~200–90 Ma|Liopleurodon, Kronosaurus, Pliosaurus
+>>Sauria
+Lepidosauria (lepidosaurs)
+ Rhynchocephalia (tuatara)||Sphenodon, †Pleurosaurus
+ Squamata (lizards & snakes)|~190 Ma–now
+Archelosauria
+ Testudines (turtles)|~240 Ma–now|genomes put them next to archosaurs|d
+ Archosauromorpha
+>>Squamata
+Gekkota (geckos)||tokay gecko, leopard gecko
+Scincoidea (skinks & kin)||blue-tongued skink, girdled lizards
+Lacertoidea (lacertoids)||wall lizards, tegus, worm lizards (amphisbaenians)
+Toxicofera
+ Iguania (iguanians)
+  Iguanidae (iguanas)||green iguana, marine iguana, chuckwalla
+  Dactyloidae (anoles)||green anole, brown anole
+  Agamidae (agamas)||bearded dragon, frilled lizard, thorny devil, flying lizards
+  Chamaeleonidae (chameleons)||panther chameleon, veiled chameleon
+ Anguimorpha
+  Varanidae (monitor lizards)||Komodo dragon, Nile monitor, †Megalania
+  Helodermatidae (Gila monster & beaded lizards)||Heloderma
+  Anguidae (glass lizards & slow worms)||slow worm
+  †Mosasauridae (mosasaurs)|~98–66 Ma|Mosasaurus, Tylosaurus, Prognathodon|d
+ Serpentes (snakes)|~170 Ma–now
+  †Basal Serpentes (early snakes)|~170–40 Ma|Najash, Eophis, madtsoiids|g
+  Scolecophidia (blind snakes)||worm-like burrowers|g
+  Booidea (boas & anacondas)||boa constrictor, green anaconda, †Titanoboa (13 m)
+  Pythonidae (pythons)||reticulated python, Burmese python, ball python
+  Colubroidea (advanced snakes)
+   Viperidae (vipers)||rattlesnakes, adders, Gaboon viper
+   Elapidae (elapids)||cobras, mambas, sea snakes, taipans, coral snakes
+   Colubridae (colubrids)||garter snake, rat snakes, king snakes
+>>Testudines
+†Basal Testudinata (stem turtles)|~240–150 Ma|Pappochelys, Odontochelys, Proganochelys|g
+Pleurodira (side-necked turtles)||mata mata, †Stupendemys (giant river turtle)
+Cryptodira (hidden-necked turtles)
+ Testudinidae (tortoises)||Galápagos tortoise, Aldabra tortoise
+ Chelonioidea (sea turtles)||leatherback, green turtle, †Archelon (4.6 m)
+ Chelydridae (snapping turtles)||alligator snapping turtle
+ Emydidae (pond turtles & terrapins)||red-eared slider, box turtles
+ Trionychidae (softshell turtles)||Chinese softshell
+>>Archosauromorpha
+†Rhynchosauria (rhynchosaurs)|~250–200 Ma|Hyperodapedon
+†Tanystropheidae (tanystropheids)|~245–200 Ma|Tanystropheus, with its very long neck
+†Erythrosuchidae (erythrosuchids)|~250–235 Ma|Erythrosuchus
+Archosauria (ruling reptiles)|~250 Ma–now
+ Pseudosuchia (crocodile line)|~250 Ma–now
+ Avemetatarsalia (bird line)|~250 Ma–now
+>>Pseudosuchia
+†Phytosauria (phytosaurs)|~230–200 Ma|Rutiodon, Smilosuchus; croc-like but not crocodiles|d
+†Aetosauria (aetosaurs)|~230–200 Ma|Desmatosuchus, Stagonolepis; armoured plant eaters
+†'Rauisuchia' (rauisuchians & poposaurs)|~245–200 Ma|Postosuchus, Prestosuchus, Lotosaurus|g
+Crocodylomorpha (crocodylomorphs)|~230 Ma–now
+ †'Sphenosuchia' (long-legged early crocs)|~230–150 Ma|Hesperosuchus, Terrestrisuchus|g
+ †Thalattosuchia (sea crocodiles)|~190–125 Ma|Metriorhynchus, Dakosaurus
+ †Notosuchia (land crocodiles)|~130–11 Ma|Simosuchus, Baurusuchus
+ †Pholidosauridae (pholidosaurs)|~150–66 Ma|Sarcosuchus ('SuperCroc')
+ Crocodylia (crocodilians)|~95 Ma–now
+  Alligatoridae (alligators & caimans)||American alligator, black caiman, †Deinosuchus, †Purussaurus
+  Crocodylidae (true crocodiles)||saltwater crocodile, Nile crocodile
+  Gavialidae (gharials)||gharial, false gharial
+>>Avemetatarsalia
+†Pterosauromorpha
+ †Lagerpetidae (lagerpetids)|~237–210 Ma|Kongonaphon; small, closest relatives of pterosaurs
+ †Pterosauria (pterosaurs)|~228–66 Ma
+  †'Rhamphorhynchoidea' (early long-tailed pterosaurs)|~228–145 Ma|Eudimorphodon, Dimorphodon, Rhamphorhynchus|g
+  †Pterodactyloidea (short-tailed pterosaurs)|~160–66 Ma
+   †Ctenochasmatoidea (filter-feeding pterosaurs)|~155–100 Ma|Pterodactylus, Pterodaustro
+   †Ornithocheiroidea (ornithocheiroids)|~125–66 Ma|Pteranodon, Anhanguera, Nyctosaurus
+   †Azhdarchoidea (azhdarchoids)|~125–66 Ma|Quetzalcoatlus, Hatzegopteryx, Tupandactylus
+Dinosauromorpha
+ †Silesauridae (silesaurids)|~245–200 Ma|Silesaurus, Asilisaurus|d
+ Dinosauria (dinosaurs)|~233 Ma–now
+>>Dinosauria
+†Herrerasauridae (herrerasaurids)|~233–215 Ma|Herrerasaurus, Staurikosaurus|d
+†Ornithischia (bird-hipped dinosaurs)|~200–66 Ma
+Saurischia (lizard-hipped dinosaurs)
+ †Sauropodomorpha (sauropodomorphs)|~231–66 Ma
+ Theropoda (theropods)|~231 Ma–now
+>>Ornithischia
+†Basal Ornithischia (early ornithischians)|~200–190 Ma|Lesothosaurus, Heterodontosaurus|gd
+†Thyreophora (armoured dinosaurs)|~200–66 Ma
+ †Basal Thyreophora (early armoured dinosaurs)|~200–185 Ma|Scelidosaurus, Scutellosaurus|g
+ †Stegosauria (stegosaurs)|~170–100 Ma|Stegosaurus, Kentrosaurus, Huayangosaurus
+ †Ankylosauria (ankylosaurs)|~170–66 Ma
+  †Ankylosauridae (club-tailed ankylosaurs)|~125–66 Ma|Ankylosaurus, Euoplocephalus, Zuul
+  †Nodosauridae (nodosaurs)|~140–66 Ma|Borealopelta, Sauropelta, Edmontonia
+†Neornithischia|~190–66 Ma
+ †Thescelosauridae (thescelosaurs)|~125–66 Ma|Thescelosaurus, Oryctodromeus (a burrower)
+ †Marginocephalia|~160–66 Ma
+  †Pachycephalosauria (dome-headed dinosaurs)|~85–66 Ma|Pachycephalosaurus, Stegoceras, Dracorex
+  †Ceratopsia (horned dinosaurs)|~160–66 Ma
+   †Basal Ceratopsia (early ceratopsians)|~160–100 Ma|Psittacosaurus, Yinlong|g
+   †Protoceratopsidae (protoceratopsids)|~85–66 Ma|Protoceratops, Leptoceratops
+   †Ceratopsidae (ceratopsids)|~85–66 Ma
+    †Centrosaurinae (nose-horned ceratopsids)|~80–66 Ma|Styracosaurus, Centrosaurus, Pachyrhinosaurus
+    †Chasmosaurinae (long-frilled ceratopsids)|~80–66 Ma|Triceratops, Chasmosaurus, Torosaurus
+ †Ornithopoda (ornithopods)|~170–66 Ma
+  †Basal Ornithopoda (early ornithopods)|~170–66 Ma|Hypsilophodon, Dryosaurus|g
+  †'Iguanodontia' (iguanodontians)|~160–66 Ma|Iguanodon, Ouranosaurus, Tenontosaurus, Muttaburrasaurus|g
+  †Hadrosauridae (duck-billed dinosaurs)|~85–66 Ma
+   †Saurolophinae (solid- or no-crested duck-bills)|~85–66 Ma|Edmontosaurus, Maiasaura, Shantungosaurus
+   †Lambeosaurinae (hollow-crested duck-bills)|~85–66 Ma|Parasaurolophus, Corythosaurus, Lambeosaurus
+>>Sauropodomorpha
+†'Prosauropoda' (early sauropodomorphs)|~231–180 Ma|Plateosaurus, Massospondylus, Eoraptor|g
+†Sauropoda (sauropods)|~200–66 Ma
+ †Basal Sauropoda (early sauropods)|~200–160 Ma|Vulcanodon, Shunosaurus, Cetiosaurus|g
+ †Mamenchisauridae (extreme-necked sauropods)|~170–145 Ma|Mamenchisaurus, Omeisaurus
+ †Neosauropoda|~170–66 Ma
+  †Diplodocoidea (diplodocoids)|~170–90 Ma
+   †Diplodocidae (diplodocids)|~160–140 Ma|Diplodocus, Apatosaurus, Brontosaurus, Supersaurus
+   †Dicraeosauridae (dicraeosaurids)|~165–125 Ma|Amargasaurus, with neck spines
+   †Rebbachisauridae (rebbachisaurids)|~140–90 Ma|Nigersaurus
+  †Macronaria (macronarians)|~170–66 Ma
+   †Camarasauridae (camarasaurids)|~155–145 Ma|Camarasaurus
+   †Brachiosauridae (brachiosaurids)|~160–100 Ma|Brachiosaurus, Giraffatitan
+   †Titanosauria (titanosaurs)|~140–66 Ma|Argentinosaurus, Patagotitan, Dreadnoughtus, Saltasaurus
+>>Theropoda
+†Coelophysoidea (coelophysoids)|~221–190 Ma|Coelophysis, Liliensternus
+†Dilophosauridae (dilophosaurids)|~195–185 Ma|Dilophosaurus|d
+Averostra
+ †Ceratosauria (ceratosaurs)|~185–66 Ma
+  †Ceratosauridae (ceratosaurids)|~155–145 Ma|Ceratosaurus
+  †Abelisauridae (abelisaurids)|~120–66 Ma|Carnotaurus, Majungasaurus, Abelisaurus
+  †Noasauridae (noasaurids)|~150–66 Ma|Masiakasaurus, Limusaurus
+ Tetanurae
+  †Megalosauroidea (megalosauroids)|~175–94 Ma
+   †Megalosauridae (megalosaurids)|~170–145 Ma|Megalosaurus, Torvosaurus
+   †Spinosauridae (spinosaurids)|~135–94 Ma
+    †Baryonychinae (baryonychines)|~130–100 Ma|Baryonyx, Suchomimus
+    †Spinosaurinae (spinosaurines)|~110–94 Ma|Spinosaurus, Irritator, Oxalaia
+  Avetheropoda
+   †Allosauroidea (allosauroids)|~170–66 Ma
+    †Metriacanthosauridae (metriacanthosaurids)|~165–145 Ma|Sinraptor, Yangchuanosaurus
+    †Allosauridae (allosaurids)|~155–145 Ma|Allosaurus
+    †Carcharodontosauridae (carcharodontosaurids)|~130–90 Ma|Giganotosaurus, Carcharodontosaurus, Acrocanthosaurus
+    †Megaraptora (megaraptorans)|~125–66 Ma|Megaraptor, Australovenator|d
+   Coelurosauria (coelurosaurs)
+    †Compsognathidae (compsognathids)|~155–110 Ma|Compsognathus, Sinosauropteryx (first feathered dinosaur found)|g
+    †Tyrannosauroidea (tyrannosauroids)|~165–66 Ma
+     †Basal Tyrannosauroidea (early tyrannosauroids)|~165–100 Ma|Guanlong, Dilong, Yutyrannus|g
+     †Tyrannosauridae (tyrannosaurids)|~80–66 Ma
+      †Albertosaurinae (albertosaurines)|~80–68 Ma|Albertosaurus, Gorgosaurus
+      †Tyrannosaurinae (tyrannosaurines)|~80–66 Ma|Tyrannosaurus rex, Tarbosaurus, Daspletosaurus
+    Maniraptoriformes
+     †Ornithomimosauria (ostrich-mimic dinosaurs)|~130–66 Ma|Ornithomimus, Gallimimus, Deinocheirus
+     Maniraptora (maniraptorans)
+      †Alvarezsauridae (alvarezsaurs)|~160–66 Ma|Shuvuuia, Mononykus
+      †Therizinosauria (therizinosaurs)|~130–66 Ma|Therizinosaurus, Beipiaosaurus, Nothronychus
+      †Oviraptorosauria (oviraptorosaurs)|~130–66 Ma|Oviraptor, Citipati, Gigantoraptor, Caudipteryx
+      †Scansoriopterygidae (bat-winged dinosaurs)|~165–155 Ma|Yi qi, Epidexipteryx|d
+      Paraves
+       †Dromaeosauridae (raptors)|~165–66 Ma|Velociraptor, Deinonychus, Utahraptor, Microraptor
+       †Troodontidae (troodontids)|~160–66 Ma|Troodon, Mei, Saurornithoides
+       Avialae (birds)|~160 Ma–now
+>>Avialae
+†Basal Avialae (Archaeopteryx & early birds)|~160–120 Ma|Archaeopteryx, Jeholornis, Anchiornis|gd
+†Confuciusornithidae (confuciusornithids)|~130–120 Ma|Confuciusornis, among the first toothless beaks
+†Enantiornithes (opposite birds)|~130–66 Ma|Sinornis, Iberomesornis; the commonest Cretaceous birds
+Ornithuromorpha
+ †Hesperornithes (toothed diving birds)|~100–66 Ma|Hesperornis
+ †Ichthyornithes (toothed seabirds)|~95–83 Ma|Ichthyornis
+ Aves (modern birds)|~70 Ma–now
+>>Aves
+Palaeognathae (ratites & tinamous)
+ Struthioniformes (ostriches)||common ostrich
+ Rheiformes (rheas)||greater rhea
+ Tinamiformes & †Dinornithiformes (tinamous & †moas)||tinamous, †giant moa (3.6 m, New Zealand)
+ Casuariiformes (emus & cassowaries)||emu, southern cassowary
+ Apterygiformes & †Aepyornithiformes (kiwis & †elephant birds)||kiwis, †Aepyornis (heaviest bird ever)
+Neognathae
+ Galloanserae (landfowl & waterfowl)
+  Galliformes (gamebirds)||chicken, turkey, pheasants, peafowl, guineafowl, quail
+  Anseriformes (ducks, geese & swans)||mallard, Canada goose, mute swan, eiders, screamers
+  †Gastornithidae (gastornithids)|~56–45 Ma|Gastornis, a 2 m flightless plant eater
+  †Dromornithidae (mihirungs, 'thunder birds')|~25–0.05 Ma|Dromornis, Genyornis; giant duck relatives
+ †Pelagornithidae (bony-toothed birds)|~60–2.5 Ma|Pelagornis, with a 6 m wingspan|d
+ Neoaves
+  Columbiformes (pigeons & doves)||rock dove, crowned pigeons, †dodo, †passenger pigeon
+  Mirandornithes (flamingos & grebes)||greater flamingo, great crested grebe
+  Strisores
+   Caprimulgiformes (nightjars & frogmouths)||tawny frogmouth
+   Apodidae (swifts)||common swift
+   Trochilidae (hummingbirds)||bee hummingbird, the smallest bird
+  Cuculiformes (cuckoos)||common cuckoo, roadrunner
+  Gruiformes (cranes & rails)||cranes, coots, moorhens
+  Charadriiformes (shorebirds)
+   Charadriidae (plovers & lapwings)||northern lapwing, killdeer
+   Scolopacidae (sandpipers & snipes)||sandpipers, curlews, woodcock, snipes
+   Laridae (gulls & terns)||herring gull, Arctic tern, skimmers
+   Alcidae (auks & puffins)||Atlantic puffin, guillemots, †great auk
+  Aequornithes (waterbirds)
+   Gaviiformes (loons)||common loon
+   Sphenisciformes (penguins)||emperor penguin, Adélie penguin, †Kumimanu (giant)
+   Procellariiformes (albatrosses & petrels)||wandering albatross, storm petrels
+   Ciconiiformes (storks)||marabou stork
+   Pelecaniformes (pelicans, herons & ibises)
+    Pelecanidae (pelicans)||great white pelican, brown pelican
+    Balaenicipitidae (shoebill)||shoebill
+    Ardeidae (herons & egrets)||grey heron, great egret, bitterns
+    Threskiornithidae (ibises & spoonbills)||scarlet ibis, roseate spoonbill
+   Suliformes (cormorants, boobies & frigatebirds)||blue-footed booby
+  Telluraves (land birds)
+   Afroaves
+    Cathartiformes (New World vultures)||condors, turkey vulture
+    Accipitriformes (hawks & eagles)
+     Sagittariidae (secretarybird)||secretarybird
+     Pandionidae (osprey)||osprey
+     Accipitridae (hawks, eagles & Old World vultures)||golden eagle, harpy eagle, kites, griffon vulture, †Haast's eagle
+    Strigiformes (owls)
+     Tytonidae (barn owls)||barn owl
+     Strigidae (typical owls)||great horned owl, snowy owl, eagle-owls, little owl
+    Bucerotiformes (hornbills & hoopoes)||great hornbill, hoopoe
+    Coraciiformes (kingfishers & bee-eaters)||kookaburra, rollers
+    Piciformes (woodpeckers & toucans)||woodpeckers, toucans, barbets
+   Australaves
+    Cariamiformes (seriemas & †terror birds)||seriemas, †Titanis, †Kelenken
+    Falconiformes (falcons)||peregrine falcon, kestrel, caracaras; closer to parrots than to hawks
+    Psittaciformes (parrots)
+     Strigopoidea (New Zealand parrots)||kea, kākā, kākāpō
+     Cacatuidae (cockatoos)||sulphur-crested cockatoo, cockatiel
+     Psittacoidea (true parrots)||macaws, African grey, budgerigar, lovebirds
+    Passeriformes (perching birds)|~50 Ma–now
+     Tyranni (suboscines)||tyrant flycatchers, ovenbirds, antbirds, pittas
+     Passeri (songbirds)
+      Menuridae (lyrebirds)||superb lyrebird
+      Corvidae (crows & jays)||raven, magpie, blue jay
+      Paradisaeidae (birds-of-paradise)||greater bird-of-paradise
+      Hirundinidae (swallows)||barn swallow
+      Paridae (tits & chickadees)||great tit
+      Muscicapoidea (thrushes, chats & flycatchers)||blackbird, American robin, European robin, nightingale
+      Sturnidae (starlings & mynas)||common myna, European starling
+      Passeridae (Old World sparrows)||house sparrow, tree sparrow
+      Fringillidae (true finches)||goldfinch, canary, crossbills, Hawaiian honeycreepers
+      Thraupidae (tanagers)||scarlet tanager, Darwin's finches
+</script>
+
+<script>
+{
+const COL={Bacteria:'#e8590c',Archaea:'#9c36b5',Eukaryota:'#c99400',Archaeplastida:'#2f9e44',Fungi:'#a0522d',Animalia:'#3b5bdb',Vertebrata:'#1098ad',Synapsida:'#d6336c',Sauropsida:'#5c940d'};
+const CHIPS=[['Bacteria','Bacteria'],['Archaea','Archaea'],['Eukaryota','Eukaryotes'],['Archaeplastida','Plants'],['Fungi','Fungi'],['Animalia','Animals'],['Insecta','Insects'],['Vertebrata','Vertebrates'],['Mammalia','Mammals'],['Dinosauria','Dinosaurs'],['Aves','Birds']];
+const $=i=>document.getElementById(i);
+const esc=s=>s.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const key=s=>s.replace(/^†/,'').replace(/\s*\([^()]*\)$/,'').trim();
+
+// parse: ">>Key" starts a block of children under an earlier node; 1 space = 1 level
+const N=[],by={},top={kids:[],d:-1,ext:false,c:'#888'};
+let stack=[top];
+for(const ln of $('data').textContent.split('\n')){
+  if(!ln.trim())continue;
+  if(ln.startsWith('>>')){const b=by[ln.slice(2).trim()];if(!b)throw Error('no block '+ln);stack=[b];continue}
+  const ind=ln.match(/^ */)[0].length,p=stack[ind];
+  if(!p)throw Error('bad indent: '+ln);
+  const [raw,time='',ex='',fl='']=ln.trim().split('|');
+  const m=raw.match(/^(.*?)\s*\(([^()]*)\)$/),k=key(raw);
+  const n={id:N.length,raw,name:(m?m[1]:raw).replace(/^†/,''),cm:m?m[2]:'',time,ex,fl,p,kids:[],d:p.d+1,ext:raw[0]=='†'||p.ext,c:COL[k]||p.c};
+  N.push(n);p.kids.push(n);by[k]=n;stack[ind+1]=n;stack.length=ind+2;
+}
+const cnt=n=>n.size=n.kids.reduce((a,k)=>a+1+cnt(k),0);cnt(N[0]);
+const nExt=N.filter(n=>n.ext).length;
+$('lead').innerHTML=`<b>${N.length}</b> clades, from the last universal common ancestor to living songbirds. <b>${nExt}</b> are extinct and carry a <span class="dag">†</span>. Tap a group to open it, zoom in to see one branch on its own, or switch on Leaves only to list just the end groups. Every group has a picture: tap Card.`;
+
+let open=new Set(),focus=0,showExt=true,leaf=false,cards=false;
+const tree=$('tree'),q=$('q');
+const path=n=>{const a=[];for(;n&&n.id!=null;n=n.p)a.unshift(n);return a};
+
+function hl(s,t){if(!t)return esc(s);const i=s.toLowerCase().indexOf(t);return i<0?esc(s):esc(s.slice(0,i))+'<mark>'+esc(s.slice(i,i+t.length))+'</mark>'+esc(s.slice(i+t.length))}
+function indent(d){return Math.min(d<=8?d*14:112+(d-8)*6,180)}
+
+function render(){
+  const t=q.value.trim().toLowerCase();
+  const vm=new Map(),vis=n=>{if(vm.has(n.id))return vm.get(n.id);const v=(showExt||!n.ext)&&(!cards||(n.kids.length?n.kids.some(vis):!n.fl.includes('o')));vm.set(n.id,v);return v};
+  let hit=null,nh=0;
+  if(t.length>1){
+    hit=new Set();
+    for(const n of N)if(vis(n)&&(n.raw+' '+n.ex).toLowerCase().includes(t)){nh++;for(const a of path(n))hit.add(a.id)}
+  }
+  if(!vis(N[focus]))focus=0;
+  const root=hit?N[0]:N[focus];let h='',rows=0;
+  const liveKids=n=>n.kids.filter(vis);
+  const row=(n,d,kids,isOpen,pre='')=>{
+    rows++;
+    const tags=(n.fl.includes('g')?'<span class="tag" title="Not a true clade: an informal group of early members">grade</span>':'')+(n.fl.includes('d')?'<span class="tag" title="Where this group sits on the tree is still argued">debated</span>':'')+(n.fl.includes('o')?'<span class="tag" title="Hard to picture; left out by Card groups only">no card</span>':'');
+    const meta=[n.time&&`<span class="t">${esc(n.time)}</span>`,n.ex&&hl(n.ex,t),kids.length&&`${n.size} groups inside`].filter(Boolean).join(' · ');
+    const body=`${pre}<span class="n"><i class="dot" style="--c:${n.c}"></i>${n.raw[0]=='†'?'† ':''}${hl(n.name,t)}${tags}</span>${n.cm?`<span class="cm">${hl(n.cm,t)}</span>`:''}${meta?`<span class="m">${meta}</span>`:''}`;
+    const card=`<button class="cdb" type="button" aria-label="Show card for ${esc(n.name)}">Card</button>`;
+    h+=`<div class="r${n.ext?' x':''}" role="listitem" data-id="${n.id}" style="padding-inline-start:${indent(d)}px">`+
+      (kids.length?`<button class="tg" type="button" aria-expanded="${isOpen}" aria-label="${isOpen?'Close':'Open'} ${esc(n.name)}"></button><button class="b" type="button">${body}</button>`+`<div class="bt">${n.id!==root.id?`<button class="fo" type="button" aria-label="Show only ${esc(n.name)}">Zoom</button>`:''}${card}</div>`
+      :`<span class="sp"></span><div class="b">${body}</div>${card}`)+'</div>';
+  };
+  if(leaf){
+    // flat list of end groups under the current branch, each with its last few parent groups
+    const rp=path(root).length;
+    const col=n=>{if(!vis(n))return;const k=liveKids(n);if(k.length)return k.forEach(col);if(!hit||hit.has(n.id)){const a=path(n).slice(rp-1,-1).map(x=>x.name);row(n,0,[],false,`<span class="pa">${esc((a.length>3?['…',...a.slice(-3)]:a).join(' › '))}</span>`)}};
+    col(root);
+  }else{
+    const walk=(n,d)=>{
+      if(!vis(n))return;
+      const kids=liveKids(n);
+      const isOpen=hit?(open.has(n.id)||kids.some(k=>hit.has(k.id))):open.has(n.id);
+      row(n,d,kids,isOpen);
+      if(isOpen)(hit&&!open.has(n.id)?kids.filter(k=>hit.has(k.id)):kids).forEach(k=>walk(k,d+1));
+    };
+    walk(root,0);
+  }
+  tree.innerHTML=h||'<p class="empty">Nothing matches. Try a common name like "shark" or "oak".</p>';
+  $('info').textContent=hit?`${nh} match${nh==1?'':'es'} for “${q.value.trim()}”${leaf?` · ${rows} end groups`:''}`:leaf?`${rows} end groups in ${root.name}`:`${rows} rows shown`;
+  const pp=path(root);
+  $('crumbs').innerHTML=hit?'':pp.map((n,i)=>i==pp.length-1?`<b>${esc(n.name)}</b>`:`<button type="button" data-f="${n.id}">${esc(n.name)}</button><span>›</span>`).join('');
+  for(const b of $('chips').children)b.setAttribute('aria-pressed',!hit&&+b.dataset.f===focus);
+  window.claude?.hot?.snapshot?.(()=>({open:[...open],focus,q:q.value,ext:showExt,leaf,cards}));
+}
+
+function setFocus(id){focus=id;open.add(id);q.value='';render();scrollTo({top:0})}
+
+$('chips').innerHTML=CHIPS.map(([k,l])=>`<button class="chip" type="button" data-f="${by[k].id}" style="--c:${by[k].c}"><i></i>${l}</button>`).join('');
+$('chips').onclick=$('crumbs').onclick=e=>{const b=e.target.closest('[data-f]');if(b)setFocus(+b.dataset.f)};
+tree.onclick=e=>{
+  const r=e.target.closest('.r');if(!r)return;const n=N[+r.dataset.id];
+  if(e.target.closest('.cdb'))return openCard(n.id);
+  if(e.target.closest('.fo'))return setFocus(n.id);
+  if(!e.target.closest('button'))return;
+  if(open.has(n.id))open.delete(n.id);else open.add(n.id);
+  render();
+};
+q.oninput=render;
+// card viewer: cards are packed 10 per strip (cards/s<k>.webp, 5000x700) in sorted-slug order; end groups first, then parent groups; order shown = visible groups in tree order (end groups only under Leaves only)
+const SLUGS=["abelisauridae","acanthodii","acari","accipitridae","achelata","acipenseriformes","actiniaria","actinidiaceae","actinistia","actinomycetota","adephaga","aetosauria","afrosoricida","agamidae","agaricomycetes","ailuridae","albertosaurinae","alcelaphinae","alcidae","alismatales","alligatoridae","allosauridae","alphaproteobacteria","alvarezsauridae","amaranthaceae","amaryllidaceae","amborellales","amiiformes","ammonoidea","amoebozoa","amphicyonidae","amphipoda","anacardiaceae","anguidae","ankylosauridae","anomodontia","anomura","anseriformes","anthocerotophyta","anthophila","antilocapridae","antilopinae","apiaceae","apicomplexa","apodidae","apterygiformes-aepyornithiformes","apusomonadida-breviatea","aquificota","aquifoliales","araeoscelidia","araneidae","araucariaceae","archaeoceti","archaeocyatha","archaeognatha","ardeidae","arecaceae","asparagaceae","asphodelaceae","astacidea","asteraceae","asteroidea","auchenorrhyncha","austrobaileyales","azhdarchoidea","bacillariophyta","bacillota","bacteroidota","balaenicipitidae","bambusoideae","baryonychinae","basal-avialae","basal-ceratopsia","basal-cynodontia","basal-mustelidae","basal-ornithischia","basal-ornithopoda","basal-sauropoda","basal-serpentes","basal-testudinata","basal-thyreophora","basal-tyrannosauroidea","batoidea","belemnoidea","bennettitales","blastoidea","blattodea","blenniiformes","bombycoidea","booidea","borophaginae","bovinae","brachiopoda","brachiosauridae","brachyura","branchiopoda","brassicaceae","bromeliaceae","brontotheriidae","bryophyta","bryozoa","bucerotiformes","bufonidae","cacatuidae","cactaceae","caelifera","caenogastropoda","calcarea","camarasauridae","campylobacterota","caninae","caprimulgiformes","caprinae","captorhinidae","carcharhiniformes","carcharodontosauridae","cardiida-venerida","cariamiformes","caridea","caryophyllaceae","caseasauria","castorimorpha","casuariiformes","cathartiformes","caviidae","centrosaurinae","cephalochordata","cerambycidae","ceratosauridae","cercopithecinae","cercozoa","cervidae","chalicotheriidae","chamaeleonidae","characiformes","charadriidae","charophyta","chasmosaurinae","chelonioidea","chelydridae","chilopoda","chinchilloidea","chlamydiota","chlorobiota","chloroflexota","chlorophyta","choanoflagellata","chrysophyceae","chytridiomycota","cichlidae","ciconiiformes","ciliophora","cingulata","clitellata","clupeiformes","coccinellidae","coelophysoidea","collembola","colobinae","colubridae","columbiformes","compsognathidae","confuciusornithidae","conodonta","convolvulaceae","coraciiformes","cornales","corvidae","crinoidea","crocodylidae","cryptobranchoidea","cryptophyta","ctenochasmatoidea","ctenophora","cubozoa","cuculiformes","cucurbitaceae","culicidae","cupressaceae","curculionoidea","cyanobacteriota","cycadales","cyperaceae","cypriniformes","dactyloidae","dasyuromorphia","decapodiformes","deinococcota","deinotheriidae","delphinidae","demospongiae","dendrobatidae","dendrobranchiata","dermaptera","dermoptera","dicraeosauridae","didelphimorphia","dilophosauridae","dinocephalia","dinoflagellata","dioscoreales","diplodocidae","diplopoda","dipnoi","dpann","dromaeosauridae","dromornithidae","droseraceae-nepenthaceae","drosophilidae","ebenaceae","echinoidea","edaphosauridae","elapidae","elephantidae","elopomorpha","elpistostegalia","embrithopoda","emydidae","enantiornithes","ensifera","entelodontidae","ephemeroptera","equidae","equisetales","erethizontidae","ericaceae","erythrosuchidae","esociformes","eugeneodontida","euglenozoa","eulipotyphla","euphausiacea","euphorbiaceae","eupleridae","eurotiomycetes","eurypterida","eutriconodonta","fabaceae","fagales","falconiformes","felinae","folivora","foraminifera","formicidae","fringillidae","gadiformes","galliformes","gammaproteobacteria","gastornithidae","gavialidae","gaviiformes","gekkota","ginkgoales","giraffidae","glaucophyta","gliridae","glomeromycotina","gnetales","gobiiformes","gomphotheriidae","gorgonopsia","gorillini","gruiformes","gymnophiona","gymnotiformes","halobacteria","haptophyta","helodermatidae","hemichordata","herpestidae","herrerasauridae","hesperiidae","hesperornithes","heterodontiformes","heterolobosea","heteroptera","heterostraci","hexactinellida","hexanauplia","hexanchiformes","hippopotamoidea","hippotraginae","hippuritida","hirundinidae","holocephali","holothuroidea","hominina","hyaenidae","hyaenodonta","hybodontiformes","hydrozoa","hylidae","hylobatidae","hyracoidea","hystricidae","ichthyodectiformes","ichthyornithes","ichthyosauria","ichthyosporea","ichthyostegalia","iguanidae","iguanodontia","iridaceae","isopoda","istiophoriformes","jakobida","labridae","lacertoidea","lagerpetidae","lagomorpha","lambeosaurinae","lamiaceae","lamniformes","lampriformes","lampyridae","laridae","lecanoromycetes","lemuriformes","lepidodendrales","lepisosteiformes","lepospondyli","liliales","lobopodia","lophiiformes","lorisiformes","lutjanidae","lutrinae","lycaenidae","lycopodiales","lycosidae","machairodontinae","macropodidae","macroscelidea","magnoliidae","malvaceae","mamenchisauridae","mammutidae","mantodea","marattiales","marchantiophyta","mecoptera","megalosauridae","meganisoptera","megaraptora","meliaceae","menuridae","mephitidae","meridiungulata","metamonada","methanogens","metriacanthosauridae","miacoidea","mirandornithes","monodontidae","monotremata","moraceae-urticaceae","morganucodonta-docodonta","mosasauridae","mucorales","multituberculata","muscicapoidea","muscidae-calliphoridae","mustelinae","mycoplasmatota","myctophiformes","mygalomorphae","myllokunmingiida","myomorpha","myrtales","mysticeti","mytilidae","myxini","myxococcota","myxozoa","nautiloidea","nematoda","nematomorpha","nemertea","neuropterida","nimravidae","noasauridae","noctuoidea","nodosauridae","nothosauroidea","notosuchia","nucleariida","nudibranchia","nymphaeales","nymphalidae","octocorallia","octopodiformes","odobenidae","odonata","oleaceae","oligostraca","onychophora","oomycota","ophiuroidea","opiliones","orchidaceae","orectolobiformes","ornithocheiroidea","ornithomimosauria","oryzoideae","osteoglossomorpha","osteostraci","ostreidae","otariidae","oviraptorosauria","pachycephalosauria","palaeodictyoptera","pandionidae","panicoideae","panina","pantherinae","papilionidae","paradisaeidae","parareptilia","parasitica","paridae","passeridae","passifloraceae","patellogastropoda","pectinidae","pelagornithidae","pelecanidae","peramelemorphia","perciformes","petromyzontiformes","pezizomycetes","phaeophyceae","phalangeriformes","phasmatodea","phocidae","phocoenidae","pholidosauridae","pholidota","physeteroidea","phytosauria","piciformes","pieridae","pinaceae","pipidae","placodermi","placodontia","placozoa","planctomycetota","platanistoidea","platyhelminthes","platyrrhini","plecoptera","plesiadapiformes","plesiosauroidea","pleurodira","pleuronectiformes","pliosauridae","podocarpaceae","polychaeta","polyplacophora","polypodiales-kin","polypteriformes","pomacentridae","ponginae","pooideae","procellariiformes","procyonidae","progymnospermophyta","prosauropoda","proteales","protoceratopsidae","prototaxites","psilotales-ophioglossales","psittacoidea","psocodea","pteridospermatophyta","pteropodidae","pucciniomycotina","pycnogonida","pythonidae","radiodonta","radiolaria","ranidae","ranunculales","rauisuchia","rebbachisauridae","remipedia","reptiliomorpha","rhamphorhynchoidea","rheiformes","rhinocerotidae","rhinolophidae","rhizodontida","rhizophoraceae","rhodophyta","rhynchocephalia","rhynchosauria","rhyniophyta","rosaceae","rotifera","rozellomycota-microsporidia","rubiaceae","rugosa-tabulata","rutaceae","saccharomycotina","sagittariidae","salamandroidea","salicaceae","salmoniformes","salticidae","sapindaceae","saurolophinae","saxifragales","scalidophora","scandentia","scansoriopterygidae","scaphopoda","scarabaeoidea","scincoidea","sciuridae","scleractinia","scolecophidia","scolopacidae","scombridae","scorpiones","scyphozoa","selaginellales-isoetales","silesauridae","siluriformes","siphonaptera","sipuncula","sirenia","solanaceae","solifugae","sordariomycetes","sparassodonta","sphenacodontidae","sphenisciformes","sphenosuchia","spinosaurinae","spirochaetota","squaliformes","squatiniformes-pristiophoriformes","staurozoa","stegosauria","sternorrhyncha","stomatopoda","strigidae","strigopoidea","struthioniformes","sturnidae","stylommatophora","suina","suliformes","symmoriiformes","symphyta","syngnathiformes","syrphidae","tabanidae","tanystropheidae","taphrinomycotina","tapiridae","tardigrada","tarsiiformes","taxaceae","temnospondyli","testudinidae","tetraodontiformes","thalattosuchia","theaceae","theridiidae","therizinosauria","thermococci","thermodesulfobacteriota","thermoproteota","therocephalia","thescelosauridae","thraupidae","threskiornithidae","thylacoleonidae","thysanoptera","tinamiformes-dinornithiformes","tineidae","tipulidae","titanosauria","tragulidae","tremellomycetes","trichoptera","trilobita","trionychidae","tristichopteridae","trochilidae","troodontidae","tubulidentata","tunicata","tylopoda","tyranni","tyrannosaurinae","tytonidae","unionida","ursidae","ustilaginomycotina","varanidae","vendobionta","vermilingua","vespidae","vetigastropoda","violaceae","viperidae","vitales","viverridae","voltziales","vombatiformes","xenacoelomorpha","xiphosura","yangochiroptera","zingiberales","ziphiidae","zoopagomycota","zygentoma","accipitriformes","acrogymnospermae","actinopterygii","aculeata","aequornithes","afroaves","afrotheria","allosauroidea","allotriocarida","alveolata","ambulacraria","amniota","amorphea","amphiesmenoptera","angiospermae","anguimorpha","animalia","ankylosauria","annelida","anthozoa","anura","apocrita","arachnida","araneae","araneomorphae","araucariales","archaea","archaeplastida","archelosauria","archosauria","archosauromorpha","arctoidea","arthropoda","artiodactyla","ascomycota","asgardarchaeota","asparagales","asteridae","australaves","avemetatarsalia","averostra","aves","avetheropoda","avialae","bacteria","basidiomycota","bilateria","bivalvia","boreoeutheria","bovidae","campanulidae","canidae","caniformia","carnivora","caryophyllales","catarrhini","caudata","cephalopoda","ceratomorpha","ceratopsia","ceratopsidae","ceratosauria","cercopithecidae","cetacea","cetruminantia","charadriiformes","chelicerata","chiroptera","chondrichthyes","chordata","cnidaria","coelurosauria","coleoidea","coleoptera","colubroidea","commelinidae","crocodylia","crocodylomorpha","cryptodira","cupressales","cyclostomi","cynodontia","decapoda","deuterostomia","diaphoretickes","diapsida","dikarya","dinosauria","dinosauromorpha","diplodocoidea","diprotodontia","diptera","discoba","ecdysozoa","echinodermata","elasmobranchii","embryophyta","ericales","euarchonta","euarchontoglires","eudicotyledoneae","eukaryota","eupelycosauria","euphyllophyta","eureptilia","euteleostei","eutheria","euungulata","fabidae","felidae","feliformia","ferae","fereuungulata","fungi","galeomorphii","galloanserae","gastropoda","glires","gnathostomata","gracilicutes","hadrosauridae","haplorhini","hemiptera","heterobranchia","heterodonta","hexapoda","holometabola","holomycota","holozoa","hominidae","homininae","hominini","hominoidea","hymenoptera","hystricomorpha","iguania","insecta","lamiidae","laurasiatheria","lepidoptera","lepidosauria","lignophyta","lissamphibia","luca","lycopodiophyta","macronaria","malacostraca","malpighiales","malvidae","mammalia","mammaliaformes","mandibulata","maniraptora","maniraptoriformes","marginocephalia","medusozoa","megalosauroidea","metatheria","methanobacteriota","mollusca","monocotyledoneae","mucoromycota","multicrustacea","mustelidae","musteloidea","myriapoda","nematoida","neoaves","neognathae","neoptera","neopterygii","neornithischia","neosauropoda","nephrozoa","obazoa","odontoceti","olfactores","opisthokonta","ornithischia","ornithopoda","ornithuromorpha","orthoptera","ostariophysi","osteichthyes","otocephala","palaeognathae","panarthropoda","pancrustacea","panorpida","papilionoidea","paraneoptera","paraves","passeri","passeriformes","pelecaniformes","pentapetalae","percomorpha","perissodactyla","pezizomycotina","pinnipedia","pinophyta","pleocyemata","plesiosauria","poaceae","polyneoptera","polyphaga","polypodiophyta","porifera","primates","proboscidea","proteoarchaeota","protostomia","pseudomonadota","pseudosuchia","psittaciformes","pteriomorphia","pterodactyloidea","pterosauria","pterosauromorpha","pterygota","rhipidistia","rhizaria","rodentia","rosidae","ruminantia","sapindales","sar","sarcopterygii","sauria","saurischia","sauropoda","sauropodomorpha","sauropsida","sauropterygia","sciuromorpha","selachimorpha","serpentes","simiiformes","spermatophyta","spinosauridae","spiralia","squalomorphii","squamata","stramenopiles","strepsirrhini","streptophyta","strigiformes","strisores","synapsida","teleostei","telluraves","terrabacteria","testudines","tetanurae","tetrapoda","tetrapodomorpha","therapsida","theria","theropoda","thyreophora","toxicofera","tracheophyta","tyrannosauridae","tyrannosauroidea","vertebrata","viridiplantae","whippomorpha","xenarthra","yinpterochiroptera"];
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),at=n=>SLUGS.indexOf(slug(n.name)),src=n=>'cards/s'+Math.floor(at(n)/10)+'.webp';
+let cIds=[],cAt=0;
+function showCard(i){
+  cAt=(i+cIds.length)%cIds.length;const n=N[cIds[cAt]],img=$('cimg');
+  img.style.backgroundImage=`url(${src(n)})`;img.style.backgroundPosition=`${at(n)%10/9*100}% 0`;img.setAttribute('aria-label',`Card: ${n.name}${n.cm?' ('+n.cm+')':''}`);$('cpos').textContent=`${n.name} · ${cAt+1} of ${cIds.length}`;
+  for(const j of [cAt-1,cAt+1])new Image().src=src(N[cIds[(j+cIds.length)%cIds.length]]);
+}
+function openCard(id){
+  cIds=[];const col=n=>{if(!showExt&&n.ext)return;if(!leaf||!n.kids.length)cIds.push(n.id);n.kids.forEach(col)};col(N[0]);
+  showCard(Math.max(0,cIds.indexOf(id)));if(!$('cbox').open)$('cbox').showModal();
+}
+$('cprev').onclick=()=>showCard(cAt-1);$('cnext').onclick=()=>showCard(cAt+1);$('cclose').onclick=()=>$('cbox').close();
+$('cbox').onclick=e=>{if(e.target===$('cbox'))$('cbox').close()};
+$('cbox').onkeydown=e=>{if(e.key==='ArrowLeft')showCard(cAt-1);else if(e.key==='ArrowRight')showCard(cAt+1)};
+let sx=null;$('cimg').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:true});
+$('cimg').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50)showCard(cAt+(dx<0?1:-1))});
+$('ext').onchange=e=>{showExt=e.target.checked;render()};
+$('leaf').onchange=e=>{leaf=e.target.checked;render()};
+$('all').onclick=()=>{const add=n=>{open.add(n.id);n.kids.forEach(add)};add(N[focus]);q.value='';render()};
+$('none').onclick=()=>{open=new Set(path(N[focus]).map(n=>n.id));q.value='';render()};
+addEventListener('claude:export',e=>e.detail.setRows('#tree',N.map(n=>({Path:path(n).map(a=>a.name).join(' › '),Group:n.raw,Time:n.time,Examples:n.ex,Extinct:n.ext?'yes':''}))));
+
+function start(d){
+  open=new Set(d.open||['LUCA','Archaea','Proteoarchaeota','Asgardarchaeota','Eukaryota','Amorphea','Obazoa','Opisthokonta','Holozoa'].map(k=>by[k].id));
+  focus=N[d.focus]?d.focus:0;q.value=d.q||'';showExt=d.ext??true;$('ext').checked=showExt;leaf=!!d.leaf;$('leaf').checked=leaf;render();
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
