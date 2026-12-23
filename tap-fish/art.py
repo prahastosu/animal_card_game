@@ -18,6 +18,7 @@ from _group import pieces  # noqa: E402
 
 from draw import DRAWN  # noqa: E402
 from draw_sea import SEA  # noqa: E402
+from draw_more import MORE  # noqa: E402
 from decor import DECOR  # noqa: E402
 from facts import FACTS, info  # noqa: E402
 from nature import BOOK, GLOW, LIVES, TAPS  # noqa: E402
@@ -222,7 +223,7 @@ ANIMALS = {
     "mytilidae": ("still", {"Blue mussels": (0.2, [OWN])}),
     "patellogastropoda": ("still", {"Common limpet": (0.06, [OWN])}),
 }
-SEA |= DECOR
+SEA |= MORE | DECOR
 DRAWN |= {name: art for name, (*_, art) in SEA.items()}
 ANIMALS |= {name: (move, {name: (length, [OWN])}) for name, (move, length, _) in SEA.items()}
 FIXED = "sway", "wave", "open", "creep", "still", "smoke"  # motions of the decorations: living things that stay put or barely move

@@ -10,11 +10,12 @@ HABITAT = {  # place: English, Indonesian
 # A place in the game holds more animals than really use its plants, so the plants are named only for these.
 PLANTS = {
     "farm": (("seagrass and seaweed beds", "padang lamun dan rumput laut"), names("""Foxface rabbitfish, Milkfish, Banggai cardinalfish, Longhorn cowfish, Green turtle, Dugong, Common seahorse,
-        Tiger tail seahorse, Banded pipefish, Ornate ghost pipefish, Common cuttlefish, Bobtail squid, Blue parrotfish""")),
+        Tiger tail seahorse, Banded pipefish, Ornate ghost pipefish, Common cuttlefish, Bobtail squid, Blue parrotfish,
+        Thorny seahorse, Dwarf seahorse, Robust ghost pipefish""")),
     "kelp": (("kelp forest", "hutan kelp"), names("""Leopard shark, Port Jackson shark, Big-belly seahorse, Leafy sea dragon, Weedy sea dragon, Giant Pacific octopus,
-        Sea otter, Harbour seal, California sea lion, California spiny lobster""")),
+        Sea otter, Harbour seal, California sea lion, California spiny lobster, Horn shark, Purple-striped jelly""")),
     "mangrove": (("mangroves", "hutan bakau"), names("""Mudskipper, Gray snapper, Milkfish, Atlantic tarpon, Goliath grouper, Great barracuda, Lemon shark, Nurse shark,
-        Largetooth sawfish, Saltwater crocodile, Manatee, Fiddler crab, Giant tiger prawn""")),
+        Largetooth sawfish, Saltwater crocodile, Manatee, Fiddler crab, Giant tiger prawn, Mud crab, Barramundi""")),
 }
 REGION = dict(line.split("=") for line in """Indo-Pacific=Indo-Pasifik
 Indonesia=Indonesia
@@ -35,6 +36,10 @@ Australia and New Zealand=Australia dan Selandia Baru
 Northern Australia=Australia Utara
 East Africa=Afrika Timur
 Japan=Jepang
+East Asia=Asia Timur
+Hawaii=Hawaii
+South America=Amerika Selatan
+Southern Africa=Afrika bagian selatan
 Arctic=Arktika
 Antarctica=Antarktika
 Southern Ocean=Samudra Selatan
@@ -361,6 +366,141 @@ Cannonball jellyfish|Stomolophus meleagris|Ubur-ubur bola meriam|Caribbean and w
 Man o' war|Physalia physalis|Ubur-ubur api|warm seas worldwide|small fish, plankton|It is not one animal but many living together as a team.|Ia bukan satu hewan, tetapi banyak hewan kecil yang hidup bersama.
 By-the-wind sailor|Velella velella|Pelaut angin|warm seas worldwide|plankton|A little sail on its back lets the wind push it.|Layar kecil di punggungnya membuatnya terdorong angin.
 Sea gooseberry|Pleurobrachia pileus|Ubur-ubur sisir|North Atlantic|plankton|Rows of tiny combs shine like rainbows as it swims.|Barisan sisir kecilnya berkilau seperti pelangi saat berenang.
+Oceanic whitetip shark|Carcharhinus longimanus|Hiu koboi|warm seas worldwide|fish, squid|Its fins are long and round, as if dipped in white paint.|Siripnya panjang dan membulat, seperti dicelup cat putih.
+Grey reef shark|Carcharhinus amblyrhynchos|Hiu karang abu-abu|Indo-Pacific|fish, squid, octopus|It arches its back and swims in a wiggle to say: go away!|Ia melengkungkan punggung dan berenang meliuk untuk berkata: pergi!
+Silvertip shark|Carcharhinus albimarginatus|Hiu sirip perak|Indo-Pacific|fish, rays, octopus|Every fin has a shining white edge.|Setiap siripnya punya tepi putih berkilau.
+Silky shark|Carcharhinus falciformis|Hiu sutra|warm seas worldwide|fish, squid|Its skin feels smooth like silk because its scales are so tiny.|Kulitnya terasa halus seperti sutra karena sisiknya sangat kecil.
+Tawny nurse shark|Nebrius ferrugineus|Hiu bisu|Indo-Pacific|octopus, crabs, fish|It sucks octopuses out of their holes.|Ia menyedot gurita keluar dari lubangnya.
+Porbeagle|Lamna nasus|Hiu porbeagle|cool seas worldwide|fish, squid|It keeps its body warm in cold water and seems to play with seaweed.|Tubuhnya tetap hangat di air dingin, dan ia tampak suka bermain rumput laut.
+Megamouth shark|Megachasma pelagios|Hiu mulut besar|warm seas worldwide|krill, plankton, jellyfish|Nobody knew it existed until 1976.|Tidak ada yang tahu ia ada sampai tahun 1976.
+Cookiecutter shark|Isistius brasiliensis|Hiu pemotong kue|warm seas worldwide|squid, fish|It bites round pieces out of big animals, like a cookie cutter.|Ia menggigit potongan bundar dari hewan besar, seperti cetakan kue.
+Horn shark|Heterodontus francisci|Hiu tanduk|Eastern Pacific|sea urchins, crabs|Eating purple sea urchins can stain its teeth purple.|Makan bulu babi ungu bisa membuat giginya ikut ungu.
+Whitespotted bamboo shark|Chiloscyllium plagiosum|Hiu bambu bintik putih|Indo-Pacific|small fish, shrimp, crabs|It lays eggs in flat, leathery cases.|Ia bertelur dalam kantong pipih yang liat seperti kulit.
+Small-spotted catshark|Scyliorhinus canicula|Hiu kucing berbintik|Mediterranean and eastern Atlantic|crabs, worms, small fish|When afraid it curls up like a doughnut.|Saat takut ia melingkar seperti donat.
+Reef manta ray|Mobula alfredi|Pari manta karang|Indo-Pacific|plankton|The spots on its belly are different on every manta, like a fingerprint.|Bintik di perutnya berbeda pada setiap manta, seperti sidik jari.
+Common eagle ray|Myliobatis aquila|Pari elang biasa|Mediterranean and eastern Atlantic|clams, crabs, snails|Its flat teeth fit together like floor tiles.|Gigi datarnya tersusun rapat seperti ubin lantai.
+Cowtail stingray|Pastinachus ater|Pari ekor sapi|Indo-Pacific|worms, clams, crabs|The end of its tail looks like a waving flag.|Ujung ekornya mirip bendera yang berkibar.
+Round stingray|Urobatis halleri|Pari bundar|Eastern Pacific|worms, crabs, clams|It is as round as a plate.|Bentuknya bundar seperti piring.
+Undulate ray|Raja undulata|Pari bergelombang|Mediterranean and eastern Atlantic|crabs, shrimp, small fish|Its wavy pattern looks like someone drew on it.|Pola bergelombangnya seperti habis digambari.
+Bottlenose wedgefish|Rhynchobatus australiae|Pari kekeh|Indo-Pacific|crabs, clams, small fish|It is a ray that swims like a shark, and it needs our protection.|Ia pari yang berenang seperti hiu, dan perlu kita lindungi.
+Striped dolphin|Stenella coeruleoalba|Lumba-lumba garis|warm seas worldwide|fish, squid|It can leap as high as a two-storey house.|Ia bisa melompat setinggi rumah dua lantai.
+Atlantic spotted dolphin|Stenella frontalis|Lumba-lumba totol Atlantik|Atlantic|fish, squid|Babies have no spots; more appear every year.|Anaknya tidak berbintik; bintiknya bertambah setiap tahun.
+Pacific white-sided dolphin|Aethalodelphis obliquidens|Lumba-lumba sisi putih Pasifik|North Pacific|small fish, squid|It loves to somersault out of the water.|Ia suka berjungkir balik keluar dari air.
+Commerson's dolphin|Cephalorhynchus commersonii|Lumba-lumba Commerson|South America|small fish, squid, shrimp|It is one of the smallest dolphins and often swims upside down.|Ia salah satu lumba-lumba terkecil dan sering berenang terbalik.
+Hourglass dolphin|Cephalorhynchus cruciger|Lumba-lumba jam pasir|Southern Ocean|small fish, squid|It lives near the ice and is seen by only a few people.|Ia hidup di dekat es dan jarang dilihat orang.
+Harbour porpoise|Phocoena phocoena|Pesut pelabuhan|cold northern seas|small fish, squid|It has to eat almost all day long to stay warm.|Ia harus makan hampir sepanjang hari agar tetap hangat.
+Dall's porpoise|Phocoenoides dalli|Pesut Dall|North Pacific|small fish, squid|It swims so fast that it throws up a tail of spray.|Ia berenang sangat cepat sampai air menyembur di belakangnya.
+Irrawaddy dolphin|Orcaella brevirostris|Pesut|Southeast Asia|fish, shrimp, squid|A famous family lives in the Mahakam River in Kalimantan.|Salah satu kelompoknya yang terkenal hidup di Sungai Mahakam, Kalimantan.
+Indo-Pacific humpback dolphin|Sousa chinensis|Lumba-lumba bungkuk|Indo-Pacific|fish, squid|Babies are dark grey, and some grown-ups turn pink.|Anaknya abu-abu tua, dan sebagian yang dewasa menjadi merah muda.
+False killer whale|Pseudorca crassidens|Paus pembunuh palsu|warm seas worldwide|fish, squid|It is a dolphin that shares its food with friends.|Ia lumba-lumba yang suka berbagi makanan dengan temannya.
+Melon-headed whale|Peponocephala electra|Paus kepala melon|warm seas worldwide|squid, fish|Its white lips look as if it drank milk.|Bibir putihnya seperti habis minum susu.
+Pygmy sperm whale|Kogia breviceps|Paus sperma kerdil|warm seas worldwide|squid, shrimp, fish|When scared it lets out a dark red cloud to hide in.|Saat takut ia mengeluarkan awan merah tua untuk bersembunyi.
+Southern right whale|Eubalaena australis|Paus sikat selatan|Southern Ocean|krill, tiny crustaceans|It lifts its tail into the wind like a sail.|Ia mengangkat ekornya ke arah angin seperti layar.
+Sei whale|Balaenoptera borealis|Paus sei|oceans worldwide|tiny crustaceans, krill, small fish|It is one of the fastest whales.|Ia salah satu paus tercepat.
+Bryde's whale|Balaenoptera edeni|Paus Bryde|warm seas worldwide|small fish, krill, squid|It has three ridges on its head and stays in warm water all year.|Ada tiga garis menonjol di kepalanya, dan ia tinggal di laut hangat sepanjang tahun.
+Omura's whale|Balaenoptera omurai|Paus Omura|Indo-Pacific|krill, small fish|It got its own name only in 2003, and it lives in Indonesia too.|Ia baru diberi nama sendiri pada tahun 2003, dan juga hidup di Indonesia.
+Weddell seal|Leptonychotes weddellii|Anjing laut Weddell|Antarctica|fish, squid, octopus|It scrapes the ice with its teeth to keep its breathing hole open.|Ia mengikis es dengan giginya agar lubang napasnya tetap terbuka.
+Harp seal|Pagophilus groenlandicus|Anjing laut harpa|Arctic|fish, tiny crustaceans|Its babies have fluffy white fur.|Anaknya berbulu putih lembut.
+Ringed seal|Pusa hispida|Anjing laut cincin|Arctic|fish, tiny crustaceans|The mother digs a snow cave to keep her baby warm.|Induknya menggali gua salju agar anaknya hangat.
+Hawaiian monk seal|Neomonachus schauinslandi|Anjing laut biarawan Hawaii|Hawaii|fish, octopus, squid, crabs|It is a seal that lives on warm beaches, and it is very rare.|Ia anjing laut yang hidup di pantai hangat, dan sangat langka.
+Southern elephant seal|Mirounga leonina|Anjing laut gajah selatan|Southern Ocean|squid, fish|It is the biggest seal, and males have a nose like a short trunk.|Ia anjing laut terbesar, dan jantannya punya hidung mirip belalai pendek.
+Ribbon seal|Histriophoca fasciata|Anjing laut pita|North Pacific|fish, squid|Its white bands look like ribbons tied around it.|Pita putihnya seperti diikatkan di tubuhnya.
+King penguin|Aptenodytes patagonicus|Penguin raja|Southern Ocean|fish, squid|Its fluffy brown chicks look so different that explorers thought they were another bird.|Anaknya yang cokelat berbulu tebal dulu dikira jenis burung lain.
+Gentoo penguin|Pygoscelis papua|Penguin gentoo|Antarctica|krill, fish|It is the fastest swimming penguin.|Ia penguin dengan renang tercepat.
+Chinstrap penguin|Pygoscelis antarcticus|Penguin tali dagu|Antarctica|krill, fish|The black line under its chin looks like a helmet strap.|Garis hitam di dagunya mirip tali helm.
+Southern rockhopper penguin|Eudyptes chrysocome|Penguin pelompat batu|South America|krill, squid, small fish|It hops from rock to rock with both feet together.|Ia melompat dari batu ke batu dengan kedua kaki bersamaan.
+Little penguin|Eudyptula minor|Penguin kecil|Australia and New Zealand|small fish, squid|It is the smallest penguin, and its feathers are blue.|Ia penguin terkecil, dan bulunya biru.
+African penguin|Spheniscus demersus|Penguin Afrika|Southern Africa|small fish, squid|It brays like a donkey.|Suaranya mirip ringkikan keledai.
+Galápagos penguin|Spheniscus mendiculus|Penguin Galápagos|Galápagos Islands|small fish|It is the only penguin that lives at the equator.|Ia satu-satunya penguin yang hidup di garis khatulistiwa.
+Olive sea snake|Aipysurus laevis|Ular laut zaitun|Northern Australia|fish, fish eggs, shrimp|It can feel light with the skin of its tail.|Ia bisa merasakan cahaya dengan kulit ekornya.
+Turtle-headed sea snake|Emydocephalus annulatus|Ular laut kepala penyu|Northern Australia|fish eggs|It eats only fish eggs, which it scrapes off the coral.|Ia hanya makan telur ikan yang dikikisnya dari karang.
+Spine-bellied sea snake|Hydrophis curtus|Ular laut perut berduri|Indo-Pacific|fish|It must come up for air, but it can stay under for a long time.|Ia harus naik untuk bernapas, tetapi tahan lama di dalam air.
+Clark's anemonefish|Amphiprion clarkii|Ikan badut Clark|Indo-Pacific|plankton, algae|It can make friends with more kinds of anemones than any other clownfish.|Ia bisa berteman dengan lebih banyak jenis anemon daripada ikan badut lain.
+Saddleback clownfish|Amphiprion polymnus|Ikan badut pelana|Western Pacific|plankton, algae|It drags shells and coconuts to its anemone to lay eggs on.|Ia menyeret cangkang dan tempurung kelapa ke anemonnya sebagai tempat bertelur.
+Orangeband surgeonfish|Acanthurus olivaceus|Botana pita oranye|Western Pacific|algae|Young ones are all yellow, so they look like another fish.|Anaknya kuning polos sehingga tampak seperti ikan lain.
+Lined surgeonfish|Acanthurus lineatus|Botana kasur|Indo-Pacific|algae|It guards its own little garden of algae.|Ia menjaga kebun alga kecilnya sendiri.
+Sohal surgeonfish|Acanthurus sohal|Botana sohal|Red Sea|algae|The orange spine by its tail is as sharp as a blade.|Duri oranye di dekat ekornya setajam pisau.
+Stoplight parrotfish|Sparisoma viride|Ikan kakatua lampu merah|Caribbean and western Atlantic|algae|It can change from a red-brown female into a green male.|Ia bisa berubah dari betina merah kecokelatan menjadi jantan hijau.
+Green humphead parrotfish|Bolbometopon muricatum|Ikan kakatua benjol|Indo-Pacific|corals, algae|It is the biggest parrotfish, and it makes lots of white sand.|Ia ikan kakatua terbesar, dan ia membuat banyak pasir putih.
+Bluecheek butterflyfish|Chaetodon semilarvatus|Kepe-kepe pipi biru|Red Sea|corals|It is almost always seen with its partner.|Ia hampir selalu terlihat bersama pasangannya.
+Foureye butterflyfish|Chaetodon capistratus|Kepe-kepe empat mata|Caribbean and western Atlantic|corals, worms|It has a false eye near its tail, so hunters bite the wrong end.|Ada mata palsu di dekat ekornya sehingga pemangsa salah gigit.
+Bluering angelfish|Pomacanthus annularis|Ikan bidadari cincin biru|Indo-Pacific|sponges, sea squirts|It wears a blue ring behind its head.|Ada cincin biru di belakang kepalanya.
+Blueface angelfish|Pomacanthus xanthometopon|Ikan bidadari muka biru|Indo-Pacific|sponges, algae, sea squirts|Its yellow mask looks like sunglasses.|Topeng kuningnya mirip kacamata.
+Lemonpeel angelfish|Centropyge flavissima|Ikan bidadari kulit lemon|Western Pacific|algae|It is as yellow as a lemon, with blue rings around its eyes.|Warnanya sekuning lemon, dengan lingkaran biru di matanya.
+Titan triggerfish|Balistoides viridescens|Triger titan|Indo-Pacific|sea urchins, crabs, clams, corals|It guards its nest so bravely that it chases divers.|Ia menjaga sarangnya dengan berani sampai mengejar penyelam.
+Whitespotted boxfish|Ostracion meleagris|Buntal kotak bintik putih|Indo-Pacific|sponges, algae, worms|Males are blue and orange; females are black with white spots.|Jantannya biru dan oranye; betinanya hitam berbintik putih.
+Bluehead wrasse|Thalassoma bifasciatum|Keling kepala biru|Caribbean and western Atlantic|plankton, tiny crustaceans, parasites on other fish|If the blue-headed boss is gone, the biggest female can become the new one.|Jika pemimpin berkepala biru pergi, betina terbesar bisa menggantikannya.
+Yellowtail coris|Coris gaimard|Keling ekor kuning|Indo-Pacific|snails, crabs, clams|Babies are bright orange with white spots.|Anaknya oranye cerah dengan bintik putih.
+Potato grouper|Epinephelus tukula|Kerapu kentang|Indo-Pacific|fish, rays, crabs|Its dark spots are shaped like potatoes.|Bintik gelapnya berbentuk seperti kentang.
+Peacock grouper|Cephalopholis argus|Kerapu merak|Indo-Pacific|fish, crabs|It sometimes hunts together with an octopus.|Kadang ia berburu bersama gurita.
+Blackspotted puffer|Arothron nigropunctatus|Buntal muka anjing|Indo-Pacific|corals, sponges, crabs|Its face looks like a puppy, and it puffs up like a balloon.|Mukanya mirip anak anjing, dan ia bisa menggembung seperti balon.
+Valentini puffer|Canthigaster valentini|Buntal Valentini|Indo-Pacific|algae, worms, snails|It is poisonous, and a harmless filefish copies its look to stay safe.|Ia beracun, dan ikan lain yang tidak beracun meniru rupanya agar aman.
+Orange-spotted filefish|Oxymonacanthus longirostris|Ikan pakol bintik oranye|Indo-Pacific|corals|It even smells like the coral it eats, so hunters cannot find it.|Baunya pun seperti karang yang dimakannya, jadi pemangsa sulit menemukannya.
+Blackbar soldierfish|Myripristis jacobus|Ikan prajurit garis hitam|Caribbean and western Atlantic|plankton, shrimp|It hides in caves by day and makes clicking sounds.|Siang hari ia bersembunyi di gua dan mengeluarkan bunyi klik.
+Yellowfin goatfish|Mulloidichthys vanicolensis|Biji nangka sirip kuning|Indo-Pacific|worms, tiny crustaceans|It tastes the sand with the two whiskers on its chin.|Ia mencicipi pasir dengan dua sungut di dagunya.
+Bluespotted cornetfish|Fistularia commersonii|Ikan terompet cornet|Indo-Pacific|small fish, squid|It is so thin that small fish do not see it coming.|Tubuhnya sangat tipis sehingga ikan kecil tidak melihatnya datang.
+Coral shrimpfish|Aeoliscus strigatus|Ikan piso-piso|Indo-Pacific|tiny crustaceans|It swims with its head down and hides among sea urchin spines.|Ia berenang dengan kepala di bawah dan bersembunyi di antara duri bulu babi.
+Neon goby|Elacatinus oceanops|Gobi neon|Caribbean and western Atlantic|parasites on other fish|This tiny cleaner works right on the face of big fish.|Si pembersih mungil ini bekerja di muka ikan-ikan besar.
+Purple firefish|Nemateleotris decora|Gobi api ungu|Indo-Pacific|plankton|It dives into its hole the moment it is scared.|Ia langsung menyelam ke lubangnya begitu merasa takut.
+Yellow-and-blueback fusilier|Caesio teres|Ekor kuning|Indo-Pacific|plankton|Large schools stream past the reef like a yellow and blue river.|Kawanan besarnya mengalir di depan terumbu seperti sungai kuning biru.
+Longfin batfish|Platax teira|Ikan platax|Indo-Pacific|algae, plankton, jellyfish|Babies float on their side and look like a dead leaf.|Anaknya mengapung miring dan mirip daun kering.
+Emperor red snapper|Lutjanus sebae|Kakap merah kaisar|Indo-Pacific|fish, crabs, squid|Babies hide among the spines of sea urchins.|Anaknya bersembunyi di antara duri bulu babi.
+Barramundi|Lates calcarifer|Kakap putih|Indo-Pacific|fish, shrimp, crabs|Most are born male and become female when they are older.|Kebanyakan lahir jantan lalu menjadi betina saat lebih tua.
+Peacock flounder|Bothus lunatus|Ikan sebelah merak|Caribbean and western Atlantic|small fish, crabs, shrimp|It can change its colours to match the sea floor in seconds.|Ia bisa mengubah warnanya mengikuti dasar laut dalam hitungan detik.
+Dogtooth tuna|Gymnosarda unicolor|Tuna gigi anjing|Indo-Pacific|fish, squid|It has big pointed teeth, unlike most tunas.|Giginya besar dan runcing, tidak seperti kebanyakan tuna.
+Bigeye tuna|Thunnus obesus|Tuna mata besar|warm seas worldwide|fish, squid|Its big eyes help it hunt deep down where it is dim.|Mata besarnya membantunya berburu di laut dalam yang redup.
+Narrow-barred Spanish mackerel|Scomberomorus commerson|Ikan tenggiri|Indo-Pacific|small fish, squid, shrimp|This is the real tenggiri, loved in pempek and fish crackers.|Inilah tenggiri asli yang dipakai untuk pempek dan kerupuk ikan.
+Golden trevally|Gnathanodon speciosus|Kuwe emas|Indo-Pacific|shrimp, crabs, small fish|Golden babies swim along with sharks and big groupers.|Anaknya yang keemasan berenang bersama hiu dan kerapu besar.
+Bigeye trevally|Caranx sexfasciatus|Kuwe mata besar|Indo-Pacific|fish, squid, shrimp|Huge schools turn round and round like a silver tornado.|Kawanan besarnya berputar-putar seperti tornado perak.
+Cobia|Rachycentron canadum|Ikan gabus laut|warm seas worldwide|crabs, squid, fish|It follows big rays and looks a bit like a shark.|Ia suka mengikuti pari besar dan agak mirip hiu.
+Yellowtail amberjack|Seriola lalandi|Amberjack ekor kuning|cool seas worldwide|small fish, squid|It races through the water in fast, strong groups.|Ia melaju di air dalam kelompok yang cepat dan kuat.
+Lookdown|Selene vomer|Ikan lookdown|Atlantic|shrimp, crabs, small fish, worms|Seen from the front it is so thin that it almost disappears.|Dilihat dari depan ia begitu tipis sampai hampir menghilang.
+Roosterfish|Nematistius pectoralis|Ikan ayam jago|Eastern Pacific|small fish|It raises its tall fin like the comb of a rooster.|Ia menegakkan sirip tingginya seperti jengger ayam jago.
+Shortbill spearfish|Tetrapturus angustirostris|Ikan tombak paruh pendek|Indo-Pacific|fish, squid|It is a cousin of the marlin with a much shorter spear.|Ia sepupu marlin dengan tombak yang jauh lebih pendek.
+Haddock|Melanogrammus aeglefinus|Ikan haddock|North Atlantic|worms, clams, brittle stars|Males make knocking and humming sounds to call females.|Jantannya mengeluarkan bunyi ketukan dan dengungan untuk memanggil betina.
+Atlantic wolffish|Anarhichas lupus|Ikan serigala Atlantik|North Atlantic|sea urchins, crabs, clams, snails|Its blood has a natural antifreeze, and new teeth replace the worn ones.|Darahnya punya zat antibeku alami, dan gigi barunya mengganti yang aus.
+Blackfin icefish|Chaenocephalus aceratus|Ikan es sirip hitam|Antarctica|fish, krill|Its blood is clear instead of red.|Darahnya bening, bukan merah.
+Stoplight loosejaw|Malacosteus niger|Ikan rahang lepas|oceans worldwide|tiny crustaceans, fish, shrimp|It shines a red light that most deep-sea animals cannot see.|Ia menyalakan lampu merah yang tidak bisa dilihat kebanyakan hewan laut dalam.
+Atlantic footballfish|Himantolophus groenlandicus|Ikan bola Atlantik|Atlantic|fish, squid|The female is as round as a ball, and the male is tiny.|Betinanya bulat seperti bola, dan jantannya sangat kecil.
+Orange roughy|Hoplostethus atlanticus|Ikan roughy oranye|oceans worldwide|fish, shrimp, squid|It can live for more than 200 years.|Ia bisa hidup lebih dari 200 tahun.
+Telescopefish|Gigantura chuni|Ikan teleskop|warm seas worldwide|fish|Its eyes point forward like binoculars.|Matanya menghadap ke depan seperti teropong.
+Pacific spookfish|Rhinochimaera pacifica|Ikan hantu Pasifik|Western Pacific|crabs, shrimp, worms|Its long nose can sense tiny bits of electricity from its food.|Hidung panjangnya bisa merasakan listrik lemah dari makanannya.
+Garrick's bristlemouth|Cyclothone braueri|Ikan mulut sikat Garrick|oceans worldwide|tiny crustaceans|Its group of fish is the most common on Earth, but people almost never see them.|Kelompok ikannya paling banyak di Bumi, tetapi hampir tidak pernah terlihat orang.
+Thorny seahorse|Hippocampus histrix|Kuda laut berduri|Indo-Pacific|tiny crustaceans|Its thorns make it hard to swallow.|Durinya membuatnya sulit ditelan.
+Dwarf seahorse|Hippocampus zosterae|Kuda laut mini|Caribbean and western Atlantic|tiny crustaceans|It is one of the slowest fish in the world.|Ia salah satu ikan paling lambat di dunia.
+Bluestripe pipefish|Doryrhamphus excisus|Ikan pipa garis biru|Indo-Pacific|tiny crustaceans, parasites on other fish|It sometimes works as a cleaner for bigger fish.|Kadang ia bekerja sebagai pembersih bagi ikan yang lebih besar.
+Robust ghost pipefish|Solenostomus cyanopterus|Ikan pipa hantu lamun|Indo-Pacific|tiny crustaceans|It looks exactly like a blade of seagrass.|Ia sangat mirip sehelai daun lamun.
+Coconut octopus|Amphioctopus marginatus|Gurita kelapa|Indo-Pacific|crabs, clams, shrimp|It carries coconut shells and hides inside them; divers filmed this in Indonesia.|Ia membawa tempurung kelapa lalu bersembunyi di dalamnya; ini direkam di Indonesia.
+Wunderpus|Wunderpus photogenicus|Gurita wunderpus|Southeast Asia|crabs, small fish|The white marks on its head are different on every animal.|Tanda putih di kepalanya berbeda pada setiap ekor.
+Day octopus|Octopus cyanea|Gurita siang|Indo-Pacific|crabs, clams, fish|Most octopuses hunt at night, but this one hunts by day.|Kebanyakan gurita berburu di malam hari, tetapi yang ini berburu siang hari.
+Bigfin reef squid|Sepioteuthis lessoniana|Cumi-cumi sirip besar|Indo-Pacific|small fish, shrimp|It is one of the fastest growing animals in the sea.|Ia salah satu hewan laut yang paling cepat tumbuh.
+Pharaoh cuttlefish|Acanthosepion pharaonis|Sotong firaun|Indo-Pacific|crabs, small fish, shrimp|It can hold its arms to look like a hermit crab.|Ia bisa mengatur lengannya agar mirip kelomang.
+Giant cuttlefish|Ascarosepion apama|Sotong raksasa|Australia|crabs, fish|It is the biggest cuttlefish, and males flash colours to impress.|Ia sotong terbesar, dan jantannya memamerkan warna yang berkedip.
+Firefly squid|Watasenia scintillans|Cumi-cumi kunang-kunang|Japan|tiny crustaceans, small fish|In spring it makes the sea in Toyama Bay glow blue.|Pada musim semi ia membuat laut di Teluk Toyama menyala biru.
+Strawberry squid|Histioteuthis heteropsis|Cumi-cumi stroberi|Eastern Pacific|shrimp, fish, squid|One eye is big and looks up; the other is small and looks down.|Satu matanya besar melihat ke atas; satunya kecil melihat ke bawah.
+Colossal squid|Mesonychoteuthis hamiltoni|Cumi-cumi kolosal|Southern Ocean|fish, squid|It is the heaviest animal without a backbone.|Ia hewan terberat yang tidak bertulang belakang.
+Cockatoo squid|Galiteuthis phyllura|Cumi-cumi kaca|North Pacific|plankton, small fish|It is see-through like glass.|Tubuhnya tembus pandang seperti kaca.
+Greater argonaut|Argonauta argo|Argonaut besar|warm seas worldwide|small fish, jellyfish, tiny crustaceans|The mother makes a thin shell with her arms to carry her eggs.|Induknya membuat cangkang tipis dengan lengannya untuk membawa telur.
+Mud crab|Scylla serrata|Kepiting bakau|Indo-Pacific|clams, snails, fish|It digs a deep home in the mud among mangrove roots.|Ia menggali rumah yang dalam di lumpur di antara akar bakau.
+Flower crab|Portunus pelagicus|Rajungan|Indo-Pacific|clams, small fish, worms|Males are blue, and females are brownish green.|Jantannya biru, sedangkan betinanya hijau kecokelatan.
+Dungeness crab|Metacarcinus magister|Kepiting Dungeness|Eastern Pacific|clams, shrimp, small fish|It buries itself in the sand with only its eyes out.|Ia mengubur diri di pasir dan hanya matanya yang tampak.
+Snow crab|Chionoecetes opilio|Kepiting salju|cold northern seas|clams, worms, brittle stars|Its long legs help it walk over soft mud in icy water.|Kaki panjangnya membantu berjalan di lumpur lembut di air yang sangat dingin.
+Yellowline arrow crab|Stenorhynchus seticornis|Kepiting panah|Caribbean and western Atlantic|worms, food scraps|It has a head like an arrow and legs like a spider.|Kepalanya seperti anak panah dan kakinya seperti laba-laba.
+Light-blue soldier crab|Mictyris longicarpus|Kepiting prajurit biru|Australia|bits of food in the mud|It walks forwards, not sideways, in big armies.|Ia berjalan maju, bukan menyamping, dalam pasukan besar.
+European green crab|Carcinus maenas|Kepiting hijau Eropa|Mediterranean and eastern Atlantic|clams, snails, worms|It has travelled by ship to many parts of the world.|Ia ikut kapal sampai ke banyak bagian dunia.
+Banded coral shrimp|Stenopus hispidus|Udang boxer|warm seas worldwide|parasites on other fish, food scraps|It waves its long white feelers to say: cleaning station open!|Ia melambaikan sungut putih panjangnya untuk berkata: tempat cuci buka!
+Sexy shrimp|Thor amboinensis|Udang penari|warm seas worldwide|food scraps, plankton|It lifts its tail and wiggles as if it is dancing; it is named after Ambon.|Ia mengangkat ekor dan bergoyang seperti menari; namanya berasal dari Ambon.
+Emperor shrimp|Zenopontonia rex|Udang kaisar|Indo-Pacific|food scraps, algae|It rides on sea cucumbers and sea slugs like a tiny taxi passenger.|Ia menumpang teripang dan siput laut seperti penumpang taksi mungil.
+Barrel jellyfish|Rhizostoma pulmo|Ubur-ubur tong|Mediterranean and eastern Atlantic|plankton|It can grow as big as a dustbin lid.|Ia bisa tumbuh sebesar tutup tong sampah.
+White-spotted jellyfish|Phyllorhiza punctata|Ubur-ubur bintik putih|Indo-Pacific|plankton, fish eggs|It filters a whole swimming pool of water in a few days.|Dalam beberapa hari ia menyaring air sebanyak satu kolam renang.
+Blue blubber jelly|Catostylus mosaicus|Ubur-ubur biru gendut|Australia|plankton|It swims in big groups near river mouths.|Ia berenang berkelompok besar di dekat muara sungai.
+Black sea nettle|Chrysaora achlyos|Ubur-ubur jelatang hitam|Eastern Pacific|plankton, jellyfish|It got its scientific name only in 1997.|Ia baru mendapat nama ilmiah pada tahun 1997.
+Purple-striped jelly|Chrysaora colorata|Ubur-ubur garis ungu|Eastern Pacific|plankton, jellyfish|Young crabs ride along inside its bell.|Kepiting muda menumpang di dalam payungnya.
+Flower hat jelly|Olindias formosus|Ubur-ubur topi bunga|Japan|small fish|Its curly arms have bright pink tips.|Lengan keritingnya punya ujung merah muda cerah.
+Helmet jelly|Periphylla periphylla|Ubur-ubur helm|oceans worldwide|tiny crustaceans|Light hurts it, so it stays in the dark deep sea.|Cahaya membahayakannya, jadi ia tinggal di laut dalam yang gelap.
+Nomura's jellyfish|Nemopilema nomurai|Ubur-ubur Nomura|East Asia|plankton|It can be bigger than a grown-up person.|Ia bisa lebih besar daripada orang dewasa.
+Warty comb jelly|Mnemiopsis leidyi|Ubur-ubur sisir berkutil|Caribbean and western Atlantic|plankton, fish eggs|It has no sting, and it glows when touched.|Ia tidak menyengat, dan menyala saat disentuh.
+Cigar comb jelly|Beroe forskalii|Ubur-ubur sisir cerutu|warm seas worldwide|jellyfish|It opens its huge mouth and swallows other comb jellies whole.|Ia membuka mulut besarnya dan menelan ubur-ubur sisir lain bulat-bulat.
 """.strip().splitlines())}
 
 
