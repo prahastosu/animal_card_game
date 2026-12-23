@@ -4,12 +4,12 @@ from draw_sea import saw
 from draw import BEAK, DISC, INKY, OVAL, SLIM  # noqa: F401
 
 
-def seal(skin, belly, marks="", p=None, nose="#2a2422", over=""):
+def seal(skin, belly, marks="", p=None, nose="#2a2422", over="", flipper=""):
     p = p or [(66, 172, 9), (116, 172, 27), (186, 170, 47), (256, 168, 52), (312, 164, 41), (352, 160, 32), (386, 166, 17)]
     t = fur(skin)
     x, y, r = p[-1]
     return ("".join(at(70, 172, k, shaded(f"hf{i}", "M6 -8 C-20 -18 -50 -20 -70 -8 C-56 0 -30 8 6 8Z", *t)) for i, k in enumerate((14, -16))) + fan("pf", 296, 200, 80, 54, 34, far(t), 0)
-            + trunk("body", p, t, belly, marks) + fan("p", 272, 206, 118, 62, 36, t, 3) + line(f"M{x + 10} {y + 8} q-12 8 -26 3", 3, mix(skin, "#1e120c", .6))
+            + trunk("body", p, t, belly, marks) + (flipper or fan("p", 272, 206, 118, 62, 36, t, 3)) + line(f"M{x + 10} {y + 8} q-12 8 -26 3", 3, mix(skin, "#1e120c", .6))
             + line(f"M{x} {y + 3} l26 -4 M{x} {y + 6} l27 3 M{x - 1} {y + 9} l23 9", 1.8, "#fff6e8") + f'<ellipse cx="{x + 12}" cy="{y - 6}" rx="7" ry="5" fill="{nose}"/>' + look(x - 32, y - 14, 8, "#2a2422", INKY) + over)
 
 
@@ -207,4 +207,17 @@ MORE = {
     "Nomura's jellyfish": ("jelly", 2, jelly("#d9b4a0", "#c87a6a", "#e0a898", 112, 100, 16, 150, line("M-80 -10 q0 -50 40 -80 M80 -10 q0 -50 -40 -80", 4, "#c89a88"), 120, na=7, thick=20, scallop=10)),
     "Warty comb jelly": ("float", .1, combs("M176 96 C196 70 252 70 272 96 C300 140 304 200 284 250 C264 268 246 250 240 226 C236 206 212 206 208 226 C202 250 184 268 164 250 C144 200 148 140 176 96Z", "#d4e8f0", ["M182 104 C160 150 158 200 170 240", "M206 88 C194 130 192 180 198 214", "M242 88 C254 130 256 180 250 214", "M266 104 C288 150 290 200 278 240"])),
     "Cigar comb jelly": ("float", .16, combs("M184 252 C166 200 168 120 200 78 C214 64 234 64 248 78 C280 120 282 200 264 252 C240 264 208 264 184 252Z", "#f0c0cc", ["M200 88 C182 130 180 200 192 246", "M216 78 C208 130 206 200 212 252", "M232 78 C240 130 242 200 236 252", "M248 88 C266 130 268 200 256 246"], '<ellipse cx="224" cy="253" rx="38" ry="7" fill="#c87a90"/>')),
+}
+
+
+# Swimming poses for four animals whose card drawing leaps or sits; art.py uses these in place of the card, with the same colour variants.
+SWIM = {
+    "delphinidae": beak("#5f86ad") + whale("#5f86ad", "#eef2f4", [(64, 172, 7), (112, 170, 20), (182, 167, 38), (254, 166, 46), (318, 166, 41), (358, 169, 30), (384, 173, 17)], marks=wash("M40 100 H420 V150 C340 134 200 132 60 160Z", "#486c93"), mouth="M386 178 h1", d=(214, 50, 42, 28)),
+    "phocidae": seal("#8f979e", "#dfe3e4", grid(FLANK, 5, "#565e66")),
+    "otariidae": seal("#8a5a34", "#a8744a", p=[(66, 172, 9), (116, 172, 23), (186, 170, 42), (252, 167, 48), (306, 162, 36), (348, 158, 26), (388, 164, 13)],
+                      flipper=fin("sf", 262, 184, 8, 40, 100, 66, fur("#70462a"), True)) + shaded("ear", "M330 146 C318 146 308 152 304 160 C314 162 326 158 332 152Z", *fur("#70462a")),
+    "odobenidae": "".join(shaded(f"tk{i}", f"M{x} 176 C{x + 3} 204 {x - 3} 228 {x - 12} 244 C{x - 16} 226 {x - 15} 200 {x - 13} 176Z", *fur(c)) for i, (x, c) in enumerate(((394, "#d8cfb4"), (378, "#f6f0dc"))))
+    + seal("#a8694c", "#c08a6c", line("M300 118 q-10 22 -4 44 M278 112 q-10 24 -4 48 M322 126 q-8 16 -4 32", 4, "#87503a"), [(64, 174, 10), (112, 173, 34), (182, 170, 62), (254, 167, 69), (312, 163, 52), (352, 160, 38), (380, 166, 26)],
+           over=shaded("pad", "M362 178 C360 160 384 156 400 164 C412 172 410 192 396 196 C380 200 364 194 362 178Z", *fur("#cf9f80")) + spots([(376, 174, 1.8), (384, 182, 1.8), (374, 184, 1.8), (392, 176, 1.8)], "#87503a")
+           + '<ellipse cx="394" cy="160" rx="8" ry="5" fill="#2a2422"/>' + line("M400 178 l22 -2 M400 183 l22 5 M398 188 l18 11", 1.8, "#fff6e8")),
 }

@@ -18,7 +18,7 @@ from _group import pieces  # noqa: E402
 
 from draw import DRAWN  # noqa: E402
 from draw_sea import SEA  # noqa: E402
-from draw_more import MORE  # noqa: E402
+from draw_more import MORE, SWIM  # noqa: E402
 from decor import DECOR  # noqa: E402
 from facts import FACTS, info  # noqa: E402
 from nature import BOOK, GLOW, LIVES, TAPS  # noqa: E402
@@ -198,8 +198,8 @@ ANIMALS = {
         "Red sea urchin": (0.18, [(1, tint(350, 1.05, -.08))])}),
     "holothuroidea": ("wave", {"Sea apple": (0.15, [OWN])}, {"alone": True}),
     "nudibranchia": ("float", {"Blue dragon": (0.03, [OWN])}, {"turn": -45}),
-    "otariidae": ("walk", {"California sea lion": (2.2, [OWN])}),
-    "odobenidae": ("walk", {"Walrus": (3.2, [OWN])}),
+    "otariidae": ("fly", {"California sea lion": (2.2, [OWN])}),
+    "odobenidae": ("fish", {"Walrus": (3.2, [OWN])}),
     "phocoenidae": ("whale", {"Vaquita": (1.4, [OWN])}),
     "hexanchiformes": ("eel", {"Frilled shark": (1.6, [OWN])}),
     "acipenseriformes": ("fish", {"Beluga sturgeon": (3.5, [OWN])}, {"turn": -18}),
@@ -224,7 +224,7 @@ ANIMALS = {
     "patellogastropoda": ("still", {"Common limpet": (0.06, [OWN])}),
 }
 SEA |= MORE | DECOR
-DRAWN |= {name: art for name, (*_, art) in SEA.items()}
+DRAWN |= {name: art for name, (*_, art) in SEA.items()} | SWIM
 ANIMALS |= {name: (move, {name: (length, [OWN])}) for name, (move, length, _) in SEA.items()}
 FIXED = "sway", "wave", "open", "creep", "still", "smoke"  # motions of the decorations: living things that stay put or barely move
 SIDE = 512

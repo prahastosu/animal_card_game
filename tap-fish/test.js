@@ -26,6 +26,7 @@ const { chromium } = require("playwright");
   assert.ok(sizes.every((s, i) => s[1] === s[2] && (!i || s[1] >= sizes[i - 1][1] - 1e-6)), "sizes follow real length");
   console.log(`${sizes.length} species, drawn ${Math.round(sizes[0][1])} to ${Math.round(sizes.at(-1)[1])} px long`);
   assert.ok(sizes.at(-1)[1] < 412 * .75);
+  assert.deepEqual(await page.evaluate(() => ANIMALS.filter(a => a.page === "mammal" && a.move === "walk").map(a => a.name)), [], "sea mammals and penguins swim, never walk");
 
   // tapping an animal makes it react and adds nothing
   await page.waitForTimeout(500);
