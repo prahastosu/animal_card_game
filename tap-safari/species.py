@@ -1,0 +1,442 @@
+"""Every animal of the game, one line each. art.py checks the table.
+drawing (card, or name in draw.py; several = forms, "card*0.4" = rare) | movement | name | length of the whole picture in metres | places | page | tap | voice | Latin | nama | region | food | fact | fakta
+Movement "perch .8": the branch is .8 down the picture; "climb .95": the trunk is .95 across it."""
+
+PLACES = {"savanna": ("savanna", "sabana"), "river": ("rivers and wetlands", "sungai dan rawa"), "jungle": ("rainforest", "hutan hujan"),
+          "desert": ("dry land", "daerah kering"), "bush": ("Australian bush", "alam liar Australia"), "forest": ("woodland", "hutan"),
+          "mountain": ("mountains", "pegunungan"), "steppe": ("open grassland", "padang rumput"), "arctic": ("Arctic tundra and ice", "tundra dan es Arktika"), "antarctic": ("Antarctic ice and islands", "es dan pulau Antarktika"),
+          "coast": ("seashore", "pantai"), "garden": ("gardens and meadows", "kebun dan padang bunga")}
+PAGES = "hunter", "hoof", "monkey", "small", "bird", "reptile", "bug"
+REGION = dict(line.split("=") for line in """Africa=Afrika
+West and Central Africa=Afrika Barat dan Tengah
+East Africa=Afrika Timur
+Southern Africa=Afrika bagian selatan
+North Africa=Afrika Utara
+Africa and Asia=Afrika dan Asia
+Madagascar=Madagaskar
+Aldabra, Indian Ocean=Aldabra, Samudra Hindia
+Asia=Asia
+East Asia=Asia Timur
+South Asia=Asia Selatan
+Himalayas=Himalaya
+China=Tiongkok
+Southeast Asia=Asia Tenggara
+Indonesia=Indonesia
+Sumatra=Sumatra
+Java=Jawa
+Borneo=Kalimantan
+Philippines=Filipina
+New Guinea=Papua
+Australia=Australia
+Australia and New Guinea=Australia dan Papua
+New Zealand=Selandia Baru
+Europe=Eropa
+Europe and Africa=Eropa dan Afrika
+Europe and Asia=Eropa dan Asia
+Southwest Europe=Eropa Barat Daya
+North America=Amerika Utara
+Mexico=Meksiko
+Cuba=Kuba
+the Americas=Benua Amerika
+Central America=Amerika Tengah
+Central and South America=Amerika Tengah dan Selatan
+South America=Amerika Selatan
+northern lands=belahan bumi utara
+Middle East=Timur Tengah
+Central Africa=Afrika Tengah
+Arctic=Arktika
+North Atlantic=Atlantik Utara
+Southern Ocean=Samudra Selatan
+Eastern Pacific=Pasifik Timur
+almost worldwide=hampir seluruh dunia""".splitlines())
+FOOD = dict(line.split("=") for line in """grass=rumput
+leaves=daun
+bark=kulit kayu
+fruit=buah
+seeds=biji
+nuts=kacang
+acorns=biji ek
+roots=akar
+flowers=bunga
+nectar=nektar
+water plants=tumbuhan air
+bamboo=bambu
+mushrooms=jamur
+cactus=kaktus
+insects=serangga
+ants=semut
+termites=rayap
+beetles=kumbang
+moths=ngengat
+scorpions=kalajengking
+spiders=laba-laba
+worms=cacing
+snails=siput
+crabs=kepiting
+crayfish=udang karang
+shrimp=udang
+algae=alga
+fish=ikan
+lungfish=ikan paru
+frogs=katak
+lizards=kadal
+snakes=ular
+eggs=telur
+birds=burung
+mice=tikus
+rabbits=kelinci
+squirrels=bajing
+deer=rusa
+wild pigs=babi hutan
+antelopes=antelop
+zebras=zebra
+lemurs=lemur
+small mammals=mamalia kecil
+small animals=hewan kecil
+dead animals=bangkai hewan
+blood=darah
+tree sap=getah pohon
+honey=madu
+crickets=jangkrik
+ant eggs=telur semut
+clams=kerang
+wild sheep=domba liar
+monkeys=monyet
+seals=anjing laut
+lichen=lumut kerak
+squid=cumi-cumi
+small fish=ikan kecil
+dead leaves=daun kering
+soil=tanah
+wood=kayu
+dead wood=kayu lapuk
+pollen=serbuk sari
+small insects=serangga kecil
+dung=kotoran hewan
+nothing=tidak makan""".splitlines())
+
+TABLE = """
+lion,lioness | walk | Lion | 2.8 | savanna | hunter |  | roar | Panthera leo | Singa | Africa and Asia | zebras, antelopes | Its roar can be heard eight kilometres away. | Aumannya terdengar sampai delapan kilometer jauhnya.
+leopard,leopard*.1 | walk | Leopard | 2.2 | savanna, jungle | hunter |  | roar | Panthera pardus | Macan tutul | Africa and Asia | antelopes, small animals | It carries its food up into a tree. | Ia membawa makanannya naik ke atas pohon.
+pantherinae | walk | Sumatran tiger | 2.3 | jungle | hunter |  | roar | Panthera tigris sondaica | Harimau sumatra | Sumatra | deer, wild pigs | Every tiger has its own stripes, and it loves to swim. | Setiap harimau punya loreng sendiri, dan ia suka berenang.
+felinae | run | Cheetah | 2 | savanna | hunter |  | squeak | Acinonyx jubatus | Cheetah | Africa | antelopes, rabbits | It is the fastest runner on land, and it chirps like a bird. | Ia pelari tercepat di darat, dan suaranya mencicit seperti burung.
+hyaenidae | walk | Spotted hyena | 1.6 | savanna | hunter |  | laugh | Crocuta crocuta | Hyena tutul | Africa | antelopes, zebras | It makes a sound like laughing. | Suaranya seperti orang tertawa.
+herpestidae | waddle | Meerkat | .5 | desert, savanna | hunter |  | squeak | Suricata suricatta | Meerkat | Southern Africa | insects, scorpions | One stands guard while the others look for food. | Satu ekor berjaga saat yang lain mencari makan.
+viverridae | walk | Common genet | .95 | savanna, forest | hunter |  | squeak | Genetta genetta | Genet biasa | Europe and Africa | mice, birds, insects | Its tail is almost as long as its body. | Ekornya hampir sepanjang tubuhnya.
+eupleridae | run | Fossa | 1.5 | jungle | hunter |  | squeak | Cryptoprocta ferox | Fossa | Madagascar | lemurs, small animals | It is the biggest hunter on Madagascar. | Ia pemangsa terbesar di Madagaskar.
+caninae,caninae*.4 | waddle | Grey wolf | 1.5 | forest, mountain, steppe, arctic | hunter |  | howl | Canis lupus | Serigala abu-abu | northern lands | deer, small animals | Wolves howl to find their family. | Serigala melolong untuk mencari keluarganya.
+fennec | walk | Fennec fox | .6 | desert | hunter |  | squeak | Vulpes zerda | Rubah fennec | North Africa | insects, mice, fruit | Its huge ears help it stay cool. | Telinga besarnya membantu tubuhnya tetap sejuk.
+ursidae | waddle | Brown bear | 2.2 | forest, mountain | hunter |  | roar | Ursus arctos | Beruang cokelat | northern lands | fish, fruit, roots | It sleeps through most of the winter. | Ia tidur hampir sepanjang musim dingin.
+basal-mustelidae | walk | European badger | .9 | forest | hunter |  | squeak | Meles meles | Luak eropa | Europe | worms, fruit, insects | Families share a big home with many tunnels. | Satu keluarga berbagi rumah besar dengan banyak terowongan.
+mustelinae | run | Stoat | .35 | forest, mountain, arctic | hunter |  | squeak | Mustela erminea | Cerpelai | northern lands | rabbits, mice | In snowy places its coat turns white in winter. | Di tempat bersalju bulunya menjadi putih saat musim dingin.
+procyonidae | waddle | Raccoon | .85 | forest, river, coast | hunter |  | squeak | Procyon lotor | Rakun | North America | crayfish, fruit, eggs | It feels for food in the water with its front paws. | Ia meraba-raba mencari makanan di air dengan kaki depannya.
+mephitidae | walk | Striped skunk | .65 | forest, steppe | hunter | stink | squeak | Mephitis mephitis | Sigung belang | North America | insects, mice, fruit | It sprays a very bad smell when it is scared. | Ia menyemprotkan bau yang sangat busuk saat ketakutan.
+ailuridae | perch .45 | Red panda | 1 | forest, mountain | hunter |  | squeak | Ailurus fulgens | Panda merah | Himalayas | bamboo, fruit | It sleeps on branches with its legs hanging down. | Ia tidur di dahan dengan kaki menjuntai.
+elephantidae | walk | African elephant | 7 | savanna | hoof | spray | trumpet | Loxodonta africana | Gajah afrika | Africa | grass, leaves, bark | It is the biggest animal on land. | Ia hewan darat terbesar.
+giraffe | walk | Giraffe | 5 | savanna | hoof |  | hum | Giraffa camelopardalis | Jerapah | Africa | leaves | It is the tallest animal in the world. | Ia hewan tertinggi di dunia.
+hippo | walk | Hippopotamus | 3.8 | river, savanna | hoof | spray | roar | Hippopotamus amphibius | Kuda nil | Africa | grass | It stays in the water all day and eats grass at night. | Ia berendam sepanjang hari dan makan rumput di malam hari.
+rhinocerotidae | walk | White rhinoceros | 4 | savanna | hoof |  | hum | Ceratotherium simum | Badak putih | Africa | grass | It loves to roll in the mud to keep cool. | Ia suka berguling di lumpur agar sejuk.
+equidae | run | Plains zebra | 2.6 | savanna | hoof |  | laugh | Equus quagga | Zebra dataran | Africa | grass | No two zebras have the same stripes. | Tidak ada dua zebra yang belangnya sama.
+buffalo | walk | African buffalo | 3.2 | savanna | hoof |  | hum | Syncerus caffer | Kerbau afrika | Africa | grass | The whole herd helps when one is in danger. | Seluruh kawanan menolong bila satu ekor dalam bahaya.
+alcelaphinae | walk | Blue wildebeest | 2.3 | savanna | hoof |  | hum | Connochaetes taurinus | Wildebeest biru | Africa | grass | A calf can run soon after it is born. | Anaknya bisa berlari tidak lama setelah lahir.
+antilopinae | run | Thomson's gazelle | 1.1 | savanna | hoof |  |  | Eudorcas thomsonii | Gazel Thomson | East Africa | grass, leaves | When excited it bounces high on stiff legs. | Saat bersemangat ia melompat tinggi dengan kaki kaku.
+hippotraginae | walk | Gemsbok | 1.9 | desert, savanna | hoof |  | hum | Oryx gazella | Gemsbok | Southern Africa | grass, roots | It can live a long time without drinking. | Ia bisa hidup lama tanpa minum.
+suina | walk | Common warthog | 1.5 | savanna | hoof |  | hum | Phacochoerus africanus | Babi kutil | Africa | grass, roots | It kneels down to eat, and runs with its tail straight up. | Ia berlutut saat makan, dan berlari dengan ekor tegak.
+camel | walk | Dromedary camel | 3 | desert | hoof |  | hum | Camelus dromedarius | Unta arab | North Africa | leaves, grass | Its hump is full of fat, not water. | Punuknya berisi lemak, bukan air.
+caprinae | walk | Nubian ibex | 1.3 | desert, mountain | hoof |  | hum | Capra nubiana | Ibeks nubia | Middle East | grass, leaves | It climbs steep cliffs without falling. | Ia memanjat tebing curam tanpa jatuh.
+antilocapridae | run | Pronghorn | 1.4 | desert, steppe | hoof |  |  | Antilocapra americana | Pronghorn | North America | leaves, grass, cactus | It is the fastest land animal in the Americas. | Ia hewan darat tercepat di Benua Amerika.
+tapiridae | walk | Malayan tapir | 2 | jungle, river | hoof |  | squeak | Tapirus indicus | Tapir asia | Southeast Asia | leaves, fruit, water plants | It uses its nose like a snorkel when it swims. | Hidungnya dipakai seperti pipa selam saat berenang.
+tragulidae | walk | Java mouse-deer | .45 | jungle | hoof |  | squeak | Tragulus javanicus | Kancil | Java | leaves, fruit | This is Kancil, the clever hero of Indonesian stories. | Inilah si Kancil yang cerdik dalam dongeng.
+cervidae | walk | Red deer | 2.2 | forest | hoof |  | roar | Cervus elaphus | Rusa merah | Europe | grass, leaves, bark | Its antlers fall off and grow again every year. | Tanduknya lepas dan tumbuh lagi setiap tahun.
+bovinae | walk | American bison | 3.2 | forest, steppe | hoof |  | hum | Bison bison | Bison amerika | North America | grass | It pushes snow away with its big head to find grass. | Ia menyingkirkan salju dengan kepala besarnya untuk mencari rumput.
+ponginae | waddle | Bornean orangutan | 1.4 | jungle | monkey |  | hoo | Pongo pygmaeus | Orangutan kalimantan | Borneo | fruit, leaves, bark | It builds a new bed in the trees every night. | Setiap malam ia membuat tempat tidur baru di atas pohon.
+gorillini | walk | Western gorilla | 1.7 | jungle | monkey |  | hoo | Gorilla gorilla | Gorila barat | West and Central Africa | fruit, leaves | The father has silver hair on his back. | Punggung sang ayah berbulu perak.
+panina | waddle | Chimpanzee | 1.1 | jungle | monkey |  | hoo | Pan troglodytes | Simpanse | Africa | fruit, leaves, termites | It uses a stick to catch termites. | Ia memakai ranting untuk menangkap rayap.
+hylobatidae | hang | Lar gibbon | 1.1 | jungle | monkey |  | hoo | Hylobates lar | Owa lengan putih | Southeast Asia | fruit, leaves, flowers | It swings through the trees and sings in the morning. | Ia berayun di pepohonan dan bernyanyi di pagi hari.
+cercopithecinae | walk | Mandrill | .9 | jungle | monkey |  | hoo | Mandrillus sphinx | Mandril | West and Central Africa | fruit, seeds, insects | It is the most colourful monkey, and the largest. | Ia monyet paling berwarna-warni, dan yang terbesar.
+colobinae | perch .62 | Mantled guereza | 1.3 | jungle | monkey |  | hoo | Colobus guereza | Kolobus hitam putih | Africa | leaves, fruit | Its babies are born all white. | Bayinya lahir berbulu putih semua.
+platyrrhini | waddle | Panamanian white-faced capuchin | .8 | jungle | monkey |  | hoo | Cebus imitator | Kapusin muka putih | Central America | fruit, insects | It is very clever, and some use stones to open nuts. | Ia sangat cerdas, dan ada yang memakai batu untuk membuka kacang.
+lemuriformes | walk | Ring-tailed lemur | 1 | jungle, desert | monkey |  | squeak | Lemur catta | Lemur ekor cincin | Madagascar | fruit, leaves | It sits facing the sun to warm its tummy. | Ia duduk menghadap matahari untuk menghangatkan perutnya.
+lorisiformes | walk | Javan slow loris | .3 | jungle | monkey |  | squeak | Nycticebus javanicus | Kukang jawa | Java | tree sap, nectar, insects | It is wild, not a pet: it moves slowly and has a venomous bite. | Ia hewan liar, bukan peliharaan: geraknya lambat dan gigitannya berbisa.
+tarsiiformes | climb .95 | Philippine tarsier | .35 | jungle | monkey |  | squeak | Carlito syrichta | Tarsius filipina | Philippines | insects, spiders, lizards | Each of its eyes is as big as its brain. | Setiap matanya sebesar otaknya.
+folivora | hang | Brown-throated sloth | .6 | jungle | small |  |  | Bradypus variegatus | Kungkang leher cokelat | Central and South America | leaves | It is so slow that tiny plants grow in its fur. | Ia begitu lambat sampai tumbuhan kecil hidup di bulunya.
+vermilingua | walk | Giant anteater | 2 | jungle, steppe | small |  |  | Myrmecophaga tridactyla | Trenggiling semut raksasa | Central and South America | ants, termites | Its tongue is longer than a school ruler: about 60 cm. | Lidahnya lebih panjang dari penggaris sekolah: sekitar 60 cm.
+tubulidentata | walk | Aardvark | 1.7 | savanna | small |  |  | Orycteropus afer | Aardvark | Africa | ants, termites | It digs a hole faster than people with shovels. | Ia menggali lubang lebih cepat daripada orang dengan sekop.
+pholidota | waddle | Ground pangolin | 1 | savanna | small | curl |  | Smutsia temminckii | Trenggiling tanah | Africa | ants, termites | It rolls into a ball that even lions cannot open. | Ia menggulung seperti bola yang bahkan singa sulit membukanya.
+cingulata | walk | Nine-banded armadillo | .75 | jungle, forest, steppe | small | leap |  | Dasypus novemcinctus | Armadilo sembilan pita | the Americas | insects, worms | When scared it jumps straight up into the air. | Saat kaget ia melompat tegak ke udara.
+hystricidae | walk | Crested porcupine | .9 | savanna | small | shake | rattle | Hystrix cristata | Landak jambul | Africa | roots, bark, fruit | It shakes its quills to make a rattling noise. | Ia menggetarkan durinya sampai berbunyi gemeretak.
+erethizontidae | walk | North American porcupine | .9 | forest | small | shake | rattle | Erethizon dorsatum | Landak amerika utara | North America | bark, leaves, fruit | It has about 30,000 quills. | Durinya ada sekitar 30.000.
+hyracoidea | walk | Rock hyrax | .5 | savanna, desert | small |  | squeak | Procavia capensis | Hiraks batu | Africa | grass, leaves | It is small, but elephants are among its closest relatives. | Tubuhnya kecil, tetapi gajah termasuk kerabat terdekatnya.
+macroscelidea | walk | Golden-rumped sengi | .55 | jungle | small |  | squeak | Rhynchocyon chrysopygus | Sengi pantat emas | East Africa | insects, spiders, worms | It is not a mouse: its relatives are elephants and aardvarks. | Ia bukan tikus: kerabatnya adalah gajah dan aardvark.
+afrosoricida | walk | Lowland streaked tenrec | .17 | jungle | small | shake | squeak | Hemicentetes semispinosus | Tenrek belang | Madagascar | worms | It rubs its spines together to talk to its family. | Ia menggesekkan durinya untuk berbicara dengan keluarganya.
+eulipotyphla | walk | European hedgehog | .25 | forest, garden | small | curl |  | Erinaceus europaeus | Landak susu eropa | Europe | beetles, worms, snails | It rolls into a spiky ball to stay safe. | Ia menggulung menjadi bola berduri agar aman.
+caviidae | walk | Capybara | 1.2 | river, jungle | small |  | squeak | Hydrochoerus hydrochaeris | Kapibara | South America | grass, water plants | It is the biggest rodent, and birds like to sit on it. | Ia hewan pengerat terbesar, dan burung suka hinggap di punggungnya.
+castorimorpha | waddle | American beaver | 1.1 | river, forest | small |  |  | Castor canadensis | Berang-berang amerika | North America | bark, leaves, water plants | It cuts down trees with its teeth to build dams. | Ia menebang pohon dengan giginya untuk membuat bendungan.
+sciuridae | hop | Red squirrel | .4 | forest | small |  | squeak | Sciurus vulgaris | Bajing merah | Europe and Asia | seeds, nuts, mushrooms | It hides nuts for the winter and forgets some of them. | Ia menyimpan kacang untuk musim dingin dan lupa sebagian.
+lagomorpha | hop | European rabbit | .45 | forest, steppe | small |  |  | Oryctolagus cuniculus | Kelinci eropa | Europe | grass, leaves | A happy rabbit jumps and twists in the air. | Kelinci yang senang melompat dan berputar di udara.
+myomorpha | hop | House mouse | .17 | forest, garden | small |  | squeak | Mus musculus | Mencit rumah | almost worldwide | seeds, fruit, insects | It sings songs too high for people to hear. | Ia bernyanyi dengan nada terlalu tinggi untuk didengar manusia.
+chinchilloidea | hop | Long-tailed chinchilla | .4 | desert, mountain | small |  | squeak | Chinchilla lanigera | Cincila ekor panjang | South America | grass, seeds, cactus | It cleans its thick fur by rolling in dust. | Ia membersihkan bulu tebalnya dengan berguling di debu.
+scandentia | walk | Common treeshrew | .35 | jungle | small |  | squeak | Tupaia glis | Tupai akar | Southeast Asia | insects, fruit | It looks like a squirrel but is not one. | Ia mirip bajing, padahal bukan.
+pteropodidae | hang | Large flying fox | .35 | jungle | small |  | squeak | Pteropus vampyrus | Kalong besar | Southeast Asia | fruit, nectar, flowers | It is a big bat that sleeps upside down. | Ia kelelawar besar yang tidur terbalik.
+rhinolophidae | fly | Greater horseshoe bat | .38 | forest | small |  | squeak | Rhinolophus ferrumequinum | Kelelawar ladam besar | Europe and Asia | moths, beetles | It finds its way in the dark by listening to echoes. | Ia mencari jalan dalam gelap dengan mendengar gema.
+yangochiroptera | walk | Common vampire bat | .1 | jungle | small |  | squeak | Desmodus rotundus | Kelelawar vampir | Central and South America | blood | It can walk and jump on the ground, and shares food with friends. | Ia bisa berjalan dan melompat di tanah, serta berbagi makanan dengan teman.
+dermoptera | glide | Sunda colugo | .7 | jungle | small |  |  | Galeopterus variegatus | Kubung sunda | Southeast Asia | leaves, flowers | It glides from tree to tree like a kite. | Ia melayang dari pohon ke pohon seperti layang-layang.
+monotremata | swim | Platypus | .5 | river | small |  |  | Ornithorhynchus anatinus | Platipus | Australia | worms, shrimp, insects | It is a mammal that lays eggs. | Ia mamalia yang bertelur.
+didelphimorphia | walk | Virginia opossum | .8 | forest | small |  |  | Didelphis virginiana | Oposum virginia | North America | fruit, insects, small animals | The mother carries her babies on her back. | Induknya menggendong anak-anaknya di punggung.
+macropodidae | hop | Red kangaroo | 2 | bush, desert | small |  |  | Osphranter rufus | Kanguru merah | Australia | grass, leaves | The baby rides in its mother's pouch. | Bayinya naik di kantong induknya.
+vombatiformes | climb .97 | Koala | .8 | bush | small |  | hum | Phascolarctos cinereus | Koala | Australia | leaves | It sleeps about 20 hours a day. | Ia tidur sekitar 20 jam sehari.
+dasyuromorphia | walk | Tasmanian devil | .8 | bush | small |  | roar | Sarcophilus harrisii | Setan tasmania | Australia | dead animals, small animals | It is small, but it screams very loudly. | Tubuhnya kecil, tetapi teriakannya sangat keras.
+peramelemorphia | hop | Greater bilby | .7 | bush, desert | small |  | squeak | Macrotis lagotis | Bilbi besar | Australia | seeds, insects | In Australia, chocolate bilbies are sold at Easter. | Di Australia, ada cokelat berbentuk bilbi saat Paskah.
+phalangeriformes | glide | Sugar glider | .35 | bush | small |  | squeak | Petaurus breviceps | Wupih sirsik | Australia | tree sap, nectar, insects | It glides on the skin between its legs. | Ia melayang dengan kulit di antara kakinya.
+struthioniformes | run | Common ostrich | 2.4 | savanna, desert | bird |  | hum | Struthio camelus | Burung unta | Africa | leaves, seeds, insects | It is the biggest bird, and it lays the biggest eggs. | Ia burung terbesar, dan telurnya paling besar.
+sagittariidae | walk | Secretarybird | 1.3 | savanna | bird |  | tweet | Sagittarius serpentarius | Burung sekretaris | Africa | insects, mice, snakes | It stamps on snakes with its long legs. | Ia menginjak ular dengan kaki panjangnya.
+ciconiiformes | walk | Marabou stork | 1.4 | savanna, river | bird |  |  | Leptoptilos crumenifer | Bangau marabu | Africa | dead animals, fish, frogs | It helps keep the savanna clean. | Ia ikut menjaga sabana tetap bersih.
+balaenicipitidae | walk | Shoebill | 1.2 | river | bird |  | rattle | Balaeniceps rex | Burung paruh sepatu | Africa | lungfish, frogs, fish | It stands still like a statue, then claps its beak. | Ia berdiri diam seperti patung, lalu mengatupkan paruhnya keras-keras.
+mirandornithes | stay | Greater flamingo | 1.4 | river | bird |  | tweet | Phoenicopterus roseus | Flamingo besar | Africa and Asia | algae, shrimp | It turns pink because of the food it eats. | Warnanya merah muda karena makanannya.
+gruiformes | waddle | Red-crowned crane | 1.8 | river | bird | leap | trumpet | Grus japonensis | Jenjang mahkota merah | East Asia | fish, insects, seeds | Pairs dance together with jumps and bows. | Pasangannya menari bersama dengan melompat dan membungkuk.
+ardeidae | stay | Grey heron | .95 | river, coast | bird |  |  | Ardea cinerea | Cangak abu | Africa and Asia | fish, frogs | It waits quietly, then catches a fish in a flash. | Ia menunggu dengan tenang, lalu menangkap ikan secepat kilat.
+scolopacidae | stay | Eurasian curlew | .55 | river, steppe, coast | bird |  | tweet | Numenius arquata | Gajahan besar | Europe and Asia | worms, crabs, snails | It uses its long bill to find worms in the mud. | Paruh panjangnya dipakai mencari cacing di lumpur.
+charadriidae | walk | Northern lapwing | .3 | river, steppe | bird |  | tweet | Vanellus vanellus | Trulek utara | Europe and Asia | insects, worms | It pats the ground with its foot to find worms. | Ia menepuk tanah dengan kakinya untuk mencari cacing.
+pelecanidae | swim | Great white pelican | 1.6 | river | bird |  |  | Pelecanus onocrotalus | Pelikan putih besar | Africa and Asia | fish | Pelicans work as a team to catch fish. | Pelikan bekerja sama untuk menangkap ikan.
+anseriformes | swim | Mallard | .58 | river | bird |  | quack | Anas platyrhynchos | Itik kalung | northern lands | water plants, seeds, insects | It tips upside down in the water to eat. | Ia menungging di air untuk makan.
+gaviiformes | swim | Common loon | .8 | river, arctic | bird |  | howl | Gavia immer | Loon biasa | North America | fish | The chicks ride on their parent's back. | Anak-anaknya naik di punggung induknya.
+threskiornithidae | wing | Scarlet ibis | .9 | river, jungle | bird |  |  | Eudocimus ruber | Ibis merah | South America | crabs, shrimp, insects | Its chicks are grey-brown and turn red later. | Anaknya cokelat keabu-abuan dan menjadi merah saat besar.
+pandionidae | wing | Osprey | 1.6 | river, coast | bird |  | tweet | Pandion haliaetus | Elang tiram | almost worldwide | fish | It dives feet first to catch fish. | Ia menyelam dengan kaki lebih dulu untuk menangkap ikan.
+coraciiformes | glide | Common kingfisher | .24 | river | bird |  | tweet | Alcedo atthis | Raja udang erasia | Europe and Asia | fish, insects | It dives into the water like a tiny blue rocket. | Ia menyelam ke air seperti roket biru mungil.
+cathartiformes | fly | Andean condor | 3 | desert, mountain | bird |  |  | Vultur gryphus | Kondor andes | South America | dead animals | It can fly for hours without flapping. | Ia bisa terbang berjam-jam tanpa mengepakkan sayap.
+accipitridae | fly | Golden eagle | 2.1 | forest, desert, mountain, steppe | bird |  | tweet | Aquila chrysaetos | Elang emas | northern lands | rabbits, squirrels | It can see a rabbit from very far away. | Ia bisa melihat kelinci dari tempat yang sangat jauh.
+falconiformes | glide | Peregrine falcon | .5 | forest, desert, mountain, arctic, coast | bird |  | tweet | Falco peregrinus | Alap-alap kawah | almost worldwide | birds | It is the fastest animal in the world when it dives. | Ia hewan tercepat di dunia saat menukik.
+cuculiformes | run | Greater roadrunner | .56 | desert | bird |  | hoo | Geococcyx californianus | Roadrunner besar | North America | lizards, insects, snakes | It would rather run than fly. | Ia lebih suka berlari daripada terbang.
+tytonidae | fly | Barn owl | .9 | savanna, forest, steppe | bird |  | hiss | Tyto alba | Serak | Europe and Africa | mice | It flies without a sound. | Ia terbang tanpa suara.
+strigidae | perch .84 | Great horned owl | .55 | forest | bird |  | hoot | Bubo virginianus | Burung hantu tanduk besar | the Americas | rabbits, mice, birds | Its horns are only feathers. | Tanduknya hanyalah bulu.
+galliformes | waddle | Indian peafowl | 2 | jungle | bird | shake | trumpet | Pavo cristatus | Merak biru | South Asia | seeds, insects, fruit | The father shakes his feathers to impress the mother. | Si jantan menggetarkan bulunya untuk memikat betina.
+casuariiformes | walk | Southern cassowary | 1.6 | jungle, bush | bird |  | hum | Casuarius casuarius | Kasuari gelambir ganda | Australia and New Guinea | fruit, mushrooms | The father sits on the green eggs and raises the chicks. | Sang ayah mengerami telur hijau dan mengasuh anaknya.
+bucerotiformes | perch .9 | Great hornbill | 1 | jungle | bird |  | trumpet | Buceros bicornis | Rangkong papan | Asia | fruit, lizards | The father feeds the mother through a hole in the tree. | Sang ayah menyuapi sang ibu lewat lubang di pohon.
+psittacoidea | fly | Scarlet macaw | .95 | jungle | bird |  | laugh | Ara macao | Makaw merah | Central and South America | fruit, nuts, seeds | It often stays with the same partner for life. | Ia sering hidup dengan pasangan yang sama seumur hidup.
+paradisaeidae | perch .82 | Lesser bird-of-paradise | .45 | jungle | bird | shake | tweet | Paradisaea minor | Cenderawasih kecil | New Guinea | fruit, insects | The father dances to show his golden feathers. | Si jantan menari untuk memamerkan bulu emasnya.
+trochilidae | glide | Bee hummingbird | .06 | jungle | bird |  | tweet | Mellisuga helenae | Kolibri lebah | Cuba | nectar, insects | It is the smallest bird in the world. | Ia burung terkecil di dunia.
+tyranni | hop | Indian pitta | .19 | jungle | bird |  | tweet | Pitta brachyura | Paok india | South Asia | insects, worms | It has so many colours that some call it nine-coloured bird. | Warnanya banyak sekali sampai disebut burung sembilan warna.
+thraupidae | perch .92 | Paradise tanager | .14 | jungle | bird |  | tweet | Tangara chilensis | Tanager surga | South America | fruit, insects | It wears almost every colour of the rainbow. | Ia memakai hampir semua warna pelangi.
+cacatuidae | perch .85 | Sulphur-crested cockatoo | .5 | bush | bird |  | laugh | Cacatua galerita | Kakatua koki | Australia and New Guinea | seeds, nuts, roots | It lifts its yellow crest when it is excited. | Ia menegakkan jambul kuningnya saat bersemangat.
+caprimulgiformes | perch .82 | Tawny frogmouth | .45 | bush | bird |  | hoot | Podargus strigoides | Paruh-kodok cokelat | Australia | insects, frogs, snails | It sits so still that it looks like a broken branch. | Ia duduk sangat diam sehingga mirip dahan patah.
+menuridae | walk | Superb lyrebird | 1 | bush | bird |  | tweet | Menura novaehollandiae | Burung lira besar | Australia | insects, worms | It can copy other birds, and even a camera. | Ia bisa meniru burung lain, bahkan suara kamera.
+apterygiformes-aepyornithiformes | walk | North Island brown kiwi | .5 | forest | bird |  | tweet | Apteryx mantelli | Kiwi cokelat pulau utara | New Zealand | worms, insects | It cannot fly, and it finds food by smell. | Ia tidak bisa terbang, dan mencari makan dengan penciuman.
+apodidae | wing | Common swift | .42 | savanna, forest | bird |  | tweet | Apus apus | Kapinis biasa | Europe and Africa | insects | It eats and even sleeps while flying. | Ia makan bahkan tidur sambil terbang.
+hirundinidae | wing | Barn swallow | .32 | savanna, forest, steppe | bird |  | tweet | Hirundo rustica | Layang-layang api | almost worldwide | insects | It builds a cup of mud for its eggs. | Ia membuat mangkuk dari lumpur untuk telurnya.
+piciformes | climb .97 | Great spotted woodpecker | .24 | forest | bird |  | rattle | Dendrocopos major | Pelatuk tutul besar | Europe and Asia | insects, seeds, nuts | It drums on trees with its beak. | Ia menabuh pohon dengan paruhnya.
+corvidae | hop | Blue jay | .28 | forest | bird |  | laugh | Cyanocitta cristata | Jay biru | North America | acorns, seeds, insects | It hides acorns that later grow into trees. | Ia menyembunyikan biji ek yang kelak tumbuh jadi pohon.
+muscicapoidea | hop | European robin | .14 | forest, garden | bird |  | tweet | Erithacus rubecula | Robin eropa | Europe | insects, worms, fruit | It sings even in winter. | Ia bernyanyi bahkan di musim dingin.
+paridae | hang | Great tit | .14 | forest, garden | bird |  | tweet | Parus major | Gelatik-batu eropa | Europe | insects, seeds | It often hangs upside down to reach its food. | Ia sering bergantung terbalik untuk meraih makanan.
+fringillidae | hop | European goldfinch | .13 | forest | bird |  | tweet | Carduelis carduelis | Finch emas eropa | Europe | seeds | Its thin beak pulls seeds out of prickly thistles. | Paruh tipisnya mencabut biji dari tanaman berduri.
+sturnidae | hop | Common starling | .21 | forest | bird |  | tweet | Sturnus vulgaris | Jalak eropa | Europe and Asia | insects, fruit | Thousands fly together like a dancing cloud. | Ribuan ekor terbang bersama seperti awan menari.
+passeridae | wing | House sparrow | .24 | forest, garden | bird |  | tweet | Passer domesticus | Burung gereja rumah | almost worldwide | seeds, insects | It lives close to people almost everywhere. | Ia hidup dekat manusia hampir di mana saja.
+alligatoridae | walk | Nile crocodile | 4.2 | river | reptile |  | roar | Crocodylus niloticus | Buaya nil | Africa | fish, zebras, antelopes | The mother carries her babies gently in her mouth. | Induknya membawa bayinya dengan lembut di dalam mulut.
+alligatoridae | walk | American alligator | 3.4 | river | reptile |  | roar | Alligator mississippiensis | Aligator amerika | North America | fish, birds, small animals | It digs ponds that help other animals in dry times. | Ia menggali kolam yang menolong hewan lain saat kering.
+gavialidae | walk | Gharial | 4.5 | river | reptile |  | hum | Gavialis gangeticus | Gavial | South Asia | fish | The male has a bump on his nose for blowing bubbles. | Jantan punya benjolan di hidung untuk meniup gelembung.
+varanidae | walk | Komodo dragon | 2.6 | savanna | reptile |  | hiss | Varanus komodoensis | Komodo | Indonesia | deer, wild pigs, dead animals | It is the biggest lizard in the world. | Ia kadal terbesar di dunia.
+chamaeleonidae | perch .84 | Panther chameleon | .45 | jungle | reptile |  | hiss | Furcifer pardalis | Bunglon panter | Madagascar | insects | Its two eyes can look in different directions. | Kedua matanya bisa melihat ke arah berbeda.
+iguanidae | walk | Green iguana | 1.5 | jungle | reptile |  | hiss | Iguana iguana | Iguana hijau | Central and South America | leaves, flowers, fruit | It can drop from a tall tree and walk away unhurt. | Ia bisa jatuh dari pohon tinggi tanpa terluka.
+gekkota | climb .5 | Tokay gecko | .3 | jungle | reptile |  | croak | Gekko gecko | Tokek | Southeast Asia | insects, spiders | It says its own name: to-kay! | Ia menyebut namanya sendiri: to-kek!
+agamidae | walk | Frilled lizard | .85 | bush | reptile | shake | hiss | Chlamydosaurus kingii | Kadal berjumbai | Australia and New Guinea | insects, spiders | It opens its frill like an umbrella to look bigger. | Ia membuka jumbainya seperti payung agar tampak lebih besar.
+scincoidea | walk | Eastern blue-tongued skink | .5 | bush | reptile |  | hiss | Tiliqua scincoides | Kadal lidah biru | Australia | snails, flowers, fruit | It sticks out its blue tongue to scare others. | Ia menjulurkan lidah birunya untuk menakuti yang lain.
+lacertoidea | walk | Ocellated lizard | .5 | forest | reptile |  | hiss | Timon lepidus | Kadal permata | Southwest Europe | beetles, fruit | It has blue spots along its sides. | Ada bintik-bintik biru di sisi tubuhnya.
+helodermatidae | walk | Gila monster | .5 | desert | reptile |  | hiss | Heloderma suspectum | Monster gila | North America | eggs, small animals | It stores food as fat in its thick tail. | Ia menyimpan cadangan makanan di ekor gemuknya.
+viperidae | stay | Western diamondback rattlesnake | 1.2 | desert | reptile | shake | rattle | Crotalus atrox | Ular derik berlian barat | North America | small mammals | It shakes its tail to say: stay away! | Ia menggetarkan ekornya untuk berkata: jangan dekat-dekat!
+elapidae | stay | Indian cobra | 1.4 | jungle | reptile |  | hiss | Naja naja | Kobra india | South Asia | mice, frogs, snakes | It spreads its neck into a hood when it is afraid. | Ia melebarkan lehernya saat takut.
+booidea | slither | Boa constrictor | 2.5 | jungle | reptile |  | hiss | Boa constrictor | Boa pembelit | Central and South America | small mammals, birds | It squeezes its food before swallowing it whole. | Ia melilit makanannya sebelum menelannya utuh.
+colubridae | slither | Common garter snake | .8 | river, forest | reptile |  | hiss | Thamnophis sirtalis | Ular garter | North America | frogs, worms, fish | Many sleep together in one den in winter. | Banyak ekor tidur bersama dalam satu sarang saat musim dingin.
+anguidae | slither | Slow worm | .45 | forest, garden | reptile |  | hiss | Anguis fragilis | Kadal kaca | Europe | snails, worms | It looks like a snake, but it is a lizard without legs. | Ia mirip ular, padahal kadal tanpa kaki.
+testudinidae | walk | Aldabra giant tortoise | 1.2 | savanna | reptile |  | hum | Aldabrachelys gigantea | Kura-kura raksasa aldabra | Aldabra, Indian Ocean | grass, leaves | It can live for more than a hundred years. | Ia bisa hidup lebih dari seratus tahun.
+chelydridae | walk | Alligator snapping turtle | .9 | river | reptile |  | hiss | Macrochelys temminckii | Kura-kura aligator | North America | fish, clams, water plants | Its tongue looks like a worm to attract fish. | Lidahnya mirip cacing untuk memancing ikan.
+emydidae | walk | Red-eared slider | .28 | river | reptile |  |  | Trachemys scripta elegans | Kura-kura telinga merah | North America | water plants, insects, fish | It loves to lie in the sun with its friends. | Ia suka berjemur bersama teman-temannya.
+pleurodira | walk | Mata mata | .5 | river | reptile |  |  | Chelus fimbriata | Kura-kura matamata | South America | fish | It looks like a pile of old leaves. | Ia mirip tumpukan daun tua.
+trionychidae | swim | Chinese softshell turtle | .3 | river | reptile |  |  | Pelodiscus sinensis | Bulus cina | East Asia | fish, crabs, insects | It breathes through its long nose like a snorkel. | Ia bernapas lewat hidung panjangnya seperti pipa selam.
+hylidae | hop | Red-eyed tree frog | .06 | jungle | reptile |  | croak | Agalychnis callidryas | Katak pohon mata merah | Central America | insects | It opens its red eyes suddenly to surprise others. | Ia tiba-tiba membuka mata merahnya untuk mengagetkan yang lain.
+dendrobatidae | hop | Strawberry poison frog | .022 | jungle | reptile |  | croak | Oophaga pumilio | Katak panah stroberi | Central America | ants | The mother carries her tadpoles on her back. | Induknya menggendong berudu di punggungnya.
+ranidae | hop | Edible frog | .1 | river | reptile |  | croak | Pelophylax kl. esculentus | Katak hijau eropa | Europe | insects, worms | It sings by filling two balloons beside its mouth. | Ia bernyanyi dengan menggembungkan dua kantong di sisi mulutnya.
+bufonidae | hop | Common toad | .1 | forest, garden | reptile |  | croak | Bufo bufo | Kodok eropa | Europe | insects, worms, snails | It walks back to the same pond every spring. | Setiap musim semi ia berjalan kembali ke kolam yang sama.
+cryptobranchoidea | walk | Chinese giant salamander | 1.2 | river | reptile |  |  | Andrias davidianus | Salamander raksasa cina | China | fish, crabs, frogs | It is one of the biggest amphibians in the world. | Ia salah satu amfibi terbesar di dunia.
+salamandroidea | swim | Axolotl | .25 | river | reptile |  |  | Ambystoma mexicanum | Aksolotl | Mexico | worms, insects, small animals | It can grow a new leg if it loses one. | Kakinya bisa tumbuh lagi bila putus.
+jaguar | walk | Jaguar | 2 | jungle, river | hunter | shake | roar | Panthera onca | Jaguar | Central and South America | deer, small animals, fish | It is a strong swimmer and likes to hunt beside water. | Ia perenang kuat dan suka berburu di dekat air.
+snow-leopard | walk | Snow leopard | 2.1 | mountain | hunter | leap | squeak | Panthera uncia | Macan tutul salju | Himalayas | wild sheep, small animals | It wraps its long furry tail around itself like a scarf. | Ia melilitkan ekor panjangnya yang tebal seperti syal.
+puma | walk | Puma | 2.1 | mountain, desert, steppe | hunter | leap | squeak | Puma concolor | Puma | the Americas | deer, small animals | It is a champion jumper, but it cannot roar. | Ia juara melompat, tetapi tidak bisa mengaum.
+clouded-leopard | walk | Clouded leopard | 1.6 | jungle | hunter | leap | hum | Neofelis nebulosa | Macan dahan | Asia | birds, monkeys, small animals | It can climb down a tree head first. | Ia bisa menuruni pohon dengan kepala lebih dulu.
+caracal | walk | Caracal | 1 | savanna, desert | hunter | leap | hiss | Caracal caracal | Karakal | Africa and Asia | birds, small animals | It jumps up and catches birds in the air. | Ia melompat dan menangkap burung di udara.
+lynx | walk | Eurasian lynx | 1.1 | forest, mountain | hunter | leap | hiss | Lynx lynx | Lynx eurasia | Europe and Asia | rabbits, deer | Its wide furry feet work like snow shoes. | Kakinya yang lebar dan berbulu berfungsi seperti sepatu salju.
+serval | walk | Serval | 1.2 | savanna | hunter | leap | hiss | Leptailurus serval | Serval | Africa | mice, birds, frogs | Its big ears hear mice moving under the ground. | Telinga besarnya mendengar tikus bergerak di bawah tanah.
+red-fox | walk | Red fox | 1.1 | forest, steppe | hunter | leap | howl | Vulpes vulpes | Rubah merah | northern lands | mice, birds, fruit | It dives into the snow nose first to catch mice. | Ia menukik ke salju dengan hidung lebih dulu untuk menangkap tikus.
+arctic-fox | walk | Arctic fox | .85 | arctic | hunter |  | howl | Vulpes lagopus | Rubah arktik | Arctic | mice, birds, eggs | Its coat is white in winter and brown in summer. | Bulunya putih di musim dingin dan cokelat di musim panas.
+jackal | walk | Black-backed jackal | 1 | savanna, desert | hunter |  | howl | Lupulella mesomelas | Serigala punggung hitam | Africa | small animals, insects, fruit | A pair stays together, and older children help to raise the pups. | Pasangannya hidup bersama, dan anak yang lebih tua ikut merawat adiknya.
+wild-dog | walk | African wild dog | 1.3 | savanna | hunter |  | squeak | Lycaon pictus | Anjing liar afrika | Africa | antelopes | Every dog has its own pattern of patches. | Setiap anjing punya pola bercak sendiri.
+dingo | walk | Dingo | 1.2 | bush, desert | hunter |  | howl | Canis familiaris (dingo) | Dingo | Australia | small animals, birds | It howls more than it barks. | Ia lebih sering melolong daripada menggonggong.
+coyote | walk | Coyote | 1.2 | steppe, desert | hunter |  | howl | Canis latrans | Koyote | North America | rabbits, mice, fruit | Two singing coyotes can sound like a big group. | Dua koyote yang bernyanyi bisa terdengar seperti kelompok besar.
+maned-wolf | walk | Maned wolf | 1.4 | steppe | hunter |  | hum | Chrysocyon brachyurus | Serigala bersurai | South America | fruit, small animals | It is not a fox or a wolf, and it eats a lot of fruit. | Ia bukan rubah atau serigala, dan ia banyak makan buah.
+dhole | walk | Dhole | 1.2 | jungle | hunter |  | squeak | Cuon alpinus | Ajak | Asia | deer, wild pigs | It whistles to call its friends. | Ia bersiul untuk memanggil teman-temannya.
+polar-bear | walk | Polar bear | 2.4 | arctic | hunter |  | roar | Ursus maritimus | Beruang kutub | Arctic | seals | Under its white fur its skin is black. | Di bawah bulu putihnya, kulitnya berwarna hitam.
+black-bear | walk | American black bear | 1.7 | forest, mountain | hunter |  | roar | Ursus americanus | Beruang hitam amerika | North America | fruit, nuts, insects | It climbs trees very well. | Ia sangat pandai memanjat pohon.
+panda | walk | Giant panda | 1.6 | mountain | hunter |  | squeak | Ailuropoda melanoleuca | Panda raksasa | China | bamboo | It eats bamboo for most of the day. | Ia makan bambu hampir sepanjang hari.
+sun-bear | walk | Sun bear | 1.3 | jungle | hunter |  | hum | Helarctos malayanus | Beruang madu | Southeast Asia | honey, insects, fruit | It has a very long tongue for licking honey. | Lidahnya sangat panjang untuk menjilat madu.
+moon-bear | walk | Asian black bear | 1.6 | mountain, forest | hunter |  | roar | Ursus thibetanus | Beruang hitam asia | Asia | nuts, fruit, insects | It has a white moon on its chest. | Di dadanya ada bulan sabit putih.
+impala | run | Impala | 1.4 | savanna | hoof | leap | squeak | Aepyceros melampus | Impala | Africa | grass, leaves | It jumps high in all directions to confuse hunters. | Ia melompat tinggi ke segala arah untuk membingungkan pemburu.
+kudu | walk | Greater kudu | 2.2 | savanna | hoof | leap | hum | Tragelaphus strepsiceros | Kudu besar | Africa | leaves, fruit | The horns of the male twist like a corkscrew. | Tanduk jantannya berpilin seperti pembuka botol.
+eland | walk | Common eland | 2.9 | savanna | hoof |  | hum | Taurotragus oryx | Eland | Africa | leaves, grass | Its front legs click when it walks. | Kaki depannya berbunyi klik saat ia berjalan.
+sable | walk | Sable antelope | 2.2 | savanna | hoof |  | hum | Hippotragus niger | Antelop sable | Africa | grass, leaves | Its horns curve backwards like a moon. | Tanduknya melengkung ke belakang seperti bulan.
+okapi | walk | Okapi | 2.2 | jungle | hoof |  | hum | Okapia johnstoni | Okapi | Central Africa | leaves, fruit | It has zebra stripes, but its cousin is the giraffe. | Ia bergaris seperti zebra, tetapi kerabatnya jerapah.
+wild-horse | run | Przewalski's horse | 2.2 | steppe | hoof |  | laugh | Equus przewalskii | Kuda Przewalski | Asia | grass | It almost disappeared, but people brought it back to the wild. | Ia hampir punah, tetapi manusia mengembalikannya ke alam.
+wild-ass | walk | African wild ass | 2 | desert | hoof |  | laugh | Equus africanus | Keledai liar afrika | East Africa | grass, leaves | All donkeys come from this animal. | Semua keledai berasal dari hewan ini.
+guanaco | walk | Guanaco | 1.9 | mountain, steppe | hoof | spray | hum | Lama guanicoe | Guanako | South America | grass, leaves | It spits when it is angry. | Ia meludah saat marah.
+moose | walk | Moose | 2.9 | forest, river | hoof |  | hum | Alces alces | Rusa besar (moose) | northern lands | leaves, water plants | It is the biggest deer, and it can dive for water plants. | Ia rusa terbesar, dan bisa menyelam mencari tumbuhan air.
+reindeer | walk | Reindeer | 2 | arctic | hoof |  | hum | Rangifer tarandus | Rusa kutub | Arctic | lichen, grass, leaves | Both mothers and fathers grow antlers. | Baik induk maupun jantannya punya tanduk.
+musk-ox | walk | Muskox | 2.2 | arctic | hoof |  | roar | Ovibos moschatus | Lembu kesturi | Arctic | grass, leaves | The herd makes a circle around its babies to protect them. | Kawanannya membentuk lingkaran untuk melindungi anak-anaknya.
+yak | walk | Wild yak | 3 | mountain | hoof |  | hum | Bos mutus | Yak liar | Himalayas | grass | Its long hair keeps it warm on the highest mountains. | Rambut panjangnya menghangatkannya di gunung tertinggi.
+banteng | walk | Banteng | 2.3 | jungle | hoof |  | hum | Bos javanicus | Banteng | Southeast Asia | grass, leaves | It looks as if it wears white socks. | Ia tampak seperti memakai kaus kaki putih.
+mountain-goat | walk | Mountain goat | 1.6 | mountain | hoof | leap | laugh | Oreamnos americanus | Kambing gunung amerika | North America | grass, leaves | Its rubbery hooves hold on to steep rocks. | Kukunya yang kesat menempel kuat di batu curam.
+bighorn | walk | Bighorn sheep | 1.7 | mountain, desert | hoof | leap | laugh | Ovis canadensis | Domba tanduk besar | North America | grass, leaves | Males run and bump their heads together. | Jantannya berlari dan saling membenturkan kepala.
+saiga | run | Saiga | 1.3 | steppe | hoof |  | hum | Saiga tatarica | Saiga | Asia | grass, leaves | Its funny big nose warms the cold air. | Hidung besarnya yang lucu menghangatkan udara dingin.
+asian-elephant | walk | Asian elephant | 5.5 | jungle | hoof | spray | trumpet | Elephas maximus | Gajah asia | Asia | grass, leaves, fruit | Its ears are smaller than those of its African cousin. | Telinganya lebih kecil daripada telinga gajah afrika.
+pipidae | swim | African clawed frog | .11 | river | reptile |  | rattle | Xenopus laevis | Katak bercakar afrika | Southern Africa | insects, worms | It has no tongue, so it pushes food into its mouth with its hands. | Ia tidak punya lidah, jadi ia mendorong makanan dengan tangannya.
+gymnophiona | slither | Ringed caecilian | .4 | jungle | reptile |  |  | Siphonops annulatus | Sesilia cincin | South America | worms, insects | It looks like a worm, but it is a cousin of the frogs. | Ia mirip cacing, tetapi kerabat katak.
+gliridae | stay | Hazel dormouse | .1 | forest | small | shake | squeak | Muscardinus avellanarius | Dormouse hazel | Europe | nuts, flowers, insects | It sleeps all winter, curled up in a ball. | Ia tidur sepanjang musim dingin, meringkuk seperti bola.
+lagomorpha | hop | Arctic hare | .6 | arctic | small | leap |  | Lepus arcticus | Terwelu arktik | Arctic | leaves, bark, roots | It is white like snow, so nobody sees it. | Ia putih seperti salju, jadi sulit terlihat.
+rhynchocephalia | walk | Tuatara | .6 | coast | reptile |  | croak | Sphenodon punctatus | Tuatara | New Zealand | insects, worms, lizards | It is not a lizard, and it can live for a hundred years. | Ia bukan kadal, dan bisa hidup seratus tahun.
+dactyloidae | perch .72 | Green anole | .18 | forest | reptile |  |  | Anolis carolinensis | Anol hijau | North America | insects, spiders | The male opens a pink fan under his chin. | Jantannya membuka kipas merah muda di bawah dagunya.
+pythonidae | stay | Ball python | .5 | savanna | reptile | shake | hiss | Python regius | Ular piton bola | West and Central Africa | mice, birds | The mother coils around her eggs to guard them. | Induknya melingkari telurnya untuk menjaganya.
+rheiformes | run | Greater rhea | 1.4 | steppe | bird |  | hum | Rhea americana | Rhea besar | South America | leaves, seeds, insects | The father sits on the eggs and raises the chicks. | Sang ayah mengerami telur dan merawat anaknya.
+columbiformes | waddle | Rock dove | .33 | mountain, coast | bird |  | hoo | Columba livia | Merpati batu | Europe and Asia | seeds | City pigeons come from this bird of the cliffs. | Merpati kota berasal dari burung tebing ini.
+laridae | waddle | Herring gull | .6 | coast | bird |  | laugh | Larus argentatus | Camar hering | Europe | fish, crabs, clams | It drops shells on the rocks to break them open. | Ia menjatuhkan kerang ke batu supaya pecah.
+alcidae | waddle | Atlantic puffin | .28 | coast, arctic | bird |  | hum | Fratercula arctica | Puffin atlantik | North Atlantic | small fish | It can carry many fish in its beak at once. | Ia bisa membawa banyak ikan sekaligus di paruhnya.
+procellariiformes | glide | Wandering albatross | 1.3 | antarctic | bird |  | squeak | Diomedea exulans | Albatros kelana | Southern Ocean | squid, fish | It has the widest wings of all birds. | Sayapnya paling lebar di antara semua burung.
+suliformes | waddle | Blue-footed booby | .8 | coast | bird |  | hoot | Sula nebouxii | Angsa-batu kaki biru | Eastern Pacific | fish | It dances and shows its blue feet. | Ia menari sambil memamerkan kaki birunya.
+cariamiformes | run | Red-legged seriema | .9 | steppe | bird |  | laugh | Cariama cristata | Seriema kaki merah | South America | insects, lizards, mice | It would rather run than fly. | Ia lebih suka berlari daripada terbang.
+strigopoidea | waddle | Kea | .48 | mountain | bird |  | laugh | Nestor notabilis | Kea | New Zealand | leaves, fruit, insects | It is a clever parrot that plays in the snow. | Ia kakatua pintar yang suka bermain di salju.
+clitellata | slither | Common earthworm | .2 | garden | bug |  |  | Lumbricus terrestris | Cacing tanah | Europe | dead leaves, soil | It makes the soil good for plants. | Ia membuat tanah menjadi subur.
+stylommatophora | slither | Garden snail | .07 | garden | bug | shake |  | Cornu aspersum | Siput kebun | Europe | leaves, flowers | It carries its home on its back. | Ia membawa rumahnya di punggung.
+scorpiones | walk | Emperor scorpion | .2 | jungle, savanna | bug |  | rattle | Pandinus imperator | Kalajengking kaisar | West and Central Africa | insects, termites | It glows blue-green under ultraviolet light. | Ia bersinar biru kehijauan di bawah sinar ultraviolet.
+mygalomorphae | waddle | Mexican redknee tarantula | .14 | desert | bug |  | hiss | Brachypelma hamorii | Tarantula lutut merah | Mexico | insects, small animals | Females can live for more than twenty years. | Betinanya bisa hidup lebih dari dua puluh tahun.
+araneidae | waddle | Yellow garden spider | .06 | garden | bug | shake |  | Argiope aurantia | Laba-laba kebun kuning | North America | insects | It weaves a zigzag into its round web. | Ia menenun garis zigzag di jaring bundarnya.
+theridiidae | waddle | Southern black widow | .035 | desert | bug | shake |  | Latrodectus mactans | Laba-laba janda hitam | North America | insects | The red mark on its belly says: do not touch! | Tanda merah di perutnya berarti: jangan sentuh!
+lycosidae | run | Wolf spider | .03 | garden, steppe | bug |  |  | Pardosa sp. | Laba-laba serigala | almost worldwide | insects | The mother carries her babies on her back. | Induknya menggendong anak-anaknya di punggung.
+salticidae | hop | Peacock spider | .005 | bush | bug | shake |  | Maratus volans | Laba-laba merak | Australia | insects | The tiny male dances with a colourful fan. | Jantannya yang mungil menari dengan kipas warna-warni.
+opiliones | waddle | Harvestman | .06 | garden, forest | bug |  |  | Phalangium opilio | Opilion | Europe and Asia | insects, dead animals, fruit | It has eight long legs, but it is not a spider. | Kakinya delapan dan panjang, tetapi ia bukan laba-laba.
+solifugae | run | Camel spider | .12 | desert | bug |  | hiss | Galeodes arabs | Laba-laba unta | Middle East | insects, lizards | It runs very fast and loves the shade. | Ia berlari sangat cepat dan suka tempat teduh.
+chilopoda | slither | Giant centipede | .28 | jungle | bug |  | hiss | Scolopendra gigantea | Kelabang raksasa | South America | insects, frogs, mice | It never has exactly one hundred legs. | Jumlah kakinya tidak pernah tepat seratus.
+diplopoda | slither | Giant African millipede | .25 | jungle, savanna | bug | curl |  | Archispirostreptus gigas | Kaki seribu raksasa | East Africa | dead leaves, fruit | It rolls up into a spiral when it is scared. | Ia menggulung menjadi spiral saat takut.
+isopoda | walk | Pill woodlouse | .015 | garden | bug | curl |  | Armadillidium vulgare | Kutu kayu bola | Europe | dead leaves, wood | It rolls up into a ball, and it is a cousin of the crabs. | Ia menggulung menjadi bola, dan kerabat kepiting.
+odonata | glide | Emperor dragonfly | .1 | river, garden | bug |  | hum | Anax imperator | Capung kaisar | Europe and Africa | insects | It can fly backwards and stand still in the air. | Ia bisa terbang mundur dan diam di udara.
+caelifera | hop | Desert locust | .07 | desert, savanna | bug | leap | rattle | Schistocerca gregaria | Belalang gurun | Africa and Asia | grass, leaves | Millions of them can fly together. | Jutaan ekor bisa terbang bersama.
+ensifera | hop | Field cricket | .03 | garden, steppe | bug | leap | tweet | Gryllus campestris | Jangkrik padang | Europe | grass, leaves | The male sings by rubbing his wings together. | Jantannya bernyanyi dengan menggesekkan sayapnya.
+phasmatodea | walk | Northern walkingstick | .1 | forest | bug | shake |  | Diapheromera femorata | Belalang ranting | North America | leaves | It looks just like a twig. | Ia mirip sekali dengan ranting.
+mantodea | walk | Praying mantis | .07 | garden, steppe | bug | shake |  | Mantis religiosa | Belalang sembah | Europe and Asia | insects | It can turn its head to look behind it. | Ia bisa memutar kepalanya untuk melihat ke belakang.
+dermaptera | run | Common earwig | .015 | garden | bug |  |  | Forficula auricularia | Cocopet | Europe | leaves, insects, fruit | The mother cleans her eggs and guards them. | Induknya membersihkan dan menjaga telurnya.
+auchenorrhyncha | climb .5 | Green cicada | .04 | jungle | bug | shake | rattle | Dundubia sp. | Tonggeret hijau | Southeast Asia | tree sap | It is one of the loudest insects. | Ia salah satu serangga paling berisik.
+heteroptera | waddle | Striped shield bug | .012 | garden | bug | stink |  | Graphosoma italicum | Kepik perisai bergaris | Europe | tree sap, seeds | It makes a bad smell to keep birds away. | Ia mengeluarkan bau busuk untuk mengusir burung.
+formicidae | walk | Leafcutter ant | .012 | jungle | bug |  |  | Atta cephalotes | Semut pemotong daun | Central and South America | mushrooms | It cuts leaves and grows its own mushrooms on them. | Ia memotong daun dan menanam jamur sendiri di atasnya.
+vespidae | glide | Common wasp | .017 | garden | bug |  | hum | Vespula vulgaris | Tawon biasa | Europe and Asia | insects, fruit, nectar | It chews wood to build a nest of paper. | Ia mengunyah kayu untuk membuat sarang dari kertas.
+anthophila | glide | Buff-tailed bumblebee | .022 | garden, steppe | bug |  | hum | Bombus terrestris | Lebah gendut | Europe | nectar, pollen | It shakes flowers so that the pollen falls out. | Ia menggetarkan bunga supaya serbuk sarinya jatuh.
+neuropterida | glide | Green lacewing | .02 | garden | bug |  |  | Chrysoperla carnea | Lalat jala hijau | Europe | nectar, pollen | Its young eats the little bugs that harm plants. | Anaknya memakan kutu kecil yang merusak tanaman.
+adephaga | run | Green tiger beetle | .015 | steppe | bug |  |  | Cicindela campestris | Kumbang macan hijau | Europe | insects, spiders | It is one of the fastest running insects. | Ia salah satu serangga pelari tercepat.
+scarabaeoidea | waddle | Dung beetle | .06 | savanna | bug |  |  | Scarabaeus sp. | Kumbang kotoran | Africa | dung | It rolls its ball backwards and can steer by the stars. | Ia menggelindingkan bolanya mundur dan bisa menentukan arah dari bintang.
+curculionoidea | walk | Giraffe weevil | .025 | jungle | bug |  |  | Trachelophorus giraffa | Kumbang jerapah | Madagascar | leaves | The male uses his long neck to push other males. | Jantannya memakai leher panjangnya untuk mendorong jantan lain.
+coccinellidae | waddle | Seven-spot ladybird | .008 | garden | bug |  |  | Coccinella septempunctata | Kepik tujuh titik | Europe and Asia | small insects | It eats many of the little bugs that harm plants. | Ia memakan banyak kutu kecil yang merusak tanaman.
+lampyridae | glide | Common eastern firefly | .013 | garden, forest | bug |  |  | Photinus pyralis | Kunang-kunang | North America | small insects, worms | It blinks its light to find a friend. | Ia mengedipkan cahayanya untuk mencari pasangan.
+cerambycidae | waddle | Rosalia longicorn | .08 | forest | bug |  | squeak | Rosalia alpina | Kumbang tanduk panjang alpen | Europe | dead wood, tree sap | Its feelers are longer than its body. | Antenanya lebih panjang daripada badannya.
+muscidae-calliphoridae | glide | Bluebottle fly | .013 | garden | bug |  | hum | Calliphora vomitoria | Lalat biru | almost worldwide | nectar, dead animals | It tastes its food with its feet. | Ia mencicipi makanan dengan kakinya.
+syrphidae | glide | Marmalade hoverfly | .012 | garden | bug |  | hum | Episyrphus balteatus | Lalat bunga marmalade | Europe and Asia | nectar, pollen | It looks like a wasp, but it cannot sting. | Ia mirip tawon, tetapi tidak bisa menyengat.
+bombycoidea | flutter | Atlas moth | .24 | jungle | bug |  |  | Attacus atlas | Ngengat atlas | Southeast Asia | nothing | It never eats, because the grown-up moth has no real mouth. | Ia tidak pernah makan, karena ngengat dewasanya tidak punya mulut yang berfungsi.
+noctuoidea | flutter | Garden tiger moth | .06 | garden, forest | bug |  |  | Arctia caja | Ngengat macan kebun | northern lands | nothing | It shows its orange wings to scare birds away. | Ia memamerkan sayap oranyenya untuk menakuti burung.
+papilionidae | flutter | Old World swallowtail | .08 | garden, steppe | bug |  |  | Papilio machaon | Kupu-kupu ekor layang | Europe and Asia | nectar | Its wing tails look like the tail of a swallow. | Ekor sayapnya mirip ekor burung layang-layang.
+pieridae | flutter | Cabbage white | .05 | garden, steppe | bug |  |  | Pieris brassicae | Kupu-kupu kubis | Europe and Asia | nectar | Its caterpillars love to eat cabbage. | Ulatnya suka makan kubis.
+lycaenidae | glide | Common blue | .03 | garden, steppe | bug |  |  | Polyommatus icarus | Kupu-kupu biru | Europe and Asia | nectar | Closed wings are grey-brown, but the open wings of the male are blue. | Sayap tertutupnya cokelat keabuan, tetapi sayap terbuka jantannya biru.
+nymphalidae | flutter | Monarch butterfly | .1 | garden, steppe | bug |  |  | Danaus plexippus | Kupu-kupu raja | North America | nectar | It flies thousands of kilometres to spend the winter in warm forests. | Ia terbang ribuan kilometer untuk melewati musim dingin di hutan yang hangat.
+"""
+ANIMALS = [tuple(c.strip() for c in row.split("|")) for row in TABLE.strip().splitlines()]
+
+# drawing | movement (sway, still) | name | height or width in metres | places
+# Animals of the shore whose picture, size and story come from Tap Fish: name | movement | places | page | tap | voice
+SEASIDE = [tuple(c.strip() for c in row.split("|")) for row in """
+Harbour seal | slither | coast | hunter |  | hum
+Hawaiian monk seal | slither | coast | hunter |  | hum
+California sea lion | waddle | coast | hunter |  | hoot
+Sea otter | swim | coast | hunter |  | squeak
+Harp seal | slither | arctic | hunter |  | hum
+Ringed seal | swim | arctic | hunter |  | hum
+Ribbon seal | slither | arctic | hunter |  | hum
+Walrus | waddle | arctic | hunter |  | roar
+Weddell seal | slither | antarctic | hunter |  | squeak
+Leopard seal | swim | antarctic | hunter |  | hum
+Southern elephant seal | slither | antarctic | hunter |  | roar
+Emperor penguin | waddle | antarctic | bird |  | trumpet
+Adélie penguin | swim | antarctic | bird |  | quack
+Gentoo penguin | swim | antarctic | bird |  | trumpet
+Chinstrap penguin | waddle | antarctic | bird |  | squeak
+King penguin | waddle | antarctic | bird |  | trumpet
+Southern rockhopper penguin | hop | coast | bird | leap | squeak
+Little penguin | waddle | coast | bird |  | quack
+African penguin | waddle | coast | bird |  | laugh
+Galápagos penguin | swim | coast | bird |  | laugh
+Green turtle | swim | coast | reptile |  | 
+Marine iguana | walk | coast | reptile | spray | 
+Saltwater crocodile | walk | river, coast | reptile |  | roar
+Fiddler crab | walk | coast | bug |  | rattle
+Hermit crab | walk | coast | bug | shake | rattle
+Horseshoe crab | walk | coast | bug |  | 
+Sally Lightfoot crab | run | coast | bug |  | rattle
+Ghost crab | run | coast | bug |  | rattle
+Light-blue soldier crab | walk | coast | bug |  | rattle
+European green crab | walk | coast | bug |  | rattle
+""".strip().splitlines()]
+
+DECOR = [tuple(c.strip() for c in row.split("|")) for row in """
+acacia | sway | Umbrella thorn acacia | 9 | savanna
+baobab | still | Baobab | 16 | savanna
+gold-grass | sway | Savanna grass | 1.2 | savanna, steppe
+termites | still | Termite mound | 3 | savanna
+rock | still | Rock | 2 | savanna, desert, river, forest, mountain, steppe, arctic, antarctic, coast
+cyperaceae | sway | Papyrus | 3 | river
+reeds | sway | Bulrush | 2 | river
+salicaceae | sway | Willow | 9 | river
+oryzoideae | sway | Rice | 1 | river
+green-grass | sway | Green grass | .6 | river, forest, jungle, steppe, garden
+bambusoideae | sway | Bamboo | 9 | jungle, mountain
+arecaceae | sway | Coconut palm | 12 | jungle, coast
+banana | sway | Banana plant | 4 | jungle
+polypodiales-kin | sway | Tree fern | 6 | jungle, bush
+bromeliaceae | still | Pineapple plant | 1 | jungle
+fern | sway | Fern | 1 | jungle, forest, garden
+cactaceae | still | Saguaro cactus | 9 | desert
+asparagaceae | still | Agave | 1.4 | desert
+gnetales | still | Welwitschia | 1.2 | desert
+gum-tree | sway | Eucalyptus | 14 | bush
+grass-tree | sway | Grass tree | 3 | bush
+red-rock | still | Red rock | 5 | bush
+cycadales | sway | Cycad | 2 | bush
+oak | sway | Oak | 14 | forest
+spruce | sway | Spruce | 16 | forest, mountain
+log | still | Fallen log | 2 | forest
+agaricomycetes | still | Fly agaric | .2 | forest, garden
+nymphaeales | still | Water lily | .7 | river
+equisetales | sway | Horsetail | .8 | river, forest
+alismatales | sway | Swiss cheese plant | 1.5 | jungle
+orchidaceae | sway | Orchid | .6 | jungle
+cupressaceae | sway | Giant sequoia | 22 | forest, mountain
+pezizomycetes | still | Morel | .15 | forest, garden
+crag | still | Mountain peak | 24 | mountain
+heather | sway | Heather | .5 | mountain, steppe
+snowy-spruce | sway | Snowy spruce | 12 | mountain, forest
+snow-mound | still | Snow heap | 2.5 | arctic, antarctic, mountain
+ice-block | still | Ice block | 5 | arctic, antarctic
+cotton-grass | sway | Cotton grass | .5 | arctic
+sea-stack | still | Sea cliff | 14 | coast
+driftwood | still | Driftwood | 2 | coast
+marram | sway | Marram grass | 1 | coast
+rhizophoraceae | sway | Mangrove | 6 | coast
+daisy | sway | Daisy | .3 | garden, steppe
+coneflower | sway | Coneflower | .7 | garden, steppe
+poppy | sway | Poppy | .5 | garden, steppe
+asteraceae | sway | Sunflower | 1.5 | garden
+iridaceae | sway | Iris | .7 | garden
+lamiaceae | sway | Lavender | .6 | garden
+liliales | sway | Tiger lily | .8 | garden
+violaceae | sway | Pansy | .2 | garden
+cucurbitaceae | still | Pumpkin | .6 | garden
+""".strip().splitlines()]
