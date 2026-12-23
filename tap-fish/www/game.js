@@ -1,6 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const LIMITS = [5, 10, 20, 30, 40], NEW_BOOST = 5;
+const LIMITS = [5, 10, 20, 30, 40], NEW_BOOST = 15;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
