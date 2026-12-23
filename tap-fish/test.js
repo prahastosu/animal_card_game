@@ -122,6 +122,37 @@ const { chromium } = require("playwright");
   await page.evaluate(a => showBig(ANIMALS.find(b => b.info.latin === a)), first.latin);
   assert.deepEqual(await page.evaluate(() => [goBack(), goBack(), goBack()]), [true, true, false]);
 
+  // choosing: only unlocked animals of this place can be picked, then only they come, here and after a restart
+  await page.evaluate(() => { save.found.delete("blue-tang"); save.found.add("ocellaris-clownfish").add("moorish-idol"); });
+  await page.tap("#onlyBtn");
+  const own = await page.evaluate(() => ANIMALS.filter(a => a.places.includes("reef") && save.found.has(a.id)).length);
+  assert.equal(await page.locator("#grid button:enabled").count(), own);
+  assert.ok(await page.locator('#grid button:disabled').count() > 0, "locked ones cannot be picked");
+  for (const n of ["Ocellaris clownfish", "Moorish idol"]) await page.tap(`#grid [aria-label="${n}"]`);
+  await page.tap("#close");
+  assert.equal(await page.getAttribute("#onlyBtn", "aria-pressed"), "true");
+  await page.waitForFunction(() => fish.every(f => save.only.reef.includes(f.a.id)), null, { timeout: 10000 });  // the others swim away
+  await page.evaluate(async () => { for (let i = 0; i < 9; i++) await add(rnd(60, W - 60), rnd(120, H * .7)); });
+  await page.waitForTimeout(1500);
+  await shot("picked");
+  await page.tap("#onlyBtn");
+  assert.equal(await page.locator('#grid button:nth-child(-n+2)[aria-pressed=true]').count(), 2, "picked ones come first");
+  await page.waitForTimeout(300);
+  await shot("pick");
+  await page.tap("#close");
+  const come = place => page.evaluate(p => [...new Set(Array.from({ length: 300 }, () => pick(save.found, p).id))].sort(), place);
+  assert.deepEqual(await come("reef"), ["moorish-idol", "ocellaris-clownfish"]);
+  assert.ok((await come("deep")).length > 5, "other places keep their own choice");
+  await page.reload();
+  assert.deepEqual(await come("reef"), ["moorish-idol", "ocellaris-clownfish"], "the choice survives a restart");
+  await page.evaluate(async () => { for (let i = 0; i < 6; i++) await add(200, 300); });
+  assert.ok(await page.evaluate(() => fish.length === 6 && fish.every(f => save.only.reef.includes(f.a.id))));
+  await page.tap("#onlyBtn"); await page.tap("#any");
+  assert.equal(await page.locator('#grid [aria-pressed=true]').count(), 0);
+  await page.tap("#close");
+  assert.ok((await come("reef")).length > 5, "the dice brings everyone back");
+  assert.deepEqual(await page.evaluate(() => readSave('{"found":["blue-tang"],"only":{"reef":["blue-tang","moorish-idol",3],"deep":["blue-tang"],"ice":7}}').only), { reef: ["blue-tang"], farm: [], kelp: [], deep: [], ice: [], ocean: [], mangrove: [] }, "damaged choices");
+
   // buttons are big enough for small fingers, nothing is wider than the screen
   for (const b of await page.locator("#bar button, #tools button").all()) { const r = await b.boundingBox(); assert.ok(r.width >= 44 && r.height >= 44 && r.x >= 0 && r.x + r.width <= 412); }
 

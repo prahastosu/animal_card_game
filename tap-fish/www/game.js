@@ -27,8 +27,11 @@ const PLACES = {
 function readSave(text) {
   let s;
   try { s = JSON.parse(text); } catch { s = null; }
+  const found = new Set(Array.isArray(s?.found) ? s.found.filter(id => ANIMALS.some(a => a.id === id)) : []);
   return {
-    found: new Set(Array.isArray(s?.found) ? s.found.filter(id => ANIMALS.some(a => a.id === id)) : []),
+    found,
+    // the animals she chose for each place; none = any animal may come
+    only: Object.fromEntries(Object.keys(PLACES).map(p => [p, ANIMALS.filter(a => found.has(a.id) && a.places.includes(p) && Array.isArray(s?.only?.[p]) && s.only[p].includes(a.id)).map(a => a.id)])),
     limit: LIMITS.includes(s?.limit) ? s.limit : 20,
     sound: s?.sound !== false,
     lang: ["en", "id"].includes(s?.lang) ? s.lang : /^(id|in)\b/.test(navigator.language) ? "id" : "en",
@@ -41,7 +44,7 @@ let stored = null;
 try { stored = localStorage.getItem("tapfish"); } catch { /* storage blocked: play without saving */ }
 const save = readSave(stored);
 function store() {
-  try { localStorage.setItem("tapfish", JSON.stringify({ found: [...save.found], limit: save.limit, sound: save.sound, lang: save.lang, place: save.place, decor: save.decor })); } catch { /* same */ }
+  try { localStorage.setItem("tapfish", JSON.stringify({ found: [...save.found], only: save.only, limit: save.limit, sound: save.sound, lang: save.lang, place: save.place, decor: save.decor })); } catch { /* same */ }
 }
 
 // ---- which animal comes next ----
@@ -51,7 +54,7 @@ function lot(weights) {
   return Math.max(0, weights.findIndex(w => (r -= w) < 0));
 }
 function pick(found, place = save.place) {
-  const here = ANIMALS.filter(a => a.places.includes(place));
+  const here = ANIMALS.filter(a => save.only[place].length ? save.only[place].includes(a.id) : a.places.includes(place));
   return here[lot(here.map(a => found.has(a.id) ? 1 : NEW_BOOST))];
 }
 
@@ -498,6 +501,7 @@ function enter(id) {
   }));
   choose($("tray").firstElementChild.dataset.id);
   $("tray").scrollLeft = 0;
+  labels();
 }
 $("placeBtn").onclick = () => {
   $("cards").replaceChildren(...Object.entries(PLACES).map(([id, p]) => {
@@ -524,6 +528,8 @@ function labels() {
   $("limit").lastElementChild.textContent = save.limit;
   $("bookBtn").lastElementChild.textContent = save.found.size;
   $("sound").setAttribute("aria-pressed", save.sound);
+  $("onlyBtn").setAttribute("aria-pressed", save.only[save.place].length > 0);
+  $("any").setAttribute("aria-pressed", !save.only[save.place].length);
 }
 function flyToBook(a, x, y) {
   const im = new Image(), to = $("bookBtn").getBoundingClientRect();
@@ -536,14 +542,16 @@ function flyToBook(a, x, y) {
       $("bookBtn").classList.remove("bump"); void $("bookBtn").offsetWidth; $("bookBtn").classList.add("bump");
     };
 }
-function openBook(page = "all") {
-  const newest = [...save.found].reverse(), rank = a => save.found.has(a.id) ? newest.indexOf(a.id) : Infinity;
-  const shown = ANIMALS.filter(a => page === "all" || a.page === page).map(a => [a, rank(a)]).sort((p, q) => p[1] === q[1] ? 0 : p[1] - q[1]);
-  $("tabs").replaceChildren(...Object.entries(PAGES).map(([id, icon]) => {
+/** The sticker book, or with picking the same stickers of this place only, to choose who may come. */
+function openBook(page = "all", picking = false) {
+  const newest = [...save.found].reverse(), rank = a => picking && save.only[save.place].includes(a.id) ? -1 : save.found.has(a.id) ? newest.indexOf(a.id) : Infinity;
+  const stock = ANIMALS.filter(a => !picking || a.places.includes(save.place));
+  const shown = stock.filter(a => page === "all" || a.page === page).map(a => [a, rank(a)]).sort((p, q) => p[1] === q[1] ? 0 : p[1] - q[1]);
+  $("tabs").replaceChildren(...Object.entries(PAGES).filter(([id]) => id === "all" || stock.some(a => a.page === id)).map(([id, icon]) => {
     const b = document.createElement("button");
     b.setAttribute("aria-label", id === "all" ? "Everything, newest first" : id); b.setAttribute("aria-pressed", id === page);
     if (icon) b.append(sticker(ANIMALS.find(a => a.id === icon))); else b.append($("bookBtn").firstElementChild.cloneNode(true));
-    b.onclick = () => { openBook(id); pop(); };
+    b.onclick = () => { openBook(id, picking); pop(); };
     return b;
   }));
   $("grid").replaceChildren(...shown.map(([a]) => {
@@ -552,9 +560,21 @@ function openBook(page = "all") {
     b.setAttribute("aria-label", known ? a.name : "Not found yet");
     b.disabled = !known;
     b.append(sticker(a));
-    b.onclick = () => showBig(a);
+    if (picking && known) b.setAttribute("aria-pressed", save.only[save.place].includes(a.id));
+    b.onclick = () => {
+      if (!picking) return showBig(a);
+      const on = !save.only[save.place].includes(a.id);
+      save.only[save.place] = on ? [...save.only[save.place], a.id] : save.only[save.place].filter(id => id !== a.id);
+      b.setAttribute("aria-pressed", on);
+      const only = save.only[save.place];
+      if (only.length) for (const f of fish) if (!only.includes(f.a.id)) f.leaving = true;
+      store(); labels(); pop();
+    };
     return b;
   }));
+  $("any").hidden = !picking;
+  $("book").classList.toggle("picking", picking);
+  $("book").setAttribute("aria-label", picking ? "Choose which animals come" : "Sticker book");
   $("book").hidden = false; $("book").scrollTop = 0;
 }
 const LABELS = { en: ["Latin name", "Habitat", "Food", "Fun fact"], id: ["Nama Latin", "Habitat", "Makanan", "Fakta seru"] };
@@ -596,6 +616,8 @@ function goBack() {
   return true;
 }
 $("bookBtn").onclick = () => openBook();
+$("onlyBtn").onclick = () => { openBook("all", true); pop(); };
+$("any").onclick = () => { save.only[save.place] = []; store(); labels(); openBook("all", true); pop(); };
 $("close").onclick = () => { closeBig(); $("book").hidden = true; };
 $("bigClose").onclick = $("big").firstElementChild.onclick = closeBig;
 addEventListener("keydown", e => { if (e.key === "Escape") goBack(); });

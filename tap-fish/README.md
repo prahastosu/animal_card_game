@@ -1,6 +1,6 @@
 # Tap Fish
 
-A sea for small children. Tap the water: a random real sea animal that lives there splashes in. Tap an animal: it reacts. New species go into the sticker book. The round picture button goes to another place (coral reef, seaweed farm, kelp forest, deep ocean, icy sea, open ocean, mangrove); the coral button opens a tray to plant corals, seaweeds and other slow life on the sand.
+A sea for small children. Tap the water: a random real sea animal that lives there splashes in. Tap an animal: it reacts. New species go into the sticker book. The round picture button goes to another place (coral reef, seaweed farm, kelp forest, deep ocean, icy sea, open ocean, mangrove); the coral button opens a tray to plant corals, seaweeds and other slow life on the sand; the fish-and-tick button chooses which unlocked animals may come to this place (the dice goes back to any animal).
 
     python art.py            # redraw www/art and www/animals.js from ../cards (needs ../cards/requirements.txt)
     node test.js [folder]    # play it in a phone-sized browser (needs Playwright), optionally saving screenshots
