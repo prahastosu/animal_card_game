@@ -503,41 +503,41 @@ Lissamphibia (modern amphibians)|~250 Ma–now
 †'Lepospondyli' (lepospondyls)|~340–260 Ma|Diplocaulus (boomerang head), Ophiderpeton|gd
 †'Reptiliomorpha' (near-amniotes)|~300–255 Ma|Seymouria, Diadectes|g
 Amniota (amniotes, egg-layers on land)|~320 Ma–now
- Synapsida (synapsids, mammal line)|~315 Ma–now
+ Synapsida (synapsids, mammal line)|~315 Ma–now|The mammal line: one opening in the skull behind each eye. Dimetrodon is closer to us than to dinosaurs
  Sauropsida (reptiles, including birds)|~315 Ma–now
 >>Synapsida
 †Caseasauria (caseasaurs)|~300–265 Ma|Cotylorhynchus, Casea; tiny heads, barrel bodies
-Eupelycosauria
+Eupelycosauria||The branch with the famous sail-backs, and the one that led to mammals
  †Edaphosauridae (edaphosaurs)|~300–280 Ma|Edaphosaurus, a sail-backed plant eater
  †Sphenacodontidae (sphenacodonts)|~300–270 Ma|Dimetrodon, a sail-backed predator
- Therapsida (therapsids)|~275 Ma–now
+ Therapsida (therapsids)|~275 Ma–now|Legs drawn in under the body and teeth of different shapes, on the way to mammals
   †Dinocephalia (dinocephalians)|~265–260 Ma|Moschops, Estemmenosuchus
   †Anomodontia (anomodonts, incl. dicynodonts)|~270–200 Ma|Lystrosaurus, Dicynodon, Lisowicia
   †Gorgonopsia (gorgonopsians)|~265–252 Ma|Inostrancevia, Gorgonops; sabre-toothed predators
   †Therocephalia (therocephalians)|~265–240 Ma|Euchambersia, Lycosuchus
-  Cynodontia (cynodonts)|~260 Ma–now
+  Cynodontia (cynodonts)|~260 Ma–now|The dog-toothed line: cheek teeth that chew, and most likely whiskers and fur
    †Basal Cynodontia (early cynodonts)|~260–100 Ma|Thrinaxodon, Cynognathus, tritylodontids|g
-   Mammaliaformes|~210 Ma–now
+   Mammaliaformes|~210 Ma–now|The first ones were small, furry and mostly active at night, in the shadow of the dinosaurs
     †Morganucodonta & Docodonta (early mammaliaforms)|~210–120 Ma|Morganucodon, Castorocauda (a Jurassic 'beaver')|g
-    Mammalia (mammals)|~180 Ma–now
+    Mammalia (mammals)|~180 Ma–now|Hair, milk and three tiny bones in the middle ear
 >>Mammalia
 Monotremata (monotremes, egg-laying mammals)||platypus, echidnas
 †Eutriconodonta (eutriconodonts)|~165–80 Ma|Repenomamus, which ate baby dinosaurs
 †Multituberculata (multituberculates)|~165–35 Ma|Taeniolabis; rodent-like
-Theria (therians)
- Metatheria (marsupials & kin)
+Theria (therians)||Mammals that give birth to live young instead of laying eggs
+ Metatheria (marsupials & kin)||Tiny newborns that finish growing on the mother's milk, often in a pouch
   †Sparassodonta (sparassodonts)|~65–3 Ma|Thylacosmilus (marsupial sabretooth), Borhyaena
   Didelphimorphia (opossums)||Virginia opossum
   Dasyuromorphia (dasyurids & kin)||Tasmanian devil, quolls, numbat, †thylacine (Tasmanian tiger)
   Peramelemorphia (bandicoots & bilbies)||greater bilby
-  Diprotodontia
+  Diprotodontia||Two big front teeth in the lower jaw, and two hind toes joined together for combing fur
    Macropodidae (kangaroos & wallabies)||red kangaroo, tree kangaroos, †Procoptodon (giant short-faced kangaroo)
    Phalangeriformes (possums & gliders)||sugar glider, brushtail possum
    Vombatiformes (koala, wombats & †diprotodonts)||koala, common wombat, †Diprotodon (rhino-sized)
    †Thylacoleonidae (marsupial lions)|~25–0.04 Ma|Thylacoleo
- Eutheria (placentals)
-  Afrotheria (afrotheres)
-   Proboscidea (elephants & kin)
+ Eutheria (placentals)||Young grow for a long time inside the mother, fed through a placenta
+  Afrotheria (afrotheres)||An odd family that grew up in Africa, linked by DNA more than by looks
+   Proboscidea (elephants & kin)||A trunk made from nose and lip, and front teeth grown into tusks
     Elephantidae (elephants & †mammoths)||African and Asian elephants, †woolly mammoth, †Palaeoloxodon
     †Mammutidae (mastodons)|~27–0.01 Ma|American mastodon
     †Gomphotheriidae (gomphotheres)|~20–0.01 Ma|Gomphotherium, Platybelodon (shovel tusker), Cuvieronius|g
@@ -548,74 +548,74 @@ Theria (therians)
    Tubulidentata (aardvark)||the only living tubulidentate
    Macroscelidea (elephant shrews, sengis)||giant sengi
    Afrosoricida (tenrecs & golden moles)||Madagascar tenrecs
-  Xenarthra (xenarthrans)
+  Xenarthra (xenarthrans)||South American oddities with extra joints in the lower back
    Cingulata (armadillos & †glyptodonts)||nine-banded armadillo, †Glyptodon (car-sized)
    Folivora (sloths)||two- and three-toed sloths, †Megatherium (giant ground sloth)
    Vermilingua (anteaters)||giant anteater
-  Boreoeutheria
-   Euarchontoglires
-    Glires
-     Rodentia (rodents)
+  Boreoeutheria||The great northern branch: from mice and monkeys to bats, cats and whales
+   Euarchontoglires||Primates and rodents together: your closest cousins outside the primates include mice and rabbits
+    Glires||Chisel front teeth that never stop growing
+     Rodentia (rodents)||One pair of gnawing teeth above and one below. About two in five mammal species are rodents
      Lagomorpha (rabbits, hares & pikas)||European rabbit, snowshoe hare, pika
-    Euarchonta
+    Euarchonta||Primates with their nearest cousins, the treeshrews and the gliding colugos
      Scandentia (treeshrews)||Tupaia
      Dermoptera (colugos)||'flying lemurs'
-     Primates (primates)
-   Laurasiatheria
+     Primates (primates)||Grasping hands, nails in place of claws, and eyes that face forward
+   Laurasiatheria||From hedgehogs and bats to wolves, horses and whales
 >>Rodentia
-Sciuromorpha (squirrels & dormice)
+Sciuromorpha (squirrels & dormice)||Mostly climbers with bushy tails, and some of the deepest winter sleepers
  Sciuridae (squirrels)||tree squirrels, flying squirrels, marmots, prairie dogs, chipmunks
  Gliridae (dormice)||hazel dormouse, edible dormouse
 Castorimorpha (beavers & gophers)||beavers, pocket gophers, kangaroo rats
 Myomorpha (mice, rats & hamsters)||house mouse, brown rat, golden hamster, gerbils, voles, jerboas
-Hystricomorpha (porcupines & cavies)
+Hystricomorpha (porcupines & cavies)||From quills to capybaras: rodents whose babies are often born furry with open eyes
  Hystricidae (Old World porcupines)||crested porcupine
  Erethizontidae (New World porcupines)||North American porcupine
  Caviidae (cavies & capybara)||guinea pig, capybara, maras
  Chinchilloidea (chinchillas & †giant rodents)||chinchilla, pacarana, †Josephoartigasia (1 tonne)
 >>Primates
 †Plesiadapiformes (plesiadapiforms)|~65–40 Ma|Plesiadapis, Purgatorius; early primate relatives|d
-Strepsirrhini (lemurs & lorises)
+Strepsirrhini (lemurs & lorises)||Wet noses like a dog's, a comb made of teeth and a special claw for scratching
  Lemuriformes (lemurs)||ring-tailed lemur, sifakas, aye-aye, †giant lemurs (Megaladapis)
  Lorisiformes (lorises & galagos)||slow lorises, bushbabies, potto
-Haplorhini
+Haplorhini||Dry noses, and like you, they can't make their own vitamin C
  Tarsiiformes (tarsiers)||Philippine tarsier
- Simiiformes (monkeys & apes)
+ Simiiformes (monkeys & apes)||Bigger brains, sharp colour vision and busy social lives
   Platyrrhini (New World monkeys)||capuchins, howler monkeys, spider monkeys, marmosets, uakaris
-  Catarrhini
-   Cercopithecidae (Old World monkeys)
+  Catarrhini||Nostrils close together and pointing down, and the same 32 teeth you have
+   Cercopithecidae (Old World monkeys)||Monkeys of Africa and Asia. Most have tails, but none can hang from them
     Cercopithecinae (baboons, macaques & guenons)||baboons, macaques, mandrill, vervet
     Colobinae (colobus & langurs)||black-and-white colobus, langurs, proboscis monkey
    Hominoidea (apes)||no tail, a broad chest and shoulders built for swinging
     Hylobatidae (gibbons)||siamang
-    Hominidae (great apes)
+    Hominidae (great apes)||Large apes with big brains that can use tools and recognise themselves in a mirror
      Ponginae (orangutans & †Gigantopithecus)||Bornean orangutan, †Gigantopithecus (a 3 m ape)
-     Homininae
+     Homininae||The African apes, and we are one of them
       Gorillini (gorillas)||western and eastern gorillas
-      Hominini
+      Hominini||Chimpanzees and humans split roughly 6 to 7 million years ago
        Panina (chimpanzees & bonobos)||common chimpanzee, bonobo
        Hominina (hominins, human lineage)||humans, †Neanderthals, †Homo erectus, †Australopithecus ('Lucy')
 >>Laurasiatheria
 Eulipotyphla (hedgehogs, moles & shrews)||hedgehog, mole, shrew, solenodon
-Chiroptera (bats)|~55 Ma–now
- Yinpterochiroptera (fruit bats & horseshoe bats)
+Chiroptera (bats)|~55 Ma–now|The only mammals that truly fly, on wings stretched between long fingers
+ Yinpterochiroptera (fruit bats & horseshoe bats)||Big fruit bats that find food by sight and smell, with small horseshoe bats that hunt by echo
   Pteropodidae (fruit bats)||flying foxes, Egyptian fruit bat
   Rhinolophidae (horseshoe bats)||greater horseshoe bat
  Yangochiroptera (microbats)||common vampire bat, pipistrelles, brown bats, Mexican free-tailed bat
-Fereuungulata
- Ferae
+Fereuungulata||Hoofed animals and hunters in one family, with pangolins on the hunters' side
+ Ferae||Meat-eaters and their odd toothless cousins, the pangolins
   Pholidota (pangolins)||ground pangolin
   †Hyaenodonta (hyaenodonts)|~65–9 Ma|Hyaenodon, Megistotherium|d
-  Carnivora (carnivorans)
- Euungulata (hoofed mammals)
+  Carnivora (carnivorans)||Scissor-like cheek teeth for slicing meat, even in the ones that now eat plants
+ Euungulata (hoofed mammals)||Animals that walk on their toenails, which grew into hooves
   †Meridiungulata (South American native ungulates)|~65–0.01 Ma|Toxodon, Macrauchenia|d
-  Perissodactyla (odd-toed ungulates)
-  Artiodactyla (even-toed ungulates & whales)
+  Perissodactyla (odd-toed ungulates)||The weight rests on one big middle toe: one or three toes on each back foot
+  Artiodactyla (even-toed ungulates & whales)||Two main toes on each foot. Whales belong here too: their ancestors had this ankle
 >>Carnivora
 †'Miacoidea' (early carnivorans)|~60–35 Ma|Miacis, viverravids|g
 Feliformia (cat-like)||cats and their relatives: the short-faced branch of the meat-eaters
  †Nimravidae (false sabretooths)|~40–7 Ma|Hoplophoneus, Dinictis
- Felidae (cats)
+ Felidae (cats)||Short faces, night eyes and claws that pull back
   Pantherinae (big cats)||lion, tiger, leopard, jaguar, snow leopard
   Felinae (small cats)||house cat, cheetah, puma, lynx, ocelot
   †Machairodontinae (sabretooth cats)|~15–0.01 Ma|Smilodon, Homotherium
@@ -623,19 +623,19 @@ Feliformia (cat-like)||cats and their relatives: the short-faced branch of the m
  Herpestidae (mongooses)||meerkat, banded mongoose
  Viverridae (civets & genets)||binturong, genet
  Eupleridae (Malagasy carnivorans)||fossa
-Caniformia (dog-like)
- Canidae (dogs)
+Caniformia (dog-like)||The dog-like branch: longer snouts, and claws that stay out
+ Canidae (dogs)||Long-legged runners that hunt by stamina and smell
   Caninae (living dogs & foxes)||grey wolf, domestic dog, coyote, red fox, fennec, African wild dog, †dire wolf
   †Borophaginae (bone-crushing dogs)|~30–2 Ma|Epicyon, Borophagus
  †Amphicyonidae (bear-dogs)|~45–2 Ma|Amphicyon|d
- Arctoidea
+ Arctoidea||Bears, seals, and the weasel and raccoon crowd
   Ursidae (bears)||brown bear, polar bear, giant panda, sun bear, †short-faced bear, †cave bear
-  Pinnipedia (seals & walruses)
+  Pinnipedia (seals & walruses)||Flippers instead of feet. They hunt at sea but rest and give birth on land or ice
    Phocidae (earless seals)||harbour seal, elephant seals, leopard seal
    Otariidae (sea lions & fur seals)||California sea lion
    Odobenidae (walrus)||Odobenus
-  Musteloidea
-   Mustelidae (weasels, badgers & otters)
+  Musteloidea||Small and clever; many of them can defend themselves with a terrible smell
+   Mustelidae (weasels, badgers & otters)||Long bodies, short legs and strong-smelling scent glands
     Basal Mustelidae (badgers, martens & wolverine)||European badger, honey badger, pine marten, wolverine|g
     Lutrinae (otters)||sea otter, giant otter, Eurasian otter
     Mustelinae (weasels, stoats & ferrets)||least weasel, stoat, ferret, minks
@@ -644,7 +644,7 @@ Caniformia (dog-like)
    Ailuridae (red panda)||Ailurus
 >>Perissodactyla
 Equidae (horses)||horse, zebras, donkey, †Eohippus (fox-sized ancestor)
-Ceratomorpha (rhinos & tapirs)
+Ceratomorpha (rhinos & tapirs)||Heavy forest and grassland browsers with three-toed back feet
  Rhinocerotidae (rhinoceroses)||white, black and Sumatran rhinos, †woolly rhino, †Paraceratherium (largest land mammal)
  Tapiridae (tapirs)||Malayan tapir
 †Brontotheriidae (brontotheres, 'thunder beasts')|~50–34 Ma|Megacerops
@@ -652,26 +652,26 @@ Ceratomorpha (rhinos & tapirs)
 >>Artiodactyla
 Tylopoda (camels & llamas)||dromedary, Bactrian camel, llama, alpaca
 Suina (pigs & peccaries)||wild boar, warthog, peccaries
-Cetruminantia
- Ruminantia (ruminants)
+Cetruminantia||Cud-chewers, hippos and whales: DNA put these unlikely relatives together
+ Ruminantia (ruminants)||Stomachs with several rooms: they swallow grass, bring it back up and chew it again
   Tragulidae (mouse deer, chevrotains)||lesser mouse deer
   Antilocapridae (pronghorn)||fastest land animal in the Americas
   Giraffidae (giraffes & okapi)||giraffe, okapi, †Sivatherium
   Cervidae (deer)||moose, elk, reindeer, muntjac, †Irish elk
-  Bovidae (bovids)
+  Bovidae (bovids)||Horns with a bony core that are never shed
    Bovinae (cattle, bison & buffalo)||cattle, American bison, water buffalo, nilgai
    Caprinae (sheep & goats)||sheep, goats, ibex, musk ox
    Antilopinae (gazelles & dwarf antelopes)||gazelles, springbok, blackbuck, dik-dik
    Alcelaphinae (wildebeest & hartebeest)||blue wildebeest, hartebeest, topi
    Hippotraginae (oryxes & sable antelope)||Arabian oryx, gemsbok, sable antelope
- Whippomorpha
+ Whippomorpha||Hippos and whales, each other's closest living relatives
   †Entelodontidae (entelodonts, 'hell pigs')|~37–16 Ma|Daeodon, Entelodon|d
   Hippopotamoidea (hippos & †anthracotheres)||common hippo, pygmy hippo
-  Cetacea (whales & dolphins)|~50 Ma–now
+  Cetacea (whales & dolphins)|~50 Ma–now|Mammals that went back to the sea: they breathe air and their tails beat up and down
 >>Cetacea
 †'Archaeoceti' (walking whales)|~50–25 Ma|Pakicetus, Ambulocetus, Basilosaurus|g
 Mysticeti (baleen whales)||blue whale, humpback, right whales, grey whale
-Odontoceti (toothed whales)
+Odontoceti (toothed whales)||Whales with teeth that hunt by sound, listening for their own clicks to bounce back
  Physeteroidea (sperm whales)||sperm whale, †Livyatan
  Ziphiidae (beaked whales)||Cuvier's beaked whale
  'Platanistoidea' (river dolphins)||Amazon river dolphin, Ganges river dolphin|g

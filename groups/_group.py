@@ -6,19 +6,10 @@ import runpy
 import resvg_py
 from PIL import Image
 
-from _card import ROOT, slugify  # noqa: F401
+from _back import BACK
+from _card import ROOT
 from _plant import *
 
-# Pieces of each member's card that are backdrop or loose props, by position in its drawing.
-BACK = {
-    "accipitridae": (), "agaricomycetes": (0, 1), "alligatoridae": (0, 1, 2), "amoebozoa": (0, 1, *range(4, 27)), "anthophila": tuple(range(12)),
-    "asteraceae": (0, 1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17), "bacillota": tuple(range(8)), "caelifera": (0, 1, 2, 3), "carcharhiniformes": (0, 1, 2, 3, 4, 5, 6),
-    "chasmosaurinae": (0, 1, 2), "ciliophora": (0, 1, 14, 15, 16, 17, 18), "coccinellidae": (0, 1, 2, 3, 4, 5), "corvidae": (2, 3, 4, 5), "crocodylidae": (0, 37, 38, *range(39, 46)),
-    "cyanobacteriota": (0, 1, 2, 3, 4, 5, *range(56, 68)), "diplodocidae": (0, 1, 2), "elephantidae": (0, 1, 2), "formicidae": (0, 1, 2, 14), "gammaproteobacteria": (0,),
-    "gavialidae": (0, 1, 2), "gorillini": (0, 1, 2), "herpestidae": (0, 1, 2, 5, 6, 7), "hominina": (0, 1, 2), "hyaenidae": (0, 1, 2),
-    "hylidae": (0, 1, 2, 3, 4, 5, 6, 7, 8), "hylobatidae": (2, 3, 4, 5, 6), "orchidaceae": (0, 1, 2, 3, 4, 5, 6), "odonata": (0, 1, 2, 3, 4), "panina": (0, 1, 2, 5),
-    "pantherinae": (0, 1, 2), "papilionidae": tuple(range(9)), "ponginae": (0, 1, 2, 3, 4), "rosaceae": (0, 1, 2, 3, 4, 5, 6), "spirochaetota": (0, 1, 2, 3, 4, 5, 6, 7),
-    "stegosauria": (0, 1, 2), "testudinidae": (0, 1, 2, 3, 4, 5, 6, 7), "tyrannosaurinae": (0, 1, 2), "viverridae": (0, 1, 2, 5, 6, 7, 8, 9)}
 
 
 def pieces(slug):
@@ -47,3 +38,32 @@ def member(slug, x, y, h, flip=False, only=None, rot=0):
     a, b, c, d = Image.open(io.BytesIO(bytes(seen))).getchannel("A").getbbox()
     s = h / (d - b)
     return f'<g transform="translate({x} {y}) rotate({rot}) scale({-s if flip else s:.4f} {s:.4f}) translate({-(a + c) / 2} {-d})">{art}</g>'
+
+
+GREY = "#ece9e3", "#dcd7cd", "#c2baab", "#a69e8d"
+SAVANNA = "#f3ecd2", "#dccf9a", "#c9b26a", "#a98f4e"
+FOREST = "#dcebd2", "#a9c79a", "#7a9a55", "#5c7c42"
+DUSK = "#3b3f63", "#2f3352", "#272a45", "#20233a"
+SNOW = "#d5e6f0", "#c0d8e6", "#f4f9fc", "#dbe9f2"
+
+
+def field(y, sky="#d9ecf3", hill="#b5d3b0", top="#7faa55", base="#5f8a40"):
+    """Open land with its horizon at `y`, so a back row of animals has ground to stand on."""
+    return (f'<rect width="448" height="333" fill="{sky}"/><path d="M0 {y + 8} C90 {y - 22} 170 {y + 4} 250 {y} C320 {y - 4} 380 {y - 18} 448 {y - 4} V333 H0Z" fill="{hill}"/>'
+            f'<path d="M0 262 C120 250 320 258 448 266 V333 H0Z" fill="{top}"/><path d="M0 306 C120 296 320 300 448 308 V333 H0Z" fill="{base}"/>')
+
+
+def bough(d, w=15):
+    """Branch along path `d`."""
+    return line(d, w, "#6b4a30") + line(d, w * .3, "#8a6444")
+
+
+def trunk_at(x, w, colour="#8a6a48"):
+    """Tree trunk from top to bottom of the panel."""
+    return f'<path d="M{x} -4 H{x + w} L{x + w + 8} 337 H{x - 8}Z" fill="{colour}"/><path d="M{x} -4 h{w * .3:.0f} l-6 341 H{x - 8}Z" fill="{mix(colour, "#ffffff", .2)}"/>'
+
+
+def pool(y, colour="#6fb3c8", foam="#b5dfe9"):
+    """Water in front, from `y` down."""
+    return (f'<path d="M0 {y} C70 {y - 10} 130 {y + 8} 210 {y} C290 {y - 8} 360 {y + 8} 448 {y - 2} V333 H0Z" fill="{colour}"/>'
+            + line(f"M24 {y + 18} h54 M300 {y + 16} h70 M150 {y + 30} h50", 4, foam))
