@@ -1,0 +1,9 @@
+"""Wheat rust: orange blisters splitting a wheat leaf and dusting the wind with spores."""
+from _germ import *
+
+pus = lambda x, y, r, s=1: at(x, y, r, '<ellipse rx="26" ry="11" fill="#a8421c"/><ellipse rx="21" ry="7.500" fill="#f0862c"/>' + spots([(-14, 0, 3), (-6, -3, 3), (-4, 3, 3), (4, 0, 3), (12, -2, 3), (12, 4, 2.4)], "#f7b45c"), s)
+urd = lambda x, y, r, s: at(x, y, r, line(" ".join(f"M{24 * cos(radians(a)):.0f} {32 * sin(radians(a)):.0f} l{7 * cos(radians(a)):.0f} {7 * sin(radians(a)):.0f}" for a in range(0, 360, 20)), 4, "#a8421c") + ball_germ(0, 0, 25, "#f0862c", 0, 9, 33), s)
+ear = lambda x, y, r, s: at(x, y, r, line("M0 0 V240", 6, "#c9a83c") + "".join(line(f"M{k * 9} {-10 - i * 20} L{k * 32} {-66 - i * 20}", 2.6, "#e0c464") + at(k * 9, -4 - i * 20, k * 24, '<path d="M0 8 C-10 0 -10 -18 0 -26 C10 -18 10 0 0 8Z" fill="#e8c04c" stroke="#b88a24" stroke-width="2"/>') for i in range(6) for k in (1, -1)), s)
+blade = '<path d="M-10 262 C100 190 250 170 458 60 V128 C300 236 140 270 -10 330Z" fill="#6fa345"/><path d="M-10 298 C120 236 280 206 458 94 V128 C300 236 140 270 -10 330Z" fill="#5a8f3a"/>' + line("M-10 294 C120 230 280 200 458 94", 5, "#b8d98a") + line("M-10 278 C120 214 280 184 458 78 M-10 312 C120 252 280 220 458 110", 2.4, "#96c06c")
+ART = f"""{close("#e6e3c4", "#f3f1dc")}{ear(80, 170, -8, .96)}{ear(172, 140, 4, 1)}{blade}{pus(70, 262, -24, 1.05)}{pus(142, 220, -18, 1.1)}{pus(160, 252, -18, .9)}{pus(236, 196, -20, 1.1)}{pus(258, 226, -26, .86)}{pus(318, 160, -26, 1.1)}{pus(344, 184, -30, .9)}{pus(400, 118, -30, 1)}{urd(290, 74, 20, .9)}{urd(358, 48, -24, .62)}{urd(364, 266, 34, 1.14)}{urd(276, 296, -20, .74)}{urd(424, 200, 10, .56)}{spots([(246, 120, 5), (262, 40, 4), (320, 30, 4), (410, 30, 5), (226, 80, 4), (420, 300, 5), (320, 250, 4), (216, 306, 4)], "#f0862c")}"""
+save(__file__, ART)

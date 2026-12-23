@@ -1,0 +1,6 @@
+"""Jakobid: a grooved bean that sweeps bacteria into its mouth, powered by the most bacteria-like mitochondria known."""
+from _germ import *
+
+mito = lambda x, y, r, s: at(x, y, r, '<rect x="-34" y="-18" width="68" height="36" rx="18" fill="#f0905c" stroke="#a8482c" stroke-width="4"/>' + line("M-22 -14 V4 M-10 14 V-6 M2 -14 V4 M14 14 V-6 M24 -10 V2", 4, "#a8482c"), s)
+ART = f"""{close("#dce8f0", "#edf4f8")}{whip(246, 84, -34, 170, "#4f6f9c", 11, 48, 5)}{whip(236, 92, 96, 220, "#4f6f9c", 9, 52, 5)}{skin("M232 66 C140 58 92 116 98 184 C104 252 170 294 240 282 C306 270 330 214 316 160 C304 112 280 70 232 66Z", "#6fa8c9", 8)}<path d="M242 88 C204 124 200 214 240 262 C276 236 290 200 284 160 C278 124 264 100 242 88Z" fill="#dff0f8" stroke="#3f7496" stroke-width="4"/>{whip(236, 92, 88, 176, "#4f6f9c", 9, 52, 5)}{nucleus(178, 118, 22, "#6f4fa8")}{mito(150, 184, -76, 1)}{mito(190, 236, 34, .86)}{rod([(262, 150, 7), (270, 170, 7)], "#e0a83c")}{rod([(250, 206, 7), (262, 220, 7)], "#e0a83c")}{rod([(344, 120, 8), (366, 132, 8)], "#e0a83c")}{rod([(372, 196, 8), (390, 180, 8)], "#e0a83c")}{rod([(336, 256, 8), (360, 260, 8)], "#e0a83c")}{rod([(60, 90, 8), (76, 74, 8)], "#e0a83c")}{line("M352 144 q-20 12 -44 14", 4, "#ffffff")}"""
+save(__file__, ART)
