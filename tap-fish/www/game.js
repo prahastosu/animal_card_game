@@ -144,7 +144,7 @@ function react(f) {
   f.dart = 1;
   splash(f.x, f.y, 5);
   if (f.a.from === "tetraodontiformes") f.puff = 2.2;
-  else if (f.a.from === "octopodiformes" || f.a.from === "decapodiformes")
+  else if (/^(?!Dumbo|Vampire).*(octopus|squid|cuttlefish)$/i.test(f.a.name))  // those two have no ink
     for (let i = 0; i < 12; i++) bits.push({ kind: "ink", x: f.x, y: f.y, vx: rnd(-45, 45), vy: rnd(-35, 45), r: rnd(14, 30), life: 1.8 });
   if (f.a.move !== "crawl") f.goalY = rnd(.15, .75) * H;
 }

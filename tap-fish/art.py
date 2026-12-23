@@ -17,6 +17,7 @@ from _card import load_tree  # noqa: E402
 from _group import pieces  # noqa: E402
 
 from draw import DRAWN  # noqa: E402
+from draw_sea import SEA  # noqa: E402
 
 
 def tint(hue, sat=1, light=0, when=lambda h, s, l: s > .15):
@@ -193,7 +194,22 @@ ANIMALS = {
         "Red sea urchin": (0.18, [(1, tint(350, 1.05, -.08))])}),
     "holothuroidea": ("crawl", {"Sea apple": (0.15, [OWN])}, {"alone": True}),
     "nudibranchia": ("crawl", {"Blue dragon": (0.03, [OWN])}, {"turn": -45}),
+    "otariidae": ("crawl", {"California sea lion": (2.2, [OWN])}),
+    "odobenidae": ("crawl", {"Walrus": (3.2, [OWN])}),
+    "phocoenidae": ("swim", {"Vaquita": (1.4, [OWN])}),
+    "hexanchiformes": ("swim", {"Frilled shark": (1.6, [OWN])}),
+    "acipenseriformes": ("swim", {"Beluga sturgeon": (3.5, [OWN])}, {"turn": -18}),
+    "petromyzontiformes": ("swim", {"Sea lamprey": (0.8, [OWN])}),
+    "myxini": ("swim", {"Hagfish": (0.5, [OWN])}),
+    "gobiiformes": ("crawl", {"Mudskipper": (0.15, [OWN])}),
+    "cardiida-venerida": ("crawl", {"Giant clam": (1.2, [OWN])}),
+    "pectinidae": ("drift", {"Scallop": (0.1, [OWN])}, {"turn": -50}),
+    "vetigastropoda": ("crawl", {"Red abalone": (0.25, [OWN])}),
+    "polyplacophora": ("crawl", {"Chiton": (0.08, [OWN])}),
+    "pycnogonida": ("crawl", {"Sea spider": (0.3, [OWN])}),
 }
+DRAWN |= {name: art for name, (*_, art) in SEA.items()}
+ANIMALS |= {name: (move, {name: (length, [OWN])}) for name, (move, length, _) in SEA.items()}
 SIDE = 512
 
 
