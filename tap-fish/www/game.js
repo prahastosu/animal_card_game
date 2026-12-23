@@ -1,6 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const LIMITS = [5, 10, 20, 30, 40], RARE = 1 / 15, NEW_BOOST = 5;
+const LIMITS = [5, 10, 20, 30, 40], NEW_BOOST = 5;
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -28,9 +28,7 @@ function lot(weights) {
   return Math.max(0, weights.findIndex(w => (r -= w) < 0));
 }
 function pick(found) {
-  const rare = Math.random() < RARE;
-  const pool = ANIMALS.filter(a => !!a.extinct === rare);
-  return pool[lot(pool.map(a => found.has(a.id) ? 1 : NEW_BOOST))];
+  return ANIMALS[lot(ANIMALS.map(a => found.has(a.id) ? 1 : NEW_BOOST))];
 }
 
 // ---- sound ----
@@ -102,9 +100,10 @@ function picture(a, form) {
     im.src = src;
   });
 }
-/** Size the animal for this screen and paint its own copy. */
+/** Every animal of a species is the same size. True scale cannot fit (a blue whale is 800 sea slugs long),
+ *  so lengths are squeezed: longer animals are always drawn longer, but 10 times the length shows as twice as long. */
 function dress(f) {
-  const k = clamp(Math.min(W, H) * .25, 80, 210) * f.a.size * f.grow / Math.max(f.a.w, f.a.h);
+  const k = clamp(Math.min(W, H) * .245, 78, 190) * f.a.length ** .3 / Math.max(f.a.w, f.a.h);
   f.w = f.a.w * k; f.h = f.a.h * k;
   f.skin = document.createElement("canvas");
   f.skin.width = Math.ceil(f.w * DPR); f.skin.height = Math.ceil(f.h * DPR);
@@ -113,7 +112,7 @@ function dress(f) {
 }
 function make(a, im, x, y) {
   const f = {
-    a, im, x, y, grow: rnd(.82, 1.18), age: 0, phase: rnd(0, 7), dart: 0, puff: 0,
+    a, im, x, y, row: rnd(0, .035), age: 0, phase: rnd(0, 7), dart: 0, puff: 0,
     dir: Math.random() < .5 ? -1 : 1, vy: 0, goalY: y, leaving: false,
     speed: a.move === "swim" ? rnd(38, 75) : a.move === "drift" ? rnd(10, 22) : rnd(8, 20),
   };
@@ -135,9 +134,8 @@ async function add(x, y) {
   try { im = await picture(a, lot(a.forms)); } catch (e) { console.error(e); return; }
   fish.push(make(a, im, x, y));
   trim();
-  if (a.extinct) for (let i = 0; i < 16; i++) bits.push({ kind: "star", x, y, vx: rnd(-130, 130), vy: rnd(-130, 130), r: rnd(5, 11), life: 1.3 });
   if (fresh) {
-    chime(a.extinct ? [523, 659, 784, 1047, 1319] : [523, 659, 784]);
+    chime([523, 659, 784]);
     flyToBook(a, x, y);
   }
 }
@@ -168,7 +166,7 @@ function move(f, dt) {
   }
   f.face += clamp(f.dir - f.face, -dt * 5, dt * 5);
   if (crawl) {
-    const floor = sandY(f.x) + H * .07 - f.h / 2 + f.grow * H * .02;
+    const floor = sandY(f.x) + H * .07 - f.h / 2 + f.row * H;
     f.y = f.y < floor - 3 ? Math.min(floor, f.y + (120 + H * .2) * dt) : floor - Math.sin(Math.min(1, f.dart) * Math.PI) * 45;
   } else {
     if (!f.leaving && Math.random() < dt / 5) f.goalY = f.y + rnd(-.2, .2) * H;
@@ -218,12 +216,9 @@ function drawBits(dt) {
     if (b.kind === "bubble") {
       b.vx *= 1 - dt * 2; b.vy -= 30 * dt;
       ctx.arc(b.x, b.y, b.r, 0, 7); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.stroke();
-    } else if (b.kind === "ink") {
+    } else {
       b.r += 14 * dt;
       ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fillStyle = "#2b2146"; ctx.fill();
-    } else {
-      for (let k = 0; k < 8; k++) { const r = k % 2 ? b.r * .35 : b.r, q = k * Math.PI / 4; ctx.lineTo(b.x + Math.cos(q) * r, b.y + Math.sin(q) * r); }
-      ctx.fillStyle = "#fff3a0"; ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
@@ -245,6 +240,9 @@ function drawSea() {
   }
 }
 
+/** Big animals swim behind small ones, so nobody is hidden. */
+const bigFirst = () => [...fish].sort((a, b) => b.a.length - a.a.length);
+
 // ---- frame loop ----
 let last = 0, bigFish = null;
 function frame(now) {
@@ -255,7 +253,7 @@ function frame(now) {
     for (const f of fish) move(f, dt);
     for (let i = fish.length; i--;) if (fish[i].leaving && (fish[i].x < -fish[i].w || fish[i].x > W + fish[i].w)) fish.splice(i, 1);
     if (Math.random() < dt * .7) bits.push({ kind: "bubble", x: rnd(0, W), y: H * .86, vx: 0, vy: -50, r: rnd(3, 7), life: 6 });
-    for (const f of fish) draw(ctx, f);
+    for (const f of bigFirst()) draw(ctx, f);
     drawBits(dt);
   } else if (bigFish) {
     const c = $("big").firstElementChild, g = c.getContext("2d");
@@ -272,7 +270,7 @@ function frame(now) {
 sea.addEventListener("pointerdown", e => {
   if (e.button) return;
   const x = e.clientX, y = e.clientY;
-  const hit = [...fish].reverse().find(f => !f.leaving && ((x - f.x) / Math.max(f.w * .45, 26)) ** 2 + ((y - f.y) / Math.max(f.h * .45, 26)) ** 2 < 1);
+  const hit = bigFirst().reverse().find(f => !f.leaving && ((x - f.x) / Math.max(f.w * .45, 26)) ** 2 + ((y - f.y) / Math.max(f.h * .45, 26)) ** 2 < 1);
   if (hit) react(hit); else add(x, y);
 });
 $("limit").onclick = () => {
@@ -302,7 +300,7 @@ function openBook() {
   $("grid").replaceChildren(...ANIMALS.map(a => {
     const b = document.createElement("button"), im = new Image(), known = save.found.has(a.id);
     im.src = file(a); im.alt = ""; im.loading = "lazy";
-    b.classList.toggle("unknown", !known); b.classList.toggle("rare", !!a.extinct);
+    b.classList.toggle("unknown", !known);
     b.setAttribute("aria-label", known ? a.name : "Not found yet");
     b.disabled = !known;
     b.append(im);

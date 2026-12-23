@@ -20,6 +20,13 @@ const { chromium } = require("playwright");
   await page.waitForFunction(() => fish.length === 1);
   assert.equal(await page.evaluate(() => save.found.size), 1, "first tap finds an animal");
 
+  // longer animals are drawn longer, the same size every time, and the longest fits the screen
+  const sizes = await page.evaluate(() => Promise.all(ANIMALS.map(async a => { const [f, g] = [make(a, await picture(a, 0), 0, 0), make(a, await picture(a, 0), 0, 0)]; return [a.length, Math.max(f.w, f.h), Math.max(g.w, g.h)]; })));
+  sizes.sort((a, b) => a[0] - b[0]);
+  assert.ok(sizes.every((s, i) => s[1] === s[2] && (!i || s[1] >= sizes[i - 1][1] - 1e-6)), "sizes follow real length");
+  console.log(`${sizes.length} species, drawn ${Math.round(sizes[0][1])} to ${Math.round(sizes.at(-1)[1])} px long`);
+  assert.ok(sizes.at(-1)[1] < 412 * .75);
+
   // tapping an animal makes it react and adds nothing
   await page.waitForTimeout(500);
   await page.evaluate(() => sea.dispatchEvent(new PointerEvent("pointerdown", { clientX: fish[0].x, clientY: fish[0].y })));
@@ -60,8 +67,8 @@ const { chromium } = require("playwright");
   assert.equal(await page.evaluate(() => save.found.size), found);
   assert.deepEqual(await page.evaluate(() => ["{", "null", "7", '{"found":["x",3],"limit":9999,"sound":1}'].map(t => { const s = readSave(t); return [s.found.size, s.limit, s.sound]; })), Array(4).fill([0, 20, true]));
 
-  const taps = await page.evaluate(() => { let all = []; for (let i = 0; i < 300; i++) { const f = new Set(); let n = 0, living; while (f.size < ANIMALS.length) { f.add(pick(f).id); n++; if (!living && ANIMALS.every(a => a.extinct || f.has(a.id))) living = n; } all.push([living, n]); } return [0, 1].map(k => Math.round(all.reduce((s, a) => s + a[k], 0) / 300)); });
-  console.log(`average taps to find every living species: ${taps[0]}, to fill the book: ${taps[1]}`);
+  const taps = await page.evaluate(() => { let all = []; for (let i = 0; i < 300; i++) { const f = new Set(); let n = 0; while (f.size < ANIMALS.length) { f.add(pick(f).id); n++; } all.push(n); } return Math.round(all.reduce((s, n) => s + n, 0) / 300); });
+  console.log(`average taps to fill the book: ${taps}`);
 
   // turning the phone keeps every animal on the screen
   await page.evaluate(async () => { for (let i = 0; i < 12; i++) await add(rnd(40, W - 40), rnd(80, H * .7)); });
