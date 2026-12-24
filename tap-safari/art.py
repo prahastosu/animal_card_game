@@ -4,7 +4,7 @@ import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from draw_more import DRAWN, SCENERY  # first, it puts the card tools on the path
+from draw_small import DRAWN, SCENERY  # first, it puts the card tools on the path
 from PIL import Image
 from _back import BACK
 from _card import load_tree
@@ -20,12 +20,19 @@ import facts as sea  # noqa: E402 -- the stories of Tap Fish
 REGION, FOOD = sea.REGION | REGION, sea.FOOD | FOOD
 DARK = lambda h, s, l: (h, s * .6, l * .42)  # noqa: E731
 # Real colour forms and other changes, by species: one recolour rule per form.
-COLOURS = {"Leopard": (None, DARK), "Grey wolf": (None, DARK), "Arctic hare": (lambda h, s, l: (h, s * .15, l if l < .2 else .72 + l * .28),), "Nile crocodile": (tint(52, 1.5, .05, lambda h, s, l: 60 < h < 200 and l < .7),)}
+COLOURS = {
+    "Antarctic fur seal": (lambda h, s, l: (h, s * .55, l * .85),), "Eastern grey kangaroo": (tint(32, .22, .02),), "Emu": (lambda h, s, l: (28, min(1, s * 1.5 + .08), l * .72),),
+    "Brown pelican": (lambda h, s, l: (30, .28, l * .5) if s < .5 and l > .55 else (h, s, l),), "Pygmy hippopotamus": (lambda h, s, l: (280, s * .4, l * .55),),
+    "Blue-and-yellow macaw": (lambda h, s, l: (46, s, min(.9, l + .06)) if s > .3 and (h < 20 or h > 340) else (h, s, l),), "Hyacinth macaw": (tint(226, .9, -.03, lambda h, s, l: s > .3),),
+    "Blue poison dart frog": (tint(212, .95, 0, lambda h, s, l: s > .25),), "Golden poison frog": (tint(47, 1.1, .04, lambda h, s, l: s > .25),),
+    "Common blue morpho": (tint(207, 1, .02, lambda h, s, l: s > .5),), "Common green birdwing": (tint(138, .7, -.18, lambda h, s, l: s > .4 and l > .5),),
+    "Common frog": (tint(34, .8, 0, lambda h, s, l: 45 < h < 160),), "Common brimstone": (lambda h, s, l: (58, .85, l * .72 if l > .6 else .5),),
+    "Leopard": (None, DARK), "Grey wolf": (None, DARK), "Arctic hare": (lambda h, s, l: (h, s * .15, l if l < .2 else .72 + l * .28),), "Nile crocodile": (tint(52, 1.5, .05, lambda h, s, l: 60 < h < 200 and l < .7),)}
 TURN = {"Seven-spot ladybird": 55, "Striped shield bug": 60, "Green tiger beetle": 40, "Rosalia longicorn": 20, "Common earwig": 140, "Mexican redknee tarantula": 55, "Wolf spider": 35, "Camel spider": 35, "Emperor dragonfly": 62,
         "African clawed frog": 10, **dict.fromkeys(("Emperor penguin", "King penguin", "Chinstrap penguin", "Southern rockhopper penguin", "Little penguin", "African penguin"), -80),
         "Common kingfisher": -35, "Peregrine falcon": -30, "Chinese softshell turtle": 50}
 # their card also shows dust, prey or sound waves beside them
-ALONE = {"Cheetah", "Thomson's gazelle", "Lowland streaked tenrec", "Greater horseshoe bat", "Western diamondback rattlesnake", "Eurasian curlew", "Edible frog", "Agave", "Saguaro cactus"}
+ALONE = {"Cheetah", "Thomson's gazelle", "Lowland streaked tenrec", "Greater horseshoe bat", "Western diamondback rattlesnake", "Eurasian curlew", "Edible frog", "Common frog", "Agave", "Saguaro cactus"}
 TAPS = "", "spray", "stink", "curl", "shake", "leap"
 MOVES = "walk", "run", "hop", "waddle", "slither", "stay", "swim", "fly", "wing", "glide", "flutter", "climb", "hang", "perch"
 
