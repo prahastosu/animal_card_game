@@ -5,7 +5,7 @@ import unicodedata
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from draw_night import DRAWN, SCENERY  # first, it puts the card tools on the path
+from draw_home import DRAWN, SCENERY  # first, it puts the card tools on the path
 from PIL import Image
 from _back import BACK
 from _card import load_tree
@@ -22,6 +22,8 @@ REGION, FOOD = sea.REGION | REGION, sea.FOOD | FOOD
 DARK = lambda h, s, l: (h, s * .6, l * .42)  # noqa: E731
 # Real colour forms and other changes, by species: one recolour rule per form.
 COLOURS = {
+    "Pet rabbit": (lambda h, s, l: (30, s * .2, min(.98, .3 + l * .8)) if l > .16 else (h, s, l), lambda h, s, l: (24, s * .5, l * .45), lambda h, s, l: (26, min(1, s * 1.7), l * 1.02)),
+    "Giant African snail": (lambda h, s, l: (24, s * .8, l * .72),),
     "Blind cave crayfish": (lambda h, s, l: (24, s * .35, l if l < .12 else .66 + l * .32),),
     "Antarctic fur seal": (lambda h, s, l: (h, s * .55, l * .85),), "Eastern grey kangaroo": (tint(32, .22, .02),), "Emu": (lambda h, s, l: (28, min(1, s * 1.5 + .08), l * .72),),
     "Brown pelican": (lambda h, s, l: (30, .28, l * .5) if s < .5 and l > .55 else (h, s, l),), "Pygmy hippopotamus": (lambda h, s, l: (280, s * .4, l * .55),),

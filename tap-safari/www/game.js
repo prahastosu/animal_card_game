@@ -36,6 +36,10 @@ const PLACES = {
     start: [["oak", .86, 0], ["spruce", .1, .02], ["moonflower", .62, .12], ["glowing-mushrooms", .16, .5], ["fern", .88, .72], ["fallen-log", .45, .9]] },
   cave: { name: "Cave", icon: "bumblebee-bat", sky: ["#5d4c5e", "#9c8088"], hills: ["#8a7078", "#7d656e"], ground: ["#b09a92", "#857069"], speck: "#6d5a56", water: ["#5fc0c4", "#2a7f96"], shore: "#cbb8ac",
     start: [["stone-column", .88, 0], ["stalagmite", .12, .03], ["amethyst-crystals", .58, .1], ["stalagmite", .3, .3], ["amethyst-crystals", .92, .4]] },
+  farm: { name: "Farm", icon: "cow", sky: ["#7fcdf2", "#fdf4d2"], hills: ["#a9cf6a", "#93bf58"], ground: ["#a4cf5e", "#6fa03c"], speck: "#5c8a32",
+    start: [["barn", .84, 0], ["apple-tree", .12, .04], ["wooden-fence", .46, .06], ["corn", .1, .42], ["hay-bale", .88, .48], ["pumpkin", .14, .9]] },
+  city: { name: "City", icon: "cat", sky: ["#8ccbee", "#fdeedd"], hills: ["#97c57a", "#82b368"], ground: ["#ddd3c6", "#b5a898"], speck: "#9c8f80",
+    start: [["house", .84, 0], ["street-lamp", .3, .08], ["oak", .1, .02], ["park-bench", .52, .14], ["fire-hydrant", .9, .5], ["pansy", .12, .8]] },
 };
 
 // ---- saved progress ----
@@ -105,6 +109,12 @@ const VOICES = {
   quack: () => often(2, .2, t => tone(430, 260, t, .16, .1, "sawtooth")),
   croak: k => often(6, .05, t => tone(210 * k, 150 * k, t, .045, .13, "square")),
   rattle: () => often(9, .045, t => tone(1900, 900, t, .03, .07, "square")),
+  moo: k => { tone(170 * k, 210 * k, 0, .25, .13, "sawtooth"); tone(210 * k, 115 * k, .24, .8, .13, "sawtooth"); },
+  baa: k => often(7, .075, (t, i) => tone((i % 2 ? 390 : 440) * k, (i % 2 ? 440 : 380) * k, t, .08, .08, "sawtooth")),
+  oink: k => often(3, .2, t => { tone(190 * k, 330 * k, t, .08, .1, "sawtooth"); tone(330 * k, 150 * k, t + .07, .09, .1, "square"); }),
+  bark: k => often(2, .26, t => { tone(480 * k, 210 * k, t, .13, .16, "sawtooth"); tone(240 * k, 120 * k, t, .1, .1, "square"); }),
+  meow: k => { tone(480 * k, 860 * k, 0, .22, .13, "triangle"); tone(860 * k, 430 * k, .2, .45, .15, "triangle"); },
+  crow: () => [[520, 700, 0, .12], [700, 760, .15, .1], [640, 980, .28, .2], [980, 560, .47, .6]].forEach(([a, b, t, len]) => tone(a, b, t, len, .07, "sawtooth")),
   hiss: () => often(14, .03, t => tone(rnd(3200, 5200), rnd(3200, 5200), t, .04, .035, "sawtooth")),
 };
 const speak = a => a.voice ? VOICES[a.voice](clamp(a.length ** -.2, .75, 1.6)) : swish();
@@ -180,6 +190,24 @@ const SCENERY = {
       for (let i = 0; i < n; i++) { const x = w * (i + .5) / n, r = w / n * .56, y = h * (.04 + (i * 5 % 7) / 7 * long); b.beginPath(); b.moveTo(x - r, 0); b.quadraticCurveTo(x - r * .2, y * .5, x, y); b.quadraticCurveTo(x + r * .2, y * .5, x + r, 0); b.fill(); }
     }
   },
+  farm(b, w, h) {
+    sun(b, w, h, .22, .17, .08, "#ffe88a"); clouds(b, w, h, [[.66, .12, 1.1], [.4, .24, .7], [.95, .25, .7]]);
+    // fields on the far hill, and a windmill
+    ["#e3cf6a", "#8fbf58", "#cdb25a", "#a6cc68", "#e3cf6a", "#8fbf58"].forEach((c, i) => { b.fillStyle = c; b.beginPath(); b.moveTo(w * (.5 + (i - 3) * .06), h * .32); b.lineTo(w * (.5 + (i - 2) * .06), h * .32); b.lineTo(w * (.5 + (i - 2) * .24), h * .46); b.lineTo(w * (.5 + (i - 3) * .24), h * .46); b.fill(); });
+    const r = Math.min(w, h) * .11, x = w * .56, y = h * .25;
+    b.fillStyle = "#f6efe2"; b.beginPath(); b.moveTo(x - r * .24, y); b.lineTo(x + r * .24, y); b.lineTo(x + r * .42, h * .36); b.lineTo(x - r * .42, h * .36); b.fill();
+    b.fillStyle = "#b8503c"; b.beginPath(); b.arc(x, y, r * .27, Math.PI, 0); b.fill();
+    b.strokeStyle = "#8a6a50"; b.lineWidth = r * .1; for (let i = 0; i < 4; i++) { const a = .5 + i * Math.PI / 2; b.beginPath(); b.moveTo(x, y); b.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); b.stroke(); b.fillStyle = "#ffffffcc"; b.save(); b.translate(x, y); b.rotate(a); b.fillRect(r * .3, 0, r * .7, r * .24); b.restore(); }
+  },
+  city(b, w, h) {
+    sun(b, w, h, .24, .15, .07, "#fff0a0"); clouds(b, w, h, [[.62, .1, 1], [.9, .2, .7]]);
+    // two rows of towers with windows
+    for (const [n, top, colour, pane] of [[7, .15, "#a9c0d6", "#c9dbea"], [6, .24, "#7f9cba", "#ffe9a8"]]) for (let i = 0; i < n; i++) {
+      const s = w / n, x = i * s + s * .08, y = h * (top + (i * 5 % 7) * .015), wide = s * .84;
+      b.fillStyle = colour; b.fillRect(x, y, wide, h * .5 - y);
+      b.fillStyle = pane; for (let q = y + s * .15; q < h * .42; q += s * .27) for (let k = 0; k < 3; k++) if ((i * 3 + k * 5 + Math.round(q / s * 4)) % 4) b.fillRect(x + wide * (.16 + k * .26), q, wide * .16, s * .14);
+    }
+  },
 };
 function paint(b, id, w, h) {
   const p = PLACES[id], shade = (colours, y0, y1) => { const g = b.createLinearGradient(0, y0, 0, y1); colours.forEach((c, i) => g.addColorStop(i, c)); return g; };
@@ -227,8 +255,8 @@ function picture(a, form) {
 /** Every animal of a species is the same size. True scale cannot fit (an elephant is 300 frogs long),
  *  so lengths are squeezed: longer animals are always drawn longer, but 10 times the length shows as twice as long. */
 function dress(f) {
-  const k = clamp(Math.min(W, H) * .27, 84, 210) * (PLACES[save.place].zoom || 1) * f.a.length ** .3 / Math.max(f.a.w, f.a.h);
-  f.w = f.a.w * k; f.h = f.a.h * k;
+  const k = clamp(Math.min(W, H) * .27, 84, 210) * (PLACES[save.place].zoom || 1) * f.a.length ** .3 / Math.max(f.im.width, f.im.height);  // every form has its own outline
+  f.w = f.im.width * k; f.h = f.im.height * k;
   f.skin = document.createElement("canvas");
   f.skin.width = Math.ceil(f.w * DPR); f.skin.height = Math.ceil(f.h * DPR);
   f.skin.getContext("2d").drawImage(f.im, 0, 0, f.skin.width, f.skin.height);
