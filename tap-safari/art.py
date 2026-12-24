@@ -1,10 +1,11 @@
 """Cut the game's animals out of the cards and draw.py: www/art/<species>-<form>.webp and www/animals.js. Run after changing a card, a drawing or species.py."""
 import json
 import sys
+import unicodedata
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from draw_small import DRAWN, SCENERY  # first, it puts the card tools on the path
+from draw_night import DRAWN, SCENERY  # first, it puts the card tools on the path
 from PIL import Image
 from _back import BACK
 from _card import load_tree
@@ -21,6 +22,7 @@ REGION, FOOD = sea.REGION | REGION, sea.FOOD | FOOD
 DARK = lambda h, s, l: (h, s * .6, l * .42)  # noqa: E731
 # Real colour forms and other changes, by species: one recolour rule per form.
 COLOURS = {
+    "Blind cave crayfish": (lambda h, s, l: (24, s * .35, l if l < .12 else .66 + l * .32),),
     "Antarctic fur seal": (lambda h, s, l: (h, s * .55, l * .85),), "Eastern grey kangaroo": (tint(32, .22, .02),), "Emu": (lambda h, s, l: (28, min(1, s * 1.5 + .08), l * .72),),
     "Brown pelican": (lambda h, s, l: (30, .28, l * .5) if s < .5 and l > .55 else (h, s, l),), "Pygmy hippopotamus": (lambda h, s, l: (280, s * .4, l * .55),),
     "Blue-and-yellow macaw": (lambda h, s, l: (46, s, min(.9, l + .06)) if s > .3 and (h < 20 or h > 340) else (h, s, l),), "Hyacinth macaw": (tint(226, .9, -.03, lambda h, s, l: s > .3),),
@@ -35,6 +37,11 @@ TURN = {"Seven-spot ladybird": 55, "Striped shield bug": 60, "Green tiger beetle
 ALONE = {"Cheetah", "Thomson's gazelle", "Lowland streaked tenrec", "Greater horseshoe bat", "Western diamondback rattlesnake", "Eurasian curlew", "Edible frog", "Common frog", "Agave", "Saguaro cactus"}
 TAPS = "", "spray", "stink", "curl", "shake", "leap"
 MOVES = "walk", "run", "hop", "waddle", "slither", "stay", "swim", "fly", "wing", "glide", "flutter", "climb", "hang", "perch"
+
+
+def plain(name):
+    """The id of an animal: ASCII only, as it is also a file name."""
+    return key_of(unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode())
 
 
 def words(text):
@@ -54,7 +61,7 @@ def pictures(slugs, name):
         slug, _, weight = slug.partition("*")
         rule = COLOURS.get(name, ())[n:n + 1]
         im = picture(recolour(drawing(slug), rule[0]) if rule and rule[0] else drawing(slug), name, TURN.get(name, 0), name in ALONE)
-        im.save(HERE / f"www/art/{key_of(name)}-{n}.webp", quality=82, method=4)
+        im.save(HERE / f"www/art/{plain(name)}-{n}.webp", quality=82, method=4)
         size = size or im.size
         share.append(float(weight or 1))
     return {"w": size[0], "h": size[1], "forms": share}
@@ -72,7 +79,7 @@ def visitor(row):
     assert move in MOVES and page in PAGES and tap in TAPS and {*words(places)} <= {*PLACES}, name
     old = next(json.loads(line.strip(" ,\n")) for line in (FISH / "www/animals.js").open(encoding="utf-8") if f'"name": "{name}"' in line)
     im = Image.open(FISH / f"www/art/{old['id']}-0.webp").convert("RGBA")
-    key = old["id"].replace("á", "a")  # plain file names only
+    key = plain(old["id"])
     if turn := TURN.get(name):  # penguins swim lying down there; here they stand
         im = im.rotate(-turn, Image.BICUBIC, expand=True)
     im = im.crop(im.getchannel("A").getbbox())
@@ -91,14 +98,14 @@ def animal(row):
     (move, *at), places = move.split(), words(places)
     assert move in MOVES and bool(at) == (move in ("perch", "climb")), f"{name}: movement"
     assert page in PAGES and tap in TAPS and places and set(places) <= {*PLACES}, name
-    return {"id": key_of(name), "name": name, "move": move, "length": float(length), **pictures(slugs, name), "places": places, "page": page, "tap": tap, "voice": voice,
+    return {"id": plain(name), "name": name, "move": move, "length": float(length), **pictures(slugs, name), "places": places, "page": page, "tap": tap, "voice": voice,
             **({"at": float(at[0])} if at else {}),
             "info": story(name, places, latin, nama, region, food, fact, fakta)}
 
 
 def decoration(row):
     slug, move, name, length, places = row
-    return {"id": key_of(name), "name": name, "move": move, "length": float(length), **pictures(slug, name), "places": words(places)}
+    return {"id": plain(name), "name": name, "move": move, "length": float(length), **pictures(slug, name), "places": words(places)}
 
 
 if __name__ == "__main__":

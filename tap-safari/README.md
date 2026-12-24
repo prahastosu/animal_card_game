@@ -9,7 +9,7 @@ The land sister of [Tap Fish](../tap-fish/README.md), for small children. Tap th
 
 - `www/`: the whole game. Open `www/index.html` in any browser.
 - `species.py`: one line per animal: drawing, movement, real length, places, tap reaction, voice, and its story in English and Indonesian. `SEASIDE` lists the shore animals taken from Tap Fish with their picture and story. Decorations are at the end. Only add what exists in nature.
-- `draw.py`, `draw_more.py`, `draw_small.py`: animals and scenery drawn for the game, with one tool per body type (cat, dog, bear, hoofed animal, bird, owl, snake, lizard, small furry animal, monkey, beetle). The rest comes from the cards, cut out by `../cards/groups/_cut.py`.
+- `draw.py`, `draw_more.py`, `draw_small.py`, `draw_night.py`: animals and scenery drawn for the game, with one tool per body type (cat, dog, bear, hoofed animal, bird, owl, snake, lizard, small furry animal, monkey, beetle, bat, soaring bird, moth, frog, tortoise, spider, cricket, dragonfly). The rest comes from the cards, cut out by `../cards/groups/_cut.py`.
 - `android/`: a small app that shows `www/` full screen. It asks for no permissions, so it cannot go online.
 
 The rules agreed for Tap Fish hold here too. Different: the game starts with at most 10 animals, because land animals share the ground; the garden is seen from close by (`zoom`), so that insects are big enough to tap. The signing key is never committed.

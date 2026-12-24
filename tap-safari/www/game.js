@@ -32,6 +32,10 @@ const PLACES = {
   // a garden seen from close by, so that insects are big enough to tap
   garden: { name: "Garden", icon: "seven-spot-ladybird", zoom: 2.1, sky: ["#8fd6f4", "#f4fbe0"], hills: ["#9fd07a", "#88c263"], ground: ["#8ccb58", "#5b9a37"], speck: "#4b842c",
     start: [["sunflower", .12, 0], ["lavender", .88, .05], ["iris", .5, .04], ["daisy", .84, .45], ["poppy", .14, .55], ["pansy", .88, .92]] },
+  night: { name: "Night", icon: "eurasian-eagle-owl", sky: ["#2a3a78", "#7d8fcb"], hills: ["#51689c", "#466092"], ground: ["#5f8a8c", "#3b6270"], speck: "#2f5262",
+    start: [["oak", .86, 0], ["spruce", .1, .02], ["moonflower", .62, .12], ["glowing-mushrooms", .16, .5], ["fern", .88, .72], ["fallen-log", .45, .9]] },
+  cave: { name: "Cave", icon: "bumblebee-bat", sky: ["#5d4c5e", "#9c8088"], hills: ["#8a7078", "#7d656e"], ground: ["#b09a92", "#857069"], speck: "#6d5a56", water: ["#5fc0c4", "#2a7f96"], shore: "#cbb8ac",
+    start: [["stone-column", .88, 0], ["stalagmite", .12, .03], ["amethyst-crystals", .58, .1], ["stalagmite", .3, .3], ["amethyst-crystals", .92, .4]] },
 };
 
 // ---- saved progress ----
@@ -156,6 +160,25 @@ const SCENERY = {
     b.fillStyle = "#ffffffd9";
     for (let i = 0; i < 12; i++) { const x = w * (i + .5) / 12, r = w * .028; b.beginPath(); b.moveTo(x - r, h * .43); b.lineTo(x - r, h * .3); b.lineTo(x, h * .3 - r); b.lineTo(x + r, h * .3); b.lineTo(x + r, h * .43); b.fill(); }
     b.fillRect(0, h * .325, w, h * .014); b.fillRect(0, h * .375, w, h * .014);
+  },
+  night(b, w, h) {
+    b.fillStyle = "#fff8d8";
+    for (let i = 0; i < 46; i++) { b.globalAlpha = .4 + i % 4 * .18; b.beginPath(); b.arc((i * 89 + 31) % 211 / 211 * w, (i * 53 + 17) % 97 / 97 * h * .33, 1 + i % 3 * .7, 0, 7); b.fill(); }
+    b.globalAlpha = 1;
+    sun(b, w, h, .7, .19, .09, "#fff3c4");
+    b.fillStyle = "#e8d9a0"; for (const [x, y, r] of [[-.03, -.02, .02], [.03, .03, .014], [.02, -.035, .01]]) { b.beginPath(); b.arc(w * .7 + Math.min(w, h) * x, h * .19 + Math.min(w, h) * y, Math.min(w, h) * r, 0, 7); b.fill(); }
+    treeline(b, w, h, "#40568acc", .4, 11, (x, y, r) => { b.beginPath(); b.moveTo(x, y - r * 1.4); b.lineTo(x + r * .5, y); b.lineTo(x - r * .5, y); b.fill(); });
+  },
+  cave(b, w, h) {
+    // the way out, with daylight falling in
+    b.fillStyle = "#fff6d822"; b.beginPath(); b.moveTo(w * .56, h * .2); b.lineTo(w * .8, h * .2); b.lineTo(w * .62, h * .7); b.lineTo(w * .1, h * .7); b.fill();
+    b.fillStyle = "#cdeaf0"; b.beginPath(); b.ellipse(w * .68, h * .24, w * .13, h * .075, -.2, 0, 7); b.fill();
+    b.fillStyle = "#8fbf84"; b.beginPath(); b.ellipse(w * .68, h * .29, w * .1, h * .025, -.2, 0, 7); b.fill();
+    b.fillStyle = "#a9f3ff"; for (let i = 0; i < 26; i++) { b.beginPath(); b.arc((i * 67 + 11) % 173 / 173 * w * .5, h * (.1 + (i * 41 + 5) % 89 / 89 * .2), 1.2 + i % 3 * .6, 0, 7); b.fill(); }
+    for (const [n, colour, long] of [[9, "#6f5a68", .2], [13, "#4a3b4b", .12]]) {
+      b.fillStyle = colour;
+      for (let i = 0; i < n; i++) { const x = w * (i + .5) / n, r = w / n * .56, y = h * (.04 + (i * 5 % 7) / 7 * long); b.beginPath(); b.moveTo(x - r, 0); b.quadraticCurveTo(x - r * .2, y * .5, x, y); b.quadraticCurveTo(x + r * .2, y * .5, x + r, 0); b.fill(); }
+    }
   },
 };
 function paint(b, id, w, h) {
@@ -370,14 +393,15 @@ function hold(c, f) {
     strip(x + (f.a.at > .6 ? f.dir * w * .5 : 0), -f.y, end, w, "#8a6444", "#a57d58");
     return;
   }
-  c.lineCap = "round"; c.strokeStyle = "#5f8a3c"; c.lineWidth = 4;
+  const stone = save.place === "cave";  // no vines in the dark
+  c.lineCap = "round"; c.strokeStyle = stone ? "#7a6670" : "#5f8a3c"; c.lineWidth = stone ? 9 : 4;
   const y = f.a.move === "perch" ? (f.a.at - .5) * f.h : -f.h * .47, reach = f.w * (f.a.move === "perch" ? .5 : .42) + 8;
   c.beginPath(); for (const k of [-1, 1]) { c.moveTo(k * reach, -f.y - 60); c.lineTo(k * reach, y); } c.stroke();
   c.fillStyle = "#6fae4a";
-  for (const k of [-1, 1]) for (let q = y - 18; q > -f.y - 40; q -= 34) { c.beginPath(); c.ellipse(k * reach + (q % 68 ? 7 : -7), q, 8, 4, .5, 0, 7); c.fill(); }
+  if (!stone) for (const k of [-1, 1]) for (let q = y - 18; q > -f.y - 40; q -= 34) { c.beginPath(); c.ellipse(k * reach + (q % 68 ? 7 : -7), q, 8, 4, .5, 0, 7); c.fill(); }
   const thick = clamp(f.w * .09, 6, 12);
-  c.strokeStyle = "#6b4a30"; c.lineWidth = thick; c.beginPath(); c.moveTo(-reach - 8, y); c.lineTo(reach + 8, y); c.stroke();
-  c.strokeStyle = "#8f6a48"; c.lineWidth = thick * .35; c.beginPath(); c.moveTo(-reach - 6, y - thick * .2); c.lineTo(reach + 6, y - thick * .2); c.stroke();
+  c.strokeStyle = stone ? "#6a5862" : "#6b4a30"; c.lineWidth = thick; c.beginPath(); c.moveTo(-reach - 8, y); c.lineTo(reach + 8, y); c.stroke();
+  c.strokeStyle = stone ? "#a08c94" : "#8f6a48"; c.lineWidth = thick * .35; c.beginPath(); c.moveTo(-reach - 6, y - thick * .2); c.lineTo(reach + 6, y - thick * .2); c.stroke();
 }
 function draw(c, f) {
   const alone = !!f.skins, where = zone(f);  // alone = shown big in the book
