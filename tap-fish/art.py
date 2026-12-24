@@ -19,6 +19,7 @@ from _group import pieces  # noqa: E402
 from draw import DRAWN  # noqa: E402
 from draw_sea import SEA  # noqa: E402
 from draw_more import MORE, SWIM  # noqa: E402
+from draw_fresh import FRESH  # noqa: E402
 from decor import DECOR  # noqa: E402
 from facts import FACTS, info  # noqa: E402
 from nature import BOOK, GLOW, LIVES, TAPS  # noqa: E402
@@ -158,7 +159,7 @@ ANIMALS = {
     "delphinidae": ("whale", {"Bottlenose dolphin": (3, [OWN, (.06, lambda h, s, l: (345, .6, .5 + l * .5) if l > .12 else (h, s, l))])}),  # albino, pink
     "physeteroidea": ("whale", {"Sperm whale": (15, [OWN, (.06, lambda h, s, l: (40, .15, .52 + l * .48) if l > .12 else (h, s, l))])}, {"turn": -108}),  # white
     "ziphiidae": ("whale", {"Cuvier's beaked whale": (6, [OWN])}),
-    "sirenia": ("whale", {"Manatee": (3, [OWN])}, {"skip": [13, 14, 15, 16]}),
+    "sirenia": ("whale", {"Manatee": (3, [OWN]), "Amazonian manatee": (2.5, [(1, lambda h, s, l: (h, s, l * .62))])}, {"skip": [13, 14, 15, 16]}),
     "phocidae": ("fish", {"Harbour seal": (1.7, [
         OWN, (.7, lambda h, s, l: (h, s, l * .6)),  # dark coat
         (.15, lambda h, s, l: (18, .5, l * .85) if l > .12 else (h, s, l))])}),  # rust-red coat, San Francisco Bay
@@ -185,7 +186,9 @@ ANIMALS = {
         "American lobster": (0.6, [
             (1, tint(24, .85, -.02, lambda h, s, l: h > 180 and l > .1)),
             (.06, tint(43, 1.6, .22, lambda h, s, l: h > 180 and l > .1)),  # yellow
-            (.06, lambda h, s, l: (215, .2, .6 + l * .4) if l > .1 else (h, s, l))])}),  # white
+            (.06, lambda h, s, l: (215, .2, .6 + l * .4) if l > .1 else (h, s, l))]),  # white
+        "White-clawed crayfish": (0.1, [(1, tint(34, .55, .06, lambda h, s, l: h > 180 and l > .1))]),
+        "Tasmanian giant crayfish": (0.5, [(1, tint(165, .45, -.06, lambda h, s, l: h > 180 and l > .1))])}),
     "caridea": ("walk", {"Pistol shrimp": (0.05, [OWN])}),
     "anomura": ("walk", {"Hermit crab": (0.1, [OWN])}),
     "xiphosura": ("walk", {"Horseshoe crab": (0.5, [OWN])}, {"turn": 45}),
@@ -218,14 +221,32 @@ ANIMALS = {
     "actiniaria": ("wave", {"Dahlia anemone": (0.2, [OWN])}),
     "crinoidea": ("sway", {"Sea lily": (0.6, [OWN])}),
     "staurozoa": ("sway", {"Stalked jellyfish": (0.05, [OWN])}),
+    # fresh water
+    "monotremata": ("fly", {"Platypus": (0.5, [OWN])}),
+    "characiformes": ("fish", {"Red-bellied piranha": (0.25, [OWN])}),
+    "gymnotiformes": ("eel", {"Electric eel": (2, [OWN])}),
+    "polypteriformes": ("fish", {"Barred bichir": (0.35, [OWN])}, {"turn": 35}),
+    "cichlidae": ("fish", {"Freshwater angelfish": (0.13, [OWN])}),
+    "Axolotl": ("eel", {"Axolotl": (0.25, [
+        OWN, (.7, lambda h, s, l: (70, .22, l * .42) if l > .2 else (h, s, l)),  # wild
+        (.4, lambda h, s, l: (46, .85, l * .92) if l > .2 else (h, s, l))])}),  # golden
+    "Koi": ("fish", {"Koi": (0.6, [
+        OWN, (.6, tint(0, .05, -.4, lambda h, s, l: h < 14 and s > .5)),  # white and black
+        (.5, lambda h, s, l: (44, .8, .58) if h < 14 and s > .5 else (44, .8, l * .62) if l > .3 else (h, s, l))])}),  # gold
+    "Siamese fighting fish": ("fish", {"Siamese fighting fish": (0.065, [
+        OWN, (1, tint(352, 1, 0, lambda h, s, l: 200 < h < 260)), (.6, tint(174, .9, 0, lambda h, s, l: 200 < h < 260))])}),
+    "Guppy": ("fish", {"Guppy": (0.04, [OWN, (.8, tint(215, .9, 0, lambda h, s, l: h < 40 and s > .6)), (.7, tint(50, 1, 0, lambda h, s, l: h < 40 and s > .6))])}),
+    "Southern platyfish": ("fish", {"Southern platyfish": (0.05, [OWN, (.7, tint(46, 1, .02, lambda h, s, l: h < 40 and s > .5))])}),
+    "African clawed frog": ("turtle", {"African clawed frog": (0.11, [OWN, (.25, lambda h, s, l: (38, .55, l * .5 + .45) if l > .15 else (h, s, l))])}),  # albino
+    "Cherry shrimp": ("walk", {"Cherry shrimp": (0.03, [OWN, (.5, tint(214, .8, 0, lambda h, s, l: s > .4)), (.4, tint(48, 1, .02, lambda h, s, l: s > .4))])}),
     "hexactinellida": ("still", {"Venus's flower basket": (0.3, [OWN])}),
     "ostreidae": ("open", {"Pacific oyster": (0.2, [OWN])}),
     "mytilidae": ("still", {"Blue mussels": (0.2, [OWN])}),
     "patellogastropoda": ("still", {"Common limpet": (0.06, [OWN])}),
 }
-SEA |= MORE | DECOR
+SEA |= MORE | FRESH | DECOR
 DRAWN |= {name: art for name, (*_, art) in SEA.items()} | SWIM
-ANIMALS |= {name: (move, {name: (length, [OWN])}) for name, (move, length, _) in SEA.items()}
+ANIMALS |= {name: (move, {name: (length, [OWN])}) for name, (move, length, _) in SEA.items() if name not in ANIMALS}
 FIXED = "sway", "wave", "open", "creep", "still", "smoke"  # motions of the decorations: living things that stay put or barely move
 SIDE = 512
 

@@ -152,7 +152,7 @@ const { chromium } = require("playwright");
   assert.equal(await page.locator('#grid [aria-pressed=true]').count(), 0);
   await page.tap("#close");
   assert.ok((await come("reef")).length > 5, "the dice brings everyone back");
-  assert.deepEqual(await page.evaluate(() => readSave('{"found":["blue-tang"],"only":{"reef":["blue-tang","moorish-idol",3],"deep":["blue-tang"],"ice":7}}').only), { reef: ["blue-tang"], farm: [], kelp: [], deep: [], ice: [], ocean: [], mangrove: [] }, "damaged choices");
+  assert.deepEqual(await page.evaluate(() => readSave('{"found":["blue-tang"],"only":{"reef":["blue-tang","moorish-idol",3],"deep":["blue-tang"],"ice":7}}').only), { reef: ["blue-tang"], farm: [], kelp: [], deep: [], ice: [], ocean: [], mangrove: [], stream: [], forest: [], pond: [] }, "damaged choices");
 
   // buttons are big enough for small fingers, nothing is wider than the screen
   for (const b of await page.locator("#bar button, #tools button").all()) { const r = await b.boundingBox(); assert.ok(r.width >= 44 && r.height >= 44 && r.x >= 0 && r.x + r.width <= 412); }

@@ -21,6 +21,12 @@ const PLACES = {
     start: [["black-coral", .15, .1], ["sea-whip", .8, .2], ["rock", .6, .5]] },
   mangrove: { name: "Mangrove", icon: "mudskipper", water: ["#d4e8a8", "#8fbf94", "#4f8a78"], hills: ["#74a884", "#669a7c"], floor: "#a88a62", speck: "#8d7150", light: .1,
     start: [["mangrove-roots", .14, 0], ["mangrove-roots", .8, .1], ["turtle-grass", .5, .3], ["mangrove-seedling", .33, .55], ["pacific-oyster", .72, .8]] },
+  stream: { name: "Highland stream", icon: "rainbow-trout", water: ["#e4fbff", "#8fdcea", "#4aa9c4"], hills: ["#7fb8b4", "#6aa3a4"], floor: "#b9b4a4", speck: "#918c7e", light: .16,
+    start: [["river-stones", .16, 0], ["mossy-rock", .84, .1], ["water-crowfoot", .62, .05], ["willow-moss", .36, .5], ["river-stones", .72, .85]] },
+  forest: { name: "Rainforest river", icon: "asian-arowana", water: ["#cfe08a", "#8a9f4a", "#4f5f34"], hills: ["#5f7238", "#526430"], floor: "#8a6a44", speck: "#6b5032", light: .08,
+    start: [["driftwood", .2, 0], ["giant-water-lily", .82, 0], ["amazon-sword", .55, .3], ["java-fern", .38, .75], ["golden-apple-snail", .74, .85]] },
+  pond: { name: "Fish pond", icon: "koi", water: ["#c8f0c0", "#74c4a0", "#3f8f80"], hills: ["#5aa58c", "#4c957e"], floor: "#c4b48c", speck: "#a3946e", light: .12,
+    start: [["water-lily", .15, 0], ["sacred-lotus", .83, .05], ["tape-grass", .6, .1], ["hornwort", .34, .3], ["golden-apple-snail", .5, .85]] },
 };
 
 // ---- saved progress ----
@@ -134,6 +140,31 @@ const SCENERY = {
       b.lineWidth = w * .016 * k + 1;
       for (const d of [-3, -2, -1, 1, 2, 3]) { b.beginPath(); b.moveTo(w * x, h * (.16 + Math.abs(d) * .05)); b.quadraticCurveTo(w * (x + d * .045 * k), h * .36, w * (x + d * .05 * k), h * .85); b.stroke(); }
     }
+  },
+  stream(b, w, h) {  // a waterfall on the right and the ripples of fast water
+    b.fillStyle = "#ffffff38";
+    b.beginPath(); b.moveTo(w * .74, 0); b.quadraticCurveTo(w * .7, h * .4, w * .64, h * .85); b.lineTo(w, h * .85); b.lineTo(w * .96, 0); b.fill();
+    b.lineCap = "round"; b.strokeStyle = "#ffffff50";
+    for (let i = 0; i < 7; i++) { b.lineWidth = w * .006 + 1; b.beginPath(); b.moveTo(w * (.77 + i * .028), 0); b.quadraticCurveTo(w * (.75 + i * .034), h * .4, w * (.69 + i * .046), h * (.6 + i * 3 % 4 * .05)); b.stroke(); }
+    for (let i = 0; i < 14; i++) { const x = w * (i * 37 % 64) / 100, y = h * (.12 + i * 23 % 56 / 100); b.lineWidth = 2; b.beginPath(); b.moveTo(x, y); b.quadraticCurveTo(x + w * .04, y - h * .012, x + w * .08, y); b.stroke(); }
+  },
+  forest(b, w, h) {  // flooded trees, hanging roots and leaves
+    b.lineCap = "round"; b.strokeStyle = "#33401f40";
+    for (const [x, k] of [[.08, 1], [.3, .6], [.56, .8], [.9, 1.1]]) {
+      b.lineWidth = w * .07 * k; b.beginPath(); b.moveTo(w * x, 0); b.lineTo(w * x, h * .85); b.stroke();
+      b.lineWidth = w * .03 * k; for (const d of [-1, 1]) { b.beginPath(); b.moveTo(w * x, h * .56); b.quadraticCurveTo(w * (x + d * .03), h * .74, w * (x + d * .08 * k), h * .85); b.stroke(); }
+    }
+    b.strokeStyle = "#33401f55"; b.fillStyle = "#4f7a2c66";
+    for (let i = 0; i < 9; i++) {
+      const x = w * (.03 + i * .118), y = h * (.12 + i * 5 % 4 * .06);
+      b.lineWidth = 2 + w * .002; b.beginPath(); b.moveTo(x, 0); b.quadraticCurveTo(x + w * .015, y / 2, x, y); b.stroke();
+      for (let j = 1; j < 4; j++) { b.beginPath(); b.ellipse(x + (j % 2 ? 1 : -1) * w * .016, y * j / 3, w * .02, h * .008, j % 2 ? .5 : -.5, 0, 7); b.fill(); }
+    }
+  },
+  pond(b, w, h) {  // stone wall, lily pads seen from below
+    b.fillStyle = "#2f6f6030";
+    for (let r = 0; r < 5; r++) for (let i = -1; i < 7; i++) { b.beginPath(); b.roundRect(w * (i * .165 + r % 2 * .08), h * (.46 + r * .075), w * .155, h * .066, h * .014); b.fill(); }
+    for (const [x, r] of [[.06, .07], [.22, .05], [.47, .06], [.63, .04], [.78, .075], [.95, .05]]) { b.fillStyle = "#3f8f4c88"; b.beginPath(); b.ellipse(w * x, h * .012, w * r, h * .016, 0, 0, 7); b.fill(); b.strokeStyle = "#3f7f4a55"; b.lineWidth = 2; b.beginPath(); b.moveTo(w * x, h * .02); b.quadraticCurveTo(w * (x + .02), h * .3, w * (x - .01), h * .8); b.stroke(); }
   },
 };
 function paint(b, id, w, h) {
@@ -523,7 +554,7 @@ $("plantBtn").onclick = () => {
 };
 
 // ---- sticker book ----
-const PAGES = { all: null, fish: "ocellaris-clownfish", shark: "great-white-shark", mammal: "bottlenose-dolphin", reptile: "green-turtle", crab: "sally-lightfoot-crab", octopus: "common-octopus", jelly: "moon-jelly" };
+const PAGES = { all: null, fish: "ocellaris-clownfish", fresh: "koi", shark: "great-white-shark", mammal: "bottlenose-dolphin", reptile: "green-turtle", crab: "sally-lightfoot-crab", octopus: "common-octopus", jelly: "moon-jelly" };
 function labels() {
   $("limit").lastElementChild.textContent = save.limit;
   $("bookBtn").lastElementChild.textContent = save.found.size;

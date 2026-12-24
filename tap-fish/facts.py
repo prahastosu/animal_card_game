@@ -6,6 +6,7 @@ from nature import names
 HABITAT = {  # place: English, Indonesian
     "reef": ("coral reef", "terumbu karang"), "farm": ("shallow coast", "pesisir dangkal"), "kelp": ("cool coast", "pesisir sejuk"),
     "deep": ("deep ocean", "laut dalam"), "ice": ("icy sea", "laut es"), "ocean": ("open ocean", "laut lepas"), "mangrove": ("shallow coast", "pesisir dangkal"),
+    "stream": ("mountain stream", "sungai pegunungan"), "forest": ("rainforest river", "sungai hutan hujan"), "pond": ("ponds and aquariums", "kolam dan akuarium"),
 }
 # A place in the game holds more animals than really use its plants, so the plants are named only for these.
 PLANTS = {
@@ -37,6 +38,26 @@ Northern Australia=Australia Utara
 East Africa=Afrika Timur
 Japan=Jepang
 East Asia=Asia Timur
+South Asia=Asia Selatan
+Borneo and Sumatra=Kalimantan dan Sumatra
+Java=Jawa
+Papua=Papua
+Papua and northern Australia=Papua dan Australia Utara
+Thailand=Thailand
+Vietnam=Vietnam
+China=Tiongkok
+Sri Lanka=Sri Lanka
+Himalayas=Himalaya
+Europe=Eropa
+Europe and Asia=Eropa dan Asia
+Africa=Afrika
+Congo=Kongo
+Lake Malawi=Danau Malawi
+North America=Amerika Utara
+Mexico=Meksiko
+Central America=Amerika Tengah
+Amazon=Amazon
+Andes mountains=Pegunungan Andes
 Hawaii=Hawaii
 South America=Amerika Selatan
 Southern Africa=Afrika bagian selatan
@@ -48,6 +69,17 @@ cold northern seas=laut dingin di utara
 warm seas worldwide=laut hangat di seluruh dunia
 oceans worldwide=samudra di seluruh dunia""".splitlines())
 FOOD = dict(line.split("=") for line in """algae=alga
+water plants=tumbuhan air
+leaves=daun
+tree bark=kulit kayu
+fruit=buah
+seeds=biji
+insects=serangga
+insect larvae=larva serangga
+mosquito larvae=jentik nyamuk
+crayfish=lobster air tawar
+frogs=katak
+small mammals=mamalia kecil
 plankton=plankton
 small fish=ikan kecil
 fish=ikan
@@ -501,6 +533,126 @@ Helmet jelly|Periphylla periphylla|Ubur-ubur helm|oceans worldwide|tiny crustace
 Nomura's jellyfish|Nemopilema nomurai|Ubur-ubur Nomura|East Asia|plankton|It can be bigger than a grown-up person.|Ia bisa lebih besar daripada orang dewasa.
 Warty comb jelly|Mnemiopsis leidyi|Ubur-ubur sisir berkutil|Caribbean and western Atlantic|plankton, fish eggs|It has no sting, and it glows when touched.|Ia tidak menyengat, dan menyala saat disentuh.
 Cigar comb jelly|Beroe forskalii|Ubur-ubur sisir cerutu|warm seas worldwide|jellyfish|It opens its huge mouth and swallows other comb jellies whole.|Ia membuka mulut besarnya dan menelan ubur-ubur sisir lain bulat-bulat.
+Rainbow trout|Oncorhynchus mykiss|Trout pelangi|North America|insects, small fish|A pink stripe runs along its side like a ribbon.|Ada garis merah muda di sisinya, seperti pita.
+Brown trout|Salmo trutta|Trout cokelat|Europe|insects, small fish, snails|It hides under stones by day and hunts at dusk.|Siang hari ia bersembunyi di bawah batu dan berburu saat senja.
+Brook trout|Salvelinus fontinalis|Trout sungai kecil|North America|insects, small fish, worms|In autumn the male's belly turns bright orange.|Pada musim gugur perut jantannya menjadi oranye terang.
+Golden trout|Oncorhynchus aguabonita|Trout emas|North America|insects, tiny crustaceans|It comes from high mountain streams in California.|Ia berasal dari sungai pegunungan tinggi di California.
+Cutthroat trout|Oncorhynchus clarkii|Trout leher merah|North America|insects, small fish|It is named after the red line under its chin.|Namanya berasal dari garis merah di bawah dagunya.
+Bull trout|Salvelinus confluentus|Trout banteng|North America|fish, insects|It can only live in very cold and very clean water.|Ia hanya bisa hidup di air yang sangat dingin dan sangat bersih.
+Marble trout|Salmo marmoratus|Trout marmer|Europe|fish, insects|Its skin has a pattern like marble stone.|Kulitnya berpola seperti batu marmer.
+Cherry salmon|Oncorhynchus masou|Salmon ceri|Japan|insects, small fish|In Japan it returns to the rivers when the cherry trees bloom.|Di Jepang ia kembali ke sungai saat bunga sakura mekar.
+European grayling|Thymallus thymallus|Grayling Eropa|Europe|insects, tiny crustaceans|It raises its big fin like a sail.|Ia menegakkan sirip besarnya seperti layar.
+Huchen|Hucho hucho|Salmon Donau|Europe|fish|It is one of the biggest salmon and lives in the Danube and its side rivers.|Ia salah satu salmon terbesar dan hidup di Sungai Donau dan anak-anak sungainya.
+Sockeye salmon|Oncorhynchus nerka|Salmon merah|North Pacific|plankton, small fish|It is silver in the sea and turns red when it swims home to lay eggs.|Di laut warnanya perak, lalu menjadi merah saat pulang ke sungai untuk bertelur.
+Mountain whitefish|Prosopium williamsoni|Ikan putih gunung|North America|insect larvae, insects|It picks food from the stones with its small mouth.|Ia memunguti makanan dari batu dengan mulut kecilnya.
+European bullhead|Cottus gobio|Ikan kepala besar Eropa|Europe|insect larvae, tiny crustaceans|The father guards the eggs under a stone.|Sang ayah menjaga telur di bawah batu.
+Stone loach|Barbatula barbatula|Uceng batu|Europe|insect larvae, tiny crustaceans|It finds food in the dark with its six whiskers.|Ia mencari makan dalam gelap dengan enam sungutnya.
+Eurasian minnow|Phoxinus phoxinus|Ikan minnow Eurasia|Europe|insects, algae|When one is hurt, its skin gives off a smell that warns the others.|Saat satu terluka, kulitnya mengeluarkan bau yang memperingatkan teman-temannya.
+Gudgeon|Gobio gobio|Ikan gudgeon|Europe|insect larvae, worms, snails|It makes little squeaking sounds to talk with others.|Ia mengeluarkan bunyi cicit kecil untuk berbicara dengan temannya.
+Common nase|Chondrostoma nasus|Ikan hidung|Europe|algae|It scrapes algae off the stones with its hard lower lip.|Ia mengikis alga dari batu dengan bibir bawahnya yang keras.
+Common barbel|Barbus barbus|Ikan barbel|Europe|insect larvae, worms, snails|Its body is made to stay on the bottom in fast water.|Tubuhnya cocok untuk tetap di dasar saat air mengalir deras.
+Golden mahseer|Tor putitora|Mahseer emas|Himalayas|fish, algae, insects|It is so big and strong that people call it the tiger of the river.|Ia begitu besar dan kuat sampai dijuluki harimau sungai.
+Soro brook carp|Neolissochilus soro|Ikan batak|Southeast Asia|fruit, insects, algae|In Kuningan it is called ikan dewa, the fish of the gods, and nobody harms it there.|Di Kuningan ia disebut ikan dewa, dan di sana tidak ada yang mengganggunya.
+Rainbow darter|Etheostoma caeruleum|Darter pelangi|North America|insect larvae, tiny crustaceans|It has no air bladder to float, so it hops along the bottom.|Ia tidak punya gelembung renang untuk mengapung, jadi ia melompat-lompat di dasar.
+European brook lamprey|Lampetra planeri|Lamprey sungai kecil|Europe|algae, bits of food in the mud|It has a round mouth without a jaw, and grown-ups do not eat at all.|Mulutnya bulat tanpa rahang, dan yang dewasa tidak makan sama sekali.
+European eel|Anguilla anguilla|Sidat Eropa|Europe|worms, fish, insects, snails|It swims thousands of kilometres to the Sargasso Sea to lay its eggs.|Ia berenang ribuan kilometer ke Laut Sargasso untuk bertelur.
+Hellbender|Cryptobranchus alleganiensis|Salamander hellbender|North America|crayfish, small fish|It breathes through the wrinkly skin on its sides.|Ia bernapas lewat kulit keriput di sisi tubuhnya.
+Japanese giant salamander|Andrias japonicus|Salamander raksasa Jepang|Japan|fish, crabs, insects|It is one of the biggest salamanders in the world.|Ia salah satu salamander terbesar di dunia.
+Alpine newt|Mesotriton alpestris|Kadal air Alpen|Europe|insect larvae, worms, tiny crustaceans|Its orange belly warns hunters that it tastes bad.|Perut oranyenya memperingatkan pemangsa bahwa rasanya tidak enak.
+Coastal tailed frog|Ascaphus truei|Katak berekor|North America|insects|Its tadpoles hold on to the rocks with a sucker mouth.|Kecebongnya menempel di batu dengan mulut pengisap.
+White-throated dipper|Cinclus cinclus|Burung dipper|Europe|insect larvae, small fish, tiny crustaceans|It is a small songbird that dives and walks on the stream bed.|Ia burung kecil penyanyi yang menyelam dan berjalan di dasar sungai.
+Torrent duck|Merganetta armata|Bebek jeram|Andes mountains|insect larvae|Even its chicks swim in wild white water.|Anaknya pun sudah berenang di jeram yang deras.
+Water shrew|Neomys fodiens|Celurut air|Europe|insect larvae, small fish, snails|Air bubbles in its fur make it look silver under water.|Gelembung udara di bulunya membuatnya tampak perak di dalam air.
+Eurasian otter|Lutra lutra|Berang-berang Eurasia|Europe and Asia|fish, frogs, crayfish|It closes its ears and nose when it dives.|Ia menutup telinga dan hidungnya saat menyelam.
+North American beaver|Castor canadensis|Berang-berang Amerika|North America|tree bark, leaves, water plants|It builds dams from branches and slaps its tail to warn the family.|Ia membuat bendungan dari ranting dan memukulkan ekornya untuk memperingatkan keluarga.
+Freshwater shrimp|Gammarus pulex|Udang sungai kecil|Europe|leaves, food scraps|It eats fallen leaves and helps keep the stream clean.|Ia memakan daun yang jatuh dan membantu menjaga sungai tetap bersih.
+Golden-ringed dragonfly nymph|Cordulegaster boltonii|Nimfa capung cincin emas|Europe|insect larvae, small fish|It lives in the water for years before it flies.|Ia hidup di air selama bertahun-tahun sebelum bisa terbang.
+Mayfly nymph|Ephemera danica|Nimfa lalat sehari|Europe|algae, bits of food in the mud|After growing in the water, it flies for only a few days.|Setelah besar di dalam air, ia hanya terbang beberapa hari.
+Reticulated hillstream loach|Sewellia lineolata|Uceng jeram|Vietnam|algae, tiny crustaceans|Its fins work like a suction cup, so fast water cannot wash it away.|Siripnya bekerja seperti pengisap, jadi ia tidak hanyut oleh arus deras.
+Platypus|Ornithorhynchus anatinus|Platipus|Australia|insect larvae, crayfish, worms|It is a mammal that lays eggs and finds food by feeling electricity with its bill.|Ia mamalia yang bertelur dan mencari makan dengan merasakan listrik lewat paruhnya.
+White-clawed crayfish|Austropotamobius pallipes|Lobster air tawar capit putih|Europe|water plants, insects, snails|It lives only in clean streams and hides under stones by day.|Ia hanya hidup di sungai bersih dan bersembunyi di bawah batu pada siang hari.
+Tasmanian giant crayfish|Astacopsis gouldi|Lobster air tawar raksasa Tasmania|Australia|leaves, insects, small fish|It is the biggest freshwater crayfish in the world.|Ia lobster air tawar terbesar di dunia.
+Asian arowana|Scleropages formosus|Arwana Asia|Borneo and Sumatra|insects, small fish, frogs|The father carries the eggs and babies in his mouth.|Sang ayah membawa telur dan anak-anaknya di dalam mulut.
+Clown featherback|Chitala ornata|Ikan belida|Southeast Asia|small fish, shrimp, insects|It has one long fin under its body, and ripples it to swim forwards and backwards.|Sirip panjang di bawah tubuhnya bergelombang untuk berenang maju dan mundur.
+Giant snakehead|Channa micropeltes|Ikan toman|Southeast Asia|fish, frogs|Both parents guard their red babies.|Kedua induknya menjaga anak-anaknya yang merah.
+Wallago|Wallago attu|Ikan tapah|Southeast Asia|fish, shrimp, frogs|It has a very wide mouth and hunts at night.|Mulutnya sangat lebar dan ia berburu pada malam hari.
+Bala shark|Balantiocheilos melanopterus|Ikan balashark|Borneo and Sumatra|algae, tiny crustaceans, insect larvae|It is not a shark at all; only its fin looks like one.|Ia bukan hiu sama sekali; hanya siripnya yang mirip.
+Clown loach|Chromobotia macracanthus|Ikan botia|Borneo and Sumatra|snails, worms, tiny crustaceans|It clicks when it is happy and sometimes sleeps lying on its side.|Ia berbunyi klik dan kadang tidur sambil berbaring miring.
+Tiger barb|Puntigrus tetrazona|Ikan sumatra|Borneo and Sumatra|worms, algae, tiny crustaceans|Its black stripes look like those of a tiger.|Garis hitamnya mirip belang harimau.
+Banded archerfish|Toxotes jaculatrix|Ikan sumpit|Southeast Asia|insects|It shoots insects off the leaves with a jet of water from its mouth.|Ia menembak serangga di daun dengan semburan air dari mulutnya.
+Indonesian tigerfish|Datnioides microlepis|Ikan ringau|Borneo and Sumatra|small fish, shrimp|It hides among sunken wood and waits without moving.|Ia bersembunyi di antara kayu tenggelam dan menunggu tanpa bergerak.
+Giant freshwater stingray|Urogymnus polylepis|Pari air tawar raksasa|Southeast Asia|fish, clams, crabs|One caught in the Mekong weighed 300 kilograms.|Seekor yang ditangkap di Sungai Mekong beratnya 300 kilogram.
+False gharial|Tomistoma schlegelii|Buaya senyulong|Borneo and Sumatra|fish, small mammals|It has a long, thin snout, good for catching fish.|Moncongnya panjang dan ramping, cocok untuk menangkap ikan.
+Asian water monitor|Varanus salvator|Biawak air|Southeast Asia|fish, frogs, crabs, birds|It smells with its forked tongue and swims by waving its tail.|Ia mencium bau dengan lidah bercabangnya dan berenang dengan mengayunkan ekor.
+Asian small-clawed otter|Lutra cinerea|Berang-berang cakar kecil|Southeast Asia|crabs, snails, small fish|It is the smallest otter and feels for food with its little fingers.|Ia berang-berang terkecil dan meraba makanan dengan jari-jari kecilnya.
+Painted terrapin|Batagur borneoensis|Tuntong laut|Borneo and Sumatra|water plants, crabs, snails|In the breeding season the male gets a white head with a red stripe.|Saat musim kawin kepala jantannya menjadi putih dengan garis merah.
+Pig-nosed turtle|Carettochelys insculpta|Labi-labi moncong babi|Papua and northern Australia|fruit, leaves, snails|It has flippers like a sea turtle, but it lives in rivers.|Ia punya sirip seperti penyu, tetapi hidup di sungai.
+Giant river prawn|Macrobrachium rosenbergii|Udang galah|Southeast Asia|worms, snails, food scraps|The male has long blue claws.|Jantannya punya capit biru yang panjang.
+Reticulated python|Malayopython reticulatus|Ular sanca kembang|Southeast Asia|small mammals, birds|It is the longest snake in the world and a very good swimmer.|Ia ular terpanjang di dunia dan pandai berenang.
+Arapaima|Arapaima gigas|Ikan arapaima|Amazon|fish, insects, fruit|It must come up to breathe air every few minutes.|Ia harus naik menghirup udara setiap beberapa menit.
+Silver arowana|Osteoglossum bicirrhosum|Arwana perak|Amazon|insects, small fish, birds|It jumps out of the water to catch insects from the branches.|Ia melompat dari air untuk menangkap serangga di dahan.
+Amazon river dolphin|Inia geoffrensis|Lumba-lumba merah muda Amazon|Amazon|fish, crabs|It turns pinker as it grows up and swims between the trees when the forest floods.|Makin dewasa makin merah muda, dan ia berenang di antara pohon saat hutan banjir.
+Tucuxi|Sotalia fluviatilis|Lumba-lumba tucuxi|Amazon|fish|It is a small grey dolphin that lives its whole life in the river.|Ia lumba-lumba kecil abu-abu yang seumur hidup tinggal di sungai.
+Redtail catfish|Phractocephalus hemioliopterus|Lele ekor merah|Amazon|fish, crabs, fruit|It grunts loudly when it is disturbed.|Ia mendengus keras saat diganggu.
+Tiger shovelnose catfish|Pseudoplatystoma fasciatum|Lele sekop belang|South America|fish, crabs|Its head is as flat as a shovel.|Kepalanya pipih seperti sekop.
+Tambaqui|Colossoma macropomum|Ikan bawal air tawar|Amazon|fruit, seeds, plankton|It eats fallen fruit and carries the seeds to new places.|Ia memakan buah yang jatuh dan membawa bijinya ke tempat baru.
+Peacock bass|Cichla ocellaris|Ikan peacock bass|South America|fish|The spot on its tail looks like an eye.|Bintik di ekornya mirip mata.
+Payara|Hydrolycus scomberoides|Ikan vampir|Amazon|fish|Two long teeth fit into holes in its upper jaw.|Dua gigi panjangnya masuk ke lubang di rahang atasnya.
+Ocellate river stingray|Potamotrygon motoro|Pari motoro|South America|snails, worms, crabs|Its orange spots look like little eyes.|Bintik oranyenya mirip mata kecil.
+Giant otter|Pteronura brasiliensis|Berang-berang raksasa|Amazon|fish, crabs|Every one has its own pattern on the throat.|Setiap ekor punya pola sendiri di lehernya.
+Green anaconda|Eunectes murinus|Anakonda hijau|South America|fish, birds, small mammals|It is the heaviest snake in the world.|Ia ular terberat di dunia.
+Black caiman|Melanosuchus niger|Kaiman hitam|Amazon|fish, birds, small mammals|Its dark skin helps it warm up in the sun.|Kulit gelapnya membantunya menghangat di bawah matahari.
+Yellow-spotted river turtle|Podocnemis unifilis|Kura-kura bintik kuning|Amazon|fruit, leaves, water plants|Butterflies come to drink the salty tears from its eyes.|Kupu-kupu datang meminum air mata asin dari matanya.
+Mata mata|Chelus fimbriata|Kura-kura matamata|Amazon|fish|It looks like a heap of leaves and sucks in fish that swim too close.|Ia mirip tumpukan daun dan mengisap ikan yang lewat terlalu dekat.
+Surinam toad|Pipa pipa|Kodok pipa|Amazon|insects, worms, small fish|The babies grow inside little pockets on their mother's back.|Anak-anaknya tumbuh di kantong kecil pada punggung induknya.
+Goliath tigerfish|Hydrocynus goliath|Ikan harimau goliat|Congo|fish|It has sharp teeth that show even when its mouth is closed.|Giginya yang tajam tetap terlihat walaupun mulutnya tertutup.
+Freshwater butterflyfish|Pantodon buchholzi|Ikan kupu-kupu air tawar|Congo|insects|It waits just under the surface and leaps with fins like wings.|Ia menunggu tepat di bawah permukaan lalu melompat dengan sirip mirip sayap.
+Elephantnose fish|Gnathonemus petersii|Ikan hidung gajah|Congo|worms, insect larvae|It feels its way in the dark with weak electricity.|Ia mencari jalan dalam gelap dengan listrik lemah.
+Red-bellied piranha|Pygocentrus nattereri|Piranha perut merah|Amazon|fish, insects, fruit|It swims in groups to feel safe, and it barks when it is caught.|Ia berenang berkelompok supaya aman, dan menggonggong saat ditangkap.
+Electric eel|Electrophorus electricus|Belut listrik|South America|fish, frogs|It makes electricity, but it is not a real eel.|Ia menghasilkan listrik, tetapi bukan belut sungguhan.
+Amazonian manatee|Trichechus inunguis|Manatee Amazon|Amazon|water plants|It is the only manatee that lives only in fresh water.|Ia satu-satunya manatee yang hanya hidup di air tawar.
+Barred bichir|Polypterus delhezi|Ikan polypterus belang|Congo|fish, worms, insects|It has a row of little fins on its back and can breathe air.|Ia punya deretan sirip kecil di punggung dan bisa menghirup udara.
+Koi|Cyprinus rubrofuscus|Ikan koi|Japan|algae, worms, insects|It can learn to eat from your hand and may live for decades.|Ia bisa belajar makan dari tanganmu dan dapat hidup puluhan tahun.
+Goldfish|Carassius auratus|Ikan mas koki|China|algae, insects, worms|People have kept it for about a thousand years, and it can remember things for months.|Manusia sudah memeliharanya sekitar seribu tahun, dan ingatannya bertahan berbulan-bulan.
+Black moor goldfish|Carassius auratus|Mas koki mata teleskop hitam|China|algae, insects, worms|It is a goldfish that people bred to have big round eyes.|Ia mas koki yang dibiakkan manusia sampai bermata bulat besar.
+Oranda goldfish|Carassius auratus|Mas koki oranda|China|algae, insects, worms|It is a goldfish with a bumpy cap that grows as it gets older.|Ia mas koki dengan jambul yang makin besar saat bertambah tua.
+Siamese fighting fish|Betta splendens|Ikan cupang|Thailand|mosquito larvae, tiny crustaceans|The father builds a nest of bubbles for the eggs.|Sang ayah membuat sarang gelembung untuk telurnya.
+Guppy|Poecilia reticulata|Ikan guppy|South America|mosquito larvae, algae|It gives birth to live babies, and no two males look the same.|Ia melahirkan anak, dan tidak ada dua jantan yang sama persis.
+Southern platyfish|Xiphophorus maculatus|Ikan platy|Central America|algae, insects, worms|It has babies instead of laying eggs.|Ia beranak, bukan bertelur.
+Green swordtail|Xiphophorus hellerii|Ikan ekor pedang|Central America|algae, insects, worms|Only the male has a sword on his tail.|Hanya jantannya yang punya pedang di ekor.
+Sailfin molly|Poecilia latipinna|Ikan molly layar|North America|algae|The male raises his big fin to show off.|Jantannya menegakkan sirip besarnya untuk pamer.
+Neon tetra|Paracheirodon innesi|Ikan neon tetra|Amazon|tiny crustaceans, insect larvae|Its blue stripe shines and grows pale when it sleeps.|Garis birunya berkilau dan memudar saat ia tidur.
+Rummy-nose tetra|Petitella bleheri|Tetra hidung merah|Amazon|tiny crustaceans, insect larvae|Its nose is reddest when it is healthy and calm.|Hidungnya paling merah saat ia sehat dan tenang.
+Congo tetra|Phenacogrammus interruptus|Tetra Kongo|Congo|insects, algae|Its scales shine in rainbow colours.|Sisiknya berkilau dengan warna pelangi.
+Blue discus|Symphysodon aequifasciatus|Ikan diskus|Amazon|tiny crustaceans, insect larvae, algae|It is as round as a plate and feeds its babies with slime from its skin.|Tubuhnya bundar seperti piring, dan anaknya memakan lendir dari kulit induknya.
+Oscar|Astronotus ocellatus|Ikan oscar|Amazon|small fish, insects, crabs|It can learn to know the person who feeds it.|Ia bisa mengenali orang yang memberinya makan.
+Ram cichlid|Mikrogeophagus ramirezi|Ikan ramirezi|South America|tiny crustaceans, insect larvae|Father and mother look after the eggs together.|Ayah dan ibu menjaga telurnya bersama.
+Electric yellow cichlid|Labidochromis caeruleus|Ikan lemon|Lake Malawi|insect larvae, snails, algae|The mother keeps her babies safe in her mouth.|Induknya menjaga anak-anaknya di dalam mulut.
+Zebrafish|Danio rerio|Ikan zebra|South Asia|insects, tiny crustaceans|It can grow back parts of its heart, so scientists study it.|Ia bisa menumbuhkan kembali bagian jantungnya, jadi dipelajari para ilmuwan.
+Cherry barb|Rohanella titteya|Ikan barbir ceri|Sri Lanka|algae, insects, tiny crustaceans|The male turns as red as a cherry.|Jantannya menjadi semerah buah ceri.
+Harlequin rasbora|Trigonostigma heteromorpha|Ikan rasbora segitiga|Southeast Asia|tiny crustaceans, insect larvae|It has a black triangle on its side and lays eggs under leaves.|Ada segitiga hitam di sisinya, dan ia bertelur di bawah daun.
+Red-tailed black shark|Epalzeorhynchos bicolor|Ikan redtail shark|Thailand|algae, insect larvae|It is not a shark but a cousin of the carp, and very rare in the wild.|Ia bukan hiu melainkan kerabat ikan mas, dan sangat langka di alam.
+Pearl gourami|Trichopodus leerii|Sepat mutiara|Borneo and Sumatra|algae, insects, tiny crustaceans|White dots cover it like pearls.|Titik-titik putih menutupi tubuhnya seperti mutiara.
+Dwarf gourami|Trichogaster lalius|Gurami kerdil|South Asia|algae, insects|It touches things with two long fins that work like feelers.|Ia meraba benda dengan dua sirip panjang seperti sungut.
+Giant gourami|Osphronemus goramy|Ikan gurame|Southeast Asia|leaves, water plants, worms|It can breathe air, and it builds a nest from plants.|Ia bisa menghirup udara, dan membuat sarang dari tumbuhan.
+Kissing gourami|Helostoma temminckii|Ikan tambakan|Southeast Asia|algae, plankton|When two of them kiss, they are really having a pushing contest.|Saat dua ekor berciuman, sebenarnya mereka sedang adu dorong.
+Nile tilapia|Oreochromis niloticus|Ikan nila|Africa|algae, plankton|The mother carries her eggs in her mouth.|Induknya membawa telur di dalam mulut.
+Walking catfish|Clarias batrachus|Ikan lele|Java|worms, insects, small fish|On rainy nights it can wriggle over land to another pond.|Pada malam hujan ia bisa merayap di darat ke kolam lain.
+Striped snakehead|Channa striata|Ikan gabus|Southeast Asia|fish, frogs, insects|It breathes air and can wait in the mud until the rain comes.|Ia menghirup udara dan bisa menunggu di lumpur sampai hujan datang.
+Boeseman's rainbowfish|Melanotaenia boesemani|Ikan pelangi Boeseman|Papua|insects, algae, tiny crustaceans|It is blue in front and orange behind, and comes from lakes in West Papua.|Bagian depannya biru dan belakangnya oranye; asalnya dari danau di Papua Barat.
+Threadfin rainbowfish|Iriatherina werneri|Ikan pelangi sirip benang|Papua and northern Australia|plankton, insect larvae|The male waves his long thin fins like ribbons.|Jantannya melambaikan sirip panjang tipisnya seperti pita.
+Suckermouth catfish|Pterygoplichthys pardalis|Ikan sapu-sapu|Amazon|algae, food scraps|It holds on to stones and glass with its mouth. Never let it go in a river here!|Ia menempel di batu dan kaca dengan mulutnya. Jangan dilepas ke sungai kita!
+Bronze corydoras|Osteogaster aenea|Ikan corydoras perunggu|South America|worms, insect larvae, food scraps|It can roll its eyes, so it looks as if it winks.|Ia bisa memutar matanya sehingga tampak mengedipkan mata.
+Ghost catfish|Kryptopterus vitreolus|Ikan lele kaca|Thailand|tiny crustaceans, insect larvae|You can look right through it and see its bones.|Tubuhnya tembus pandang sampai tulangnya kelihatan.
+Kuhli loach|Pangio kuhlii|Ikan kuhli|Southeast Asia|worms, tiny crustaceans, food scraps|It wriggles like a tiny snake and likes to sleep under leaves.|Ia meliuk seperti ular mungil dan suka tidur di bawah daun.
+Pea puffer|Carinotetraodon travancoricus|Buntal kacang|South Asia|snails, worms|It is one of the smallest puffers, no longer than your fingertip.|Ia salah satu buntal terkecil, hanya sepanjang ujung jarimu.
+African clawed frog|Xenopus laevis|Katak cakar Afrika|Southern Africa|insects, worms, small fish|It has no tongue, so it pushes food into its mouth with its hands.|Ia tidak punya lidah, jadi ia mendorong makanan ke mulut dengan tangannya.
+Crab-eating frog|Fejervarya cancrivora|Katak sawah|Southeast Asia|insects, crabs|It is one of the few frogs that can live in salty water.|Ia salah satu dari sedikit katak yang bisa hidup di air asin.
+Red-eared slider|Trachemys scripta|Kura-kura brazil|North America|water plants, insects, small fish|It has red ears and comes from America, not from Brazil.|Telinganya merah, dan asalnya dari Amerika Serikat, bukan Brasil.
+Asian softshell turtle|Amyda cartilaginea|Bulus|Southeast Asia|fish, snails, frogs, water plants|Its shell is soft like leather, and its nose works like a snorkel.|Cangkangnya lunak seperti kulit, dan hidungnya bekerja seperti snorkel.
+Cherry shrimp|Neocaridina davidi|Udang hias ceri|East Asia|algae, food scraps|It cleans the water plants all day long.|Ia membersihkan tumbuhan air sepanjang hari.
+Freshwater angelfish|Pterophyllum scalare|Ikan manfish|Amazon|tiny crustaceans, insect larvae|It is thin and striped, so it hides well among plants.|Tubuhnya pipih dan bergaris, jadi mudah bersembunyi di antara tumbuhan.
+Axolotl|Ambystoma mexicanum|Aksolotl|Mexico|worms, insect larvae, small fish|It can grow a new leg when it loses one.|Ia bisa menumbuhkan kaki baru jika kehilangan satu.
 """.strip().splitlines())}
 
 
