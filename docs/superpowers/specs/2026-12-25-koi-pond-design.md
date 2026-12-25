@@ -6,6 +6,7 @@
 
 - **Pond:** seen from above. Tap drops food (pellets, lettuce, watermelon); koi race, eat and grow. They never starve or die.
 - **Koi maker:** 12 real patterns, tap a pattern again for a new arrangement, body and spot colours, finger paint, 3 fin shapes, surprise, undo.
+- **Babies:** every new koi starts as a baby. A surprise baby is born plain and shows its random pattern once it has eaten enough.
 - **Editing** starts from the My koi list, never from a tap on the water, because that tap means "feed".
 - **Saving:** localStorage only, validated on load. Up to 20 koi.
 - **Form:** one HTML file on the child-game template, `koi/index.html`. Full screen: the pond fills the display, buttons float on it, and lists open in a sheet. Sound with mute; eating sounds like water, not crunching. Also packed as an Android app.

@@ -27,7 +27,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await checkButtons();
 
     // feeding: every food, corners included, gets eaten and the koi grow
-    for (const [f, x, y] of [['Pellets', .5, .5], ['Lettuce', .02, .4], ['Watermelon', .98, .6], ['Pellets', .5, .02]]) { await tool(f).click(); await pg.mouse.click(...at(x, y)); }
+    for (const [f, x, y] of [['Pellets', .5, .5], ['Lettuce', .02, .4], ['Watermelon', .98, .4], ['Pellets', .5, .02]]) { await tool(f).click(); await pg.mouse.click(...at(x, y)); }
     await wait(700); await shot('feed'); 
     const want = 10 * .012 + 4 * .018 + 5 * .018; let grown = 0;
     for (let i = 0; i < 40 && want - grown > .005; i++) { await wait(500); grown = ((await pg.evaluate(() => localStorage.getItem('koi-pond-v1'))) ? await saved() : []).reduce((n, k) => n + k.grow, -.5); }
@@ -50,6 +50,17 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     // edit, then let it go with two taps
     await pg.click('#mine'); await wait(100); await shot('mine'); await tool('Showa').click(); await checkButtons(); await pg.click('#bye'); assert.equal((await saved()).length, 4);
     await pg.click('#bye'); assert.equal((await saved()).length, 3);
+
+    // every new koi starts as a baby; a surprise baby keeps its pattern secret until it has eaten enough
+    assert.equal(k.grow, 0);
+    await pg.click('#baby'); const baby = (await saved()).at(-1);
+    assert(baby.hide && baby.grow === 0 && PATS.includes(baby.pat), JSON.stringify(baby));
+    await wait(1500); await shot('baby'); await checkButtons();
+    await store(JSON.stringify({ koi: [{ ...baby, pat: 'showa', grow: .19 }] }));
+    await pg.click('#mine'); assert.deepStrictEqual(await pg.locator('.tool').allInnerTexts(), ['Baby ?']);
+    await tool('Pellets').click(); await pg.mouse.click(...at(.5, .45));
+    await pg.locator('.tool', { hasText: 'Showa' }).waitFor({ timeout: 12000 });
+    assert.equal((await saved())[0].hide, false); await wait(700); await shot('reveal');
 
     // broken saved data must not break the page
     for (const bad of ['{oops', '{"koi":5}', '[]', JSON.stringify({ koi: [null, { pat: '__proto__' }, { pat: 'ogon', body: '<b>', grow: 'x', seed: null, strokes: [{ c: 'red', p: [1] }, { c: 'x', p: [1, 2] }, 7] }] })]) {
