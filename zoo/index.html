@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zoo art test</title>
+<meta name="claude:search" content="An art test for a zoo building game in the style of the classic angled zoo tycoon games. An African elephant, a Sumatran tiger and an emperor penguin walk, eat and sleep in three small enclosures. Turn the view in four steps, zoom, drag, and compare classic pixels with a smooth picture.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#172131;--panel:#fff;--line:#cfd8e4;--board:#1b1f31;--led:#ffc23d;--accent:#2563ad;color-scheme:light;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#e7ecf3;--panel:#192130;--line:#2b3647;--board:#151a2a;--accent:#2f6fb8;color-scheme:dark}}
+:root[data-theme="dark"]{--ink:#e7ecf3;--panel:#192130;--line:#2b3647;--board:#151a2a;--accent:#2f6fb8;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#6f9a45;color:var(--ink);font:700 15px/1.4 Nunito,"Segoe UI",system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;overflow:hidden}
+canvas{display:block;touch-action:none;cursor:grab;image-rendering:pixelated}
+#hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;gap:8px;
+ padding:max(10px,env(safe-area-inset-top,0px)) max(10px,env(safe-area-inset-right,0px)) max(10px,env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px))}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:flex-start}
+#bottom{justify-content:center}
+h1{margin:0;font-size:16px;font-weight:900;color:#fff}
+.board{background:var(--board);color:#fff;border-radius:14px;padding:8px 14px;box-shadow:inset 0 0 0 3px #2d3350}
+#status{color:var(--led);font-weight:800;font-size:14px}
+.set{pointer-events:auto;display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden;background:var(--panel)}
+button{appearance:none;border:0;background:none;color:inherit;font:800 13px/1.1 Nunito,system-ui,sans-serif;min-width:52px;min-height:50px;padding:5px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+button+button{border-left:2px solid var(--line)}
+button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round}
+button[aria-pressed="true"]{background:var(--accent);color:#fff}
+:focus-visible{outline:3px solid var(--led);outline-offset:-3px}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;font-size:18px;font-weight:900;color:#fff;background:#4c7a34;padding:24px}
+#load[hidden]{display:none}
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="view" role="img" aria-label="Three zoo enclosures seen from above at an angle, with an elephant, a tiger and a penguin"></canvas></div>
+<div id="hud">
+ <div class="row">
+  <div class="board"><h1>Zoo art test</h1><div id="status" aria-live="polite">Loading</div></div>
+  <div class="set" role="group" aria-label="View" id="cam">
+   <button type="button" id="left"><svg viewBox="0 0 24 24"><path d="M5 13a7 7 0 1 0 3-6M8 2v5h5"/></svg>Turn</button>
+   <button type="button" id="right"><svg viewBox="0 0 24 24"><path d="M19 13a7 7 0 1 1-3-6M16 2v5h-5"/></svg>Turn</button>
+   <button type="button" id="out"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6"/></svg>Out</button>
+   <button type="button" id="in"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6M10 7v6"/></svg>In</button>
+  </div>
+ </div>
+ <div class="row" id="bottom">
+  <div class="set" role="group" aria-label="Animal" id="who"></div>
+  <div class="set" role="group" aria-label="What it does" id="act"></div>
+  <div class="set" role="group" aria-label="Picture" id="pix">
+   <button type="button" data-v="classic" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 4h5v5H4zM15 4h5v5h-5zM9.500 9.500h5v5h-5zM4 15h5v5H4zM15 15h5v5h-5z"/></svg>Classic</button>
+   <button type="button" data-v="smooth" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M8.500 11a4 4 0 0 1 3-3"/></svg>Smooth</button>
+  </div>
+ </div>
+</div>
+<div id="load">Building the animals</div>
+<script>
+{
+'use strict';
+const $ = id => document.getElementById(id), PI = Math.PI;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+const wrap = a => a - 2 * PI * Math.round(a / (2 * PI));
+
+/* ===== vectors and column-major 4x4 matrices ===== */
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]);
+const norm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const mul = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[r + 4] * b[c * 4 + 1] + a[r + 8] * b[c * 4 + 2] + a[r + 12] * b[c * 4 + 3]; return o; };
+const at = (m, p) => [0, 1, 2].map(r => m[r] * p[0] + m[r + 4] * p[1] + m[r + 8] * p[2] + m[r + 12]);
+const ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+/** Move joint `j` to `to`, turned by yaw, then pitch (nose up), then roll (towards +z), and scaled up/down by sy. */
+const turn = (j, [roll = 0, yaw = 0, pitch = 0, sy = 1] = [], to = j) => {
+  const cy = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
+  return about([cy * cp, sp, -s * cp, 0, (-cy * sp * cr + s * sr) * sy, cp * cr * sy, (s * sp * cr + cy * sr) * sy, 0, cy * sp * sr + s * cr, -cp * sr, -s * sp * sr + cy * cr, 0, 0, 0, 0, 1], j, to);
+};
+const about = (m, j, to) => { m[12] = m[13] = m[14] = 0; const q = at(m, j); for (let i = 0; i < 3; i++) m[12 + i] = to[i] - q[i]; return m; };
+/** Shortest turn that takes direction u to v, moving joint j to `to`. */
+const align = (u, v, j, to) => {
+  u = norm(u); v = norm(v); const [x, y, z] = cross(u, v), c = dot(u, v), k = 1 / Math.max(1 + c, 1e-4);
+  return about([x * x * k + c, x * y * k + z, x * z * k - y, 0, x * y * k - z, y * y * k + c, y * z * k + x, 0, x * z * k + y, y * z * k - x, z * z * k + c, 0, 0, 0, 0, 1], j, to);
+};
+
+/* ===== noise and colour ===== */
+let seed = 7;
+const rnd = (a = 1, b) => { seed = seed * 16807 % 2147483647; const r = seed / 2147483647; return b === undefined ? r * a : a + r * (b - a); };
+const hash = (x, y, z) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 2147483647 ^ 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const noise = (x, y, z = 0) => {
+  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = t => t * t * (3 - 2 * t), u = f(x - X), v = f(y - Y), w = f(z - Z);
+  const e = k => mix(mix(hash(X, Y, k), hash(X + 1, Y, k), u), mix(hash(X, Y + 1, k), hash(X + 1, Y + 1, k), u), v);
+  return mix(e(Z), e(Z + 1), w);
+};
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), blend = (a, b, t) => [0, 1, 2].map(i => mix(a[i], b[i], t)), shade = (c, s) => c.map(v => v * s);
+
+/* ===== mesh: position, normal, colour, bones, weights ===== */
+class Mesh {
+  constructor() { this.v = []; this.b = []; this.i = []; }
+  get n() { return this.v.length / 9; }
+  vert(p, n, c, j = [0, 0, 0, 0], w = [255, 0, 0, 0]) { this.v.push(...p, ...n, ...c); this.b.push(...j, ...w); return this.n - 1; }
+  tri(a, b, c, col, n = norm(cross(sub(b, a), sub(c, a)))) { this.i.push(this.vert(a, n, col), this.vert(b, n, col), this.vert(c, n, col)); }
+  quad(a, b, c, d, col, n) { this.tri(a, b, c, col, n); this.tri(a, c, d, col, n); }
+  box(x, y, z, w, h, d, col) {
+    const p = (i, j, k) => [x + i * w / 2, y + j * h, z + k * d / 2];
+    this.quad(p(-1, 1, -1), p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), col, [0, 1, 0]);
+    this.quad(p(-1, 0, 1), p(1, 0, 1), p(1, 1, 1), p(-1, 1, 1), col, [0, 0, 1]); this.quad(p(1, 0, -1), p(-1, 0, -1), p(-1, 1, -1), p(1, 1, -1), col, [0, 0, -1]);
+    this.quad(p(1, 0, 1), p(1, 0, -1), p(1, 1, -1), p(1, 1, 1), col, [1, 0, 0]); this.quad(p(-1, 0, -1), p(-1, 0, 1), p(-1, 1, 1), p(-1, 1, -1), col, [-1, 0, 0]);
+  }
+  limb(a, b, ra, rb, col, m = 7) {
+    const d = norm(sub(b, a)), u = norm(cross(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), w = cross(d, u);
+    const ring = (c, r) => Array.from({ length: m }, (_, i) => { const n = add(u.map(q => q * Math.cos(i / m * 2 * PI)), w, Math.sin(i / m * 2 * PI)); return this.vert(add(c, n, r), n, shade(col, rnd(.88, 1.06))); });
+    const A = ring(a, ra), B = ring(b, rb);
+    for (let i = 0; i < m; i++) { const k = (i + 1) % m; this.i.push(A[i], A[k], B[k], A[i], B[k], B[i]); }
+  }
+  ball(c, r, col, bone = 0, m = 10) {
+    const s = this.n; r = r.length ? r : [r, r, r];
+    for (let i = 0; i <= m; i++) for (let k = 0; k <= m; k++) {
+      const a = i / m * PI, b = k / m * 2 * PI, n = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)];
+      this.vert([c[0] + n[0] * r[0], c[1] + n[1] * r[1], c[2] + n[2] * r[2]], n, typeof col === 'function' ? col(n) : col, [bone, 0, 0, 0]);
+      if (i && k) { const q = s + i * (m + 1) + k; this.i.push(q, q - 1, q - m - 1, q - 1, q - m - 2, q - m - 1); }
+    }
+  }
+}
+
+/* ===== sculptor: rounded limbs melted into one skin (signed distance field, then surface nets) ===== */
+/** Distance from (x,y,z) to a limb from a to c, radius ra to rb, `w` times as wide as it is deep. */
+const limbDist = (l, x, y, z) => {
+  const { a, e, ee, ra, rb, w } = l, t = ee ? clamp(((x - a[0]) * e[0] + (y - a[1]) * e[1] + (z - a[2]) * e[2]) / ee, 0, 1) : 0;
+  const qx = x - a[0] - t * e[0], qy = y - a[1] - t * e[1], qz = (z - a[2] - t * e[2]) / w, d = Math.sqrt(qx * qx + qy * qy + qz * qz), r = ra + (rb - ra) * t;
+  return w === 1 ? d - r : d < 1e-6 ? -r * Math.min(1, w) : (d - r) * d / Math.sqrt(qx * qx + qy * qy + qz * qz / (w * w));
+};
+function sculpt(mesh, limbs, cell, paint, soft = .1, bump) {
+  for (const l of limbs) { l.e = sub(l.c, l.a); l.ee = dot(l.e, l.e); }
+  const pad = cell * 4, reach = l => Math.max(l.ra, l.rb) * Math.max(1, l.w);
+  const lo = [0, 1, 2].map(i => Math.min(...limbs.map(l => Math.min(l.a[i], l.c[i]) - reach(l))) - pad), hi = [0, 1, 2].map(i => Math.max(...limbs.map(l => Math.max(l.a[i], l.c[i]) + reach(l))) + pad);
+  const N = lo.map((v, i) => Math.ceil((hi[i] - v) / cell) + 1), [nx, ny, nz] = N, sx = 1, sy = nx, sz = nx * ny, f = new Float32Array(sz * nz).fill(9);
+  for (const l of limbs) {
+    const m = reach(l) + Math.max(l.k, cell * 7), g = [0, 1, 2].map(i => [Math.max(0, Math.floor((Math.min(l.a[i], l.c[i]) - m - lo[i]) / cell)), Math.min(N[i] - 1, Math.ceil((Math.max(l.a[i], l.c[i]) + m - lo[i]) / cell))]);
+    for (let k = g[2][0]; k <= g[2][1]; k++) for (let j = g[1][0]; j <= g[1][1]; j++) for (let i = g[0][0]; i <= g[0][1]; i++) {
+      const q = i + j * sy + k * sz, d = limbDist(l, lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell), o = f[q], h = Math.max(l.k - Math.abs(o - d), 0);
+      f[q] = Math.min(o, d) - h * h / (4 * l.k);
+    }
+  }
+  for (let k = 0, q = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, q++) {
+    if (bump && f[q] < 1) f[q] += bump(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
+    f[q] = Math.max(f[q], -(lo[1] + j * cell)); // flat soles
+  }
+  const field = p => {
+    const g = p.map((v, i) => clamp((v - lo[i]) / cell, 0, N[i] - 1.001)), [i, j, k] = g.map(Math.floor), u = g[0] - i, v = g[1] - j, w = g[2] - k, q = i + j * sy + k * sz;
+    const e = o => mix(mix(f[o], f[o + 1], u), mix(f[o + sy], f[o + sy + 1], u), v); return mix(e(q), e(q + sz), w);
+  };
+  const id = new Int32Array(f.length).fill(-1), corner = [0, 1, sy, sy + 1, sz, sz + 1, sz + sy, sz + sy + 1];
+  const edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  for (let k = 1; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const q = i + j * sy + k * sz; let m = 0; for (let c = 0; c < 8; c++) if (f[q + corner[c]] < 0) m |= 1 << c;
+    if (!m || m === 255) continue;
+    let n = 0, x = 0, y = 0, z = 0;
+    for (const [a, b] of edges) if ((m >> a & 1) !== (m >> b & 1)) { const u = f[q + corner[a]], t = u / (u - f[q + corner[b]]); x += mix(a & 1, b & 1, t); y += mix(a >> 1 & 1, b >> 1 & 1, t); z += mix(a >> 2, b >> 2, t); n++; }
+    const p = [lo[0] + (i + x / n) * cell, lo[1] + (j + y / n) * cell, lo[2] + (k + z / n) * cell];
+    const g = norm([0, 1, 2].map(a => { const s = [0, 0, 0]; s[a] = cell; return field(add(p, s)) - field(add(p, s, -1)); }));
+    // bones: every limb close to this point pulls on it; colour comes from the closest one
+    const pull = {}, ds = limbs.map(l => limbDist(l, ...p)), near = ds.reduce((b, d, o) => d < ds[b] ? o : b, 0);
+    ds.forEach((d, o) => { const w = Math.exp(-(d - ds[near]) / (soft * .22)); if (w > .02) pull[limbs[o].b] = Math.max(pull[limbs[o].b] || 0, w); });
+    const top = Object.entries(pull).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((s, t) => s + t[1], 0);
+    while (top.length < 4) top.push([0, 0]);
+    const ao = .62 + .38 * clamp((field(add(p, g, cell * 2.5)) / (cell * 2.5) + field(add(p, g, cell * 6)) / (cell * 6)) / 2, 0, 1);
+    id[q] = mesh.vert(p, g, shade(paint(p, g, limbs[near].tag), ao), top.map(t => +t[0]), top.map(t => Math.round(t[1] / sum * 255)));
+  }
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const q = i + j * sy + k * sz, s = f[q] < 0;
+    for (const [d, u, v] of [[sx, sy, sz], [sy, sz, sx], [sz, sx, sy]]) if (s !== f[q + d] < 0) {
+      const a = id[q], b = id[q - u], c = id[q - u - v], e = id[q - v];
+      if (a >= 0 && b >= 0 && c >= 0 && e >= 0) mesh.i.push(...(s ? [a, b, c, a, c, e] : [a, c, b, a, e, c]));
+    }
+  }
+  return field;
+}
+
+/* ===== the animals. Metres; nose towards +x, up +y ===== */
+/** Skeleton + skin. `bones`: name -> [parent, joint]. Legs are solved from the feet up, see pose(). */
+function species(o) {
+  const names = [], bone = {}, limbs = [], a = { ...o, bones: names, bone, legs: [], mesh: new Mesh() };
+  const addBone = (n, parent, joint) => { bone[n] = names.length; names.push({ n, parent: parent === null ? -1 : bone[parent], joint }); };
+  const limb = (b, p, q, ra, rb = ra, { w = 1, k = o.melt, tag = 'body' } = {}) => limbs.push({ b: bone[b], a: p, c: q, ra, rb, w, k, tag });
+  const flip = p => [p[0], p[1], -p[2]];
+  const both = (b, p, q, ...rest) => { limb(b + 'L', flip(p), flip(q), ...rest); limb(b + 'R', p, q, ...rest); };
+  const leg = (n, parent, off, hip, knee, ankle, toe) => ['L', 'R'].forEach((s, i) => {
+    const m = i ? p => p : flip; ['U', 'D', 'F'].forEach((b, k) => addBone(n + b + s, null, m([hip, knee, ankle][k])));
+    a.legs.push({ n: n + s, front: n === 'front', parent: bone[parent], b: bone[n + 'U' + s], hip: m(hip), knee: m(knee), ankle: m(ankle), toe: m(toe), off: (off + i / 2) % 1 });
+  });
+  o.build({ addBone, limb, both, leg });
+  const field = sculpt(a.mesh, limbs, o.cell, o.paint, o.melt);
+  // eyes sit where a line from inside the head meets the skin
+  for (const s of [-1, 1]) {
+    const d = norm([o.eye.dir[0], o.eye.dir[1], o.eye.dir[2] * s]); let t = 0; while (field(add(o.eye.from, d, t)) < 0) t += .004;
+    const p = add(o.eye.from, d, t - o.eye.r * .45), b = 'eye' + s; addBone(b, 'head', p);
+    a.mesh.ball(p, o.eye.r, n => n[1] > .35 && n[0] > .1 && dot(n, d) > .75 ? [1, 1, 1] : dot(n, d) > .82 || !o.eye.iris ? rgb('#120d0a') : rgb(o.eye.iris), bone[b]);
+  }
+  if (o.nose) a.mesh.ball(o.nose.at, o.nose.r, rgb(o.nose.col), bone.head);
+  return a;
+}
+
+const elephantSkin = [rgb('#8f857b'), rgb('#7b7269'), rgb('#a39787')];
+const elephant = () => species({
+  name: 'Elephant', food: 'hay', cell: .05, melt: .3, speed: .8, stride: 1.55, duty: .72, lift: .22, flex: .4, crouch: .13, turnRate: .38, reach: 1.3, bob: .025, roll: .025,
+  eye: { from: [1.85, 2.62, 0], dir: [.62, .12, 1], r: .05, iris: '#6b4522' }, mouth: 'trunk4', tip: [2.72, .28, 0],
+  build({ addBone, limb, both, leg }) {
+    addBone('body', null, [0, 1.9, 0]); addBone('hips', 'body', [-.7, 2, 0]); addBone('chest', 'body', [.5, 2, 0]);
+    addBone('neck', 'chest', [1.05, 2.3, 0]); addBone('head', 'neck', [1.55, 2.55, 0]);
+    const T = [[2.15, 2.42, 0], [2.47, 1.98, 0], [2.58, 1.5, 0], [2.6, 1.02, 0], [2.62, .6, 0], [2.7, .3, 0]], R = [.31, .235, .185, .15, .12, .095];
+    for (let i = 0; i < 5; i++) addBone('trunk' + i, i ? 'trunk' + (i - 1) : 'head', T[i]);
+    addBone('earL', 'head', [1.62, 2.6, -.42]); addBone('earR', 'head', [1.62, 2.6, .42]);
+    addBone('tail0', 'hips', [-1.85, 2.4, 0]); addBone('tail1', 'tail0', [-2.02, 1.75, 0]);
+    leg('hind', 'hips', 0, [-1.15, 1.8, .42], [-.98, 1.05, .43], [-1.18, .36, .43], [-1.12, 0, .43]);
+    leg('front', 'chest', .75, [.92, 1.8, .42], [.84, 1.12, .43], [.9, .4, .43], [.94, 0, .43]);
+    limb('hips', [-1.15, 2.02, 0], [-.5, 2.12, 0], .72, .84, { w: .84 }); limb('body', [-.5, 1.93, 0], [.5, 1.86, 0], .9, .88, { w: .88 });
+    limb('chest', [.4, 2.02, 0], [.98, 2.16, 0], .82, .7, { w: .8 }); limb('neck', [1, 2.3, 0], [1.6, 2.55, 0], .6, .5, { w: .85 });
+    limb('head', [1.72, 2.62, 0], [1.98, 2.8, 0], .5, .37); limb('head', [1.85, 2.45, 0], [2.08, 2.42, 0], .42, .34); limb('head', [1.85, 2.12, 0], [2.2, 1.95, 0], .24, .1, { k: .15 });
+    for (let i = 0; i < 5; i++) limb('trunk' + i, T[i], T[i + 1], R[i], R[i + 1], { k: .12, tag: 'trunk' });
+    both('ear', [1.52, 2.74, .52], [1.1, 2.52, .98], .42, .6, { w: .12, k: .1, tag: 'ear' }); both('ear', [1.26, 2.3, .9], [1.3, 1.82, .84], .46, .18, { w: .13, k: .12, tag: 'ear' });
+    limb('tail0', [-1.78, 2.4, 0], [-2.02, 1.75, 0], .1, .06, { k: .1 }); limb('tail1', [-2.02, 1.75, 0], [-2.04, 1.25, 0], .055, .045, { k: .05 }); limb('tail1', [-2.04, 1.2, 0], [-2.04, 1, 0], .07, .06, { k: .05, tag: 'tuft' });
+    for (const s of ['L', 'R']) {
+      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], O = { k: .22, tag: 'leg' };
+      limb('hindU' + s, p(-1.12, 1.75, .36), p(-.98, 1.05, .43), .5, .31, O); limb('hindD' + s, p(-.98, 1.05, .43), p(-1.18, .36, .43), .3, .22, O); limb('hindF' + s, p(-1.17, .34, .43), p(-1.12, .1, .43), .23, .27, O);
+      limb('frontU' + s, p(.9, 1.8, .38), p(.84, 1.12, .43), .44, .29, O); limb('frontD' + s, p(.84, 1.12, .43), p(.9, .4, .43), .28, .22, O); limb('frontF' + s, p(.9, .36, .43), p(.94, .1, .43), .23, .28, O);
+      limb('head', p(2.1, 2.2, .24), p(2.42, 1.8, .36), .085, .075, { k: .04, tag: 'tusk' }); limb('head', p(2.42, 1.8, .36), p(2.86, 1.72, .36), .075, .035, { k: .04, tag: 'tusk' });
+    }
+  },
+  paint([x, y, z], n, tag) {
+    if (tag === 'tusk') return rgb('#f4ead2'); if (tag === 'tuft') return rgb('#38302b');
+    const [a, b, c] = elephantSkin, folds = tag === 'trunk' ? Math.sin((x * .5 - y) * 48) : tag === 'leg' ? noise(x * 3, y * 13, z * 3) * 2 - 1 : noise(x * 9, y * 4, z * 5) * 2 - 1;
+    let s = blend(blend(a, c, smooth(.35, .75, noise(x * 1.7, y * 1.7, z * 1.7))), b, smooth(-.1, .9, folds) * .75);
+    if (tag === 'ear') s = blend(s, rgb('#a98678'), .28 * smooth(.45, .8, noise(x * 3, y * 3, z * 3)));
+    s = blend(rgb('#a2825f'), s, .45 + .55 * smooth(0, 1.1, y)); // dust from the ground up
+    if (y < .15 && y > .015 && n[0] > .25 && Math.sin(Math.atan2(n[2], n[0]) * 7) > -.2) s = rgb('#d3c4a8');
+    return s;
+  },
+});
+
+const tiger = () => species({
+  name: 'Tiger', food: 'meat', cell: .021, melt: .12, speed: .75, stride: .98, duty: .64, lift: .1, flex: 1, crouch: .035, turnRate: 1.1, reach: .6, bob: .012, roll: .02,
+  eye: { from: [.82, .885, 0], dir: [.9, .22, .55], r: .021, iris: '#d9a521' }, nose: { at: [1.052, .853, 0], r: [.02, .018, .028], col: '#c66f66' }, mouth: 'head', tip: [1.05, .79, 0],
+  build({ addBone, limb, both, leg }) {
+    addBone('body', null, [0, .65, 0]); addBone('hips', 'body', [-.28, .68, 0]); addBone('chest', 'body', [.16, .66, 0]);
+    addBone('neck', 'chest', [.48, .72, 0]); addBone('head', 'neck', [.74, .84, 0]);
+    const T = [[-.78, .72, 0], [-.98, .52, 0], [-1.17, .34, 0], [-1.36, .32, 0], [-1.5, .42, 0]];
+    for (let i = 0; i < 4; i++) addBone('tail' + i, i ? 'tail' + (i - 1) : 'hips', T[i]);
+    leg('hind', 'hips', 0, [-.6, .64, .11], [-.44, .4, .13], [-.7, .22, .125], [-.6, 0, .125]);
+    leg('front', 'chest', .75, [.42, .6, .11], [.33, .38, .125], [.4, .15, .12], [.46, 0, .12]);
+    limb('hips', [-.6, .69, 0], [-.25, .69, 0], .185, .19, { w: .82 }); limb('body', [-.28, .665, 0], [.16, .65, 0], .19, .21, { w: .85 }); limb('chest', [.14, .66, 0], [.46, .67, 0], .225, .2, { w: .84 });
+    limb('neck', [.46, .72, 0], [.74, .84, 0], .175, .145, { w: .95 }); limb('head', [.8, .885, 0], [.86, .885, 0], .148, .13); limb('head', [.9, .845, 0], [.99, .835, 0], .088, .07, { k: .06, w: 1.1, tag: 'muzzle' }); limb('head', [.88, .785, 0], [.97, .775, 0], .06, .045, { k: .05, tag: 'chin' });
+    for (const s of ['L', 'R']) {
+      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], O = { k: .09, tag: 'leg' };
+      limb('head', p(.8, .82, .08), p(.8, .82, .08), .105, .105, { k: .06 }); limb('head', p(.755, 1.01, .095), p(.75, 1.045, .11), .055, .04, { k: .03, tag: 'earcap' });
+      limb('hindU' + s, p(-.6, .64, .08), p(-.46, .41, .13), .165, .09, O); limb('hindD' + s, p(-.44, .4, .13), p(-.7, .22, .125), .082, .05, O); limb('hindF' + s, p(-.7, .22, .125), p(-.61, .06, .125), .05, .05, O); limb('hindF' + s, p(-.61, .05, .125), p(-.53, .045, .125), .062, .055, { k: .04, w: 1.15, tag: 'paw' });
+      limb('frontU' + s, p(.42, .61, .085), p(.34, .39, .125), .14, .082, O); limb('frontD' + s, p(.33, .38, .125), p(.4, .15, .12), .08, .057, O); limb('frontF' + s, p(.4, .15, .12), p(.43, .06, .12), .056, .056, O); limb('frontF' + s, p(.43, .05, .12), p(.51, .045, .12), .068, .06, { k: .04, w: 1.15, tag: 'paw' });
+    }
+    for (let i = 0; i < 4; i++) limb('tail' + i, T[i], T[i + 1], .05 - i * .003, .047 - i * .003, { k: .04, tag: 'tail' });
+  },
+  paint([x, y, z], n, tag) {
+    const Z = Math.abs(z), black = rgb('#1a1411'), white = rgb('#f6ecda'), wob = noise(x * 9 + 40, y * 6, z * 6 + 9) - .5;
+    let c = blend(rgb('#dd7a22'), rgb('#b9540f'), smooth(.2, 1, n[1]) * .7);
+    if (tag === 'tail') { const s = ((x * 1.0 + wob * .03) / .085 % 1 + 1) % 1; return x < -1.45 || s < .36 ? black : blend(c, white, smooth(0, -.8, n[1])); }
+    if (tag === 'earcap') return n[0] > .25 ? blend(white, rgb('#d9a07c'), .3) : y > 1.03 ? black : Z > .1 && n[0] < -.2 ? white : black;
+    if (tag === 'chin') return white;
+    if (tag === 'muzzle') return x > .93 && y < .865 ? (Math.abs(y - .815) < .009 && x > .95 ? rgb('#4a2b20') : white) : c;
+    const inner = tag === 'leg' && n[2] * Math.sign(z) < -.35, belly = smooth(-.35, -.85, n[1]);
+    if (x > .72) { // face: white brows and cheeks, black bars
+      const cheek = smooth(.885, .84, y) * smooth(.05, .11, Z), brow = smooth(.035, .015, Math.hypot(y - .955, (Z - .065) * .8)) * (n[0] > .3);
+      c = blend(c, white, Math.max(cheek, brow, belly));
+      const bars = y > .93 && Math.sin((x + Z * .5) * 105) > .35 && Z < .1, ruff = Z > .1 && Math.sin((x * .8 - y * .5) * 90 + wob * 3) > .5, lid = Math.abs(y - .925) < .008 && Z > .035 && Z < .1 && n[0] > .3;
+      return bars || ruff || lid ? black : c;
+    }
+    c = blend(c, white, Math.max(belly, inner ? .75 : 0, tag === 'paw' ? .7 * smooth(-.56, -.5, x < 0 ? x : x - 1.02) : 0));
+    if (tag === 'paw') return c;
+    if (tag === 'leg' && y < .5) { const s = ((y + x * .35 + wob * .05) / .088 % 1 + 1) % 1, hind = x < 0; return s < (hind ? .3 : inner ? .24 : .1) && y > .1 ? black : c; }
+    const s = ((x + .16 * (y - .65) * Math.sin(x * 7) + wob * .055) / .094 % 1 + 1) % 1, taper = .4 * smooth(-.75, .55, n[1]) + .1, gap = noise(x * 5, y * 9, z * 3 + 30) > .74;
+    return s < taper * (x > .25 ? .62 : 1) && !gap ? black : c;
+  },
+});
+
+const penguin = () => species({
+  name: 'Penguin', food: 'fish', cell: .0165, melt: .08, speed: .26, stride: .27, duty: .6, lift: .035, flex: .8, crouch: .008, turnRate: 1.5, reach: .16, bob: .008, roll: .13, upright: true,
+  eye: { from: [.045, 1.02, 0], dir: [.45, .15, 1], r: .0125 }, mouth: 'head', tip: [.25, .985, 0],
+  build({ addBone, limb, both, leg }) {
+    addBone('body', null, [0, .24, 0]); addBone('neck', 'body', [0, .8, 0]); addBone('head', 'neck', [.02, .95, 0]);
+    addBone('wingL', 'body', [0, .78, -.15]); addBone('wingR', 'body', [0, .78, .15]); addBone('tail', 'body', [-.13, .2, 0]);
+    leg('hind', 'body', 0, [0, .26, .085], [.035, .17, .088], [-.015, .075, .09], [.02, 0, .09]);
+    limb('body', [.0, .34, 0], [-.01, .7, 0], .195, .165, { w: 1.02 }); limb('body', [.045, .4, 0], [.05, .62, 0], .185, .14); limb('neck', [0, .76, 0], [.02, .95, 0], .14, .09); limb('head', [.035, 1.01, 0], [.055, 1.01, 0], .088, .082, { k: .06 });
+    limb('head', [.12, 1.005, 0], [.25, .98, 0], .026, .011, { k: .03, tag: 'bill' }); limb('tail', [-.13, .2, 0], [-.25, .075, 0], .07, .03, { w: 1.4, tag: 'back' });
+    both('wing', [-.01, .77, .165], [-.035, .56, .225], .062, .066, { w: .36, k: .035, tag: 'wing' }); both('wing', [-.035, .56, .225], [-.06, .37, .245], .064, .03, { w: .36, k: .03, tag: 'wing' });
+    for (const s of ['L', 'R']) {
+      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z];
+      limb('hindU' + s, p(0, .26, .08), p(.035, .17, .088), .09, .07); limb('hindD' + s, p(.035, .17, .088), p(-.015, .08, .09), .06, .045, { tag: 'foot', k: .04 });
+      for (const q of [-.035, 0, .035]) limb('hindF' + s, p(-.02, .04, .09), p(.12, .022, .09 + q), .036, .021, { tag: 'foot', k: .03 });
+    }
+  },
+  paint([x, y, z], n, tag) {
+    const Z = Math.abs(z), black = rgb('#1b1d25'), slate = rgb('#4a5568'), white = rgb('#f8f5ea');
+    if (tag === 'bill') return y < .98 && x > .13 ? rgb('#e2795a') : black; if (tag === 'foot') return rgb('#2b2a2e');
+    const back = blend(slate, black, .25 + .5 * noise(x * 22, y * 22, z * 22));
+    if (tag === 'wing') return n[2] * Math.sign(z) > -.75 ? back : white; if (tag === 'back') return black;
+    if (y > .93) return Z > .052 && x < .045 && y < 1.02 ? rgb('#ffb42e') : black;
+    if (y > .8) { const ear = smooth(.0, .5, n[0] + .35); return x < -.02 && n[0] < -.15 ? back : blend(black, blend(rgb('#ffd257'), rgb('#ffb42e'), smooth(.82, .93, y)), ear); }
+    const edge = n[0] + .12 - .35 * smooth(.45, .75, y);
+    return edge < -.12 ? back : edge < .06 ? black : blend(white, rgb('#ffe08a'), smooth(.6, .82, y));
+  },
+});
+
+/* ===== moving: feet are planted in the world, legs are solved from them ===== */
+class Animal {
+  constructor(kind, pen) {
+    Object.assign(this, { k: kind, pen, x: (pen.roam[0] + pen.roam[2]) / 2, z: (pen.roam[1] + pen.roam[3]) / 2, yaw: pen.yaw, v: 0, w: 0, phase: 0, t: rnd(9), act: 'auto', now: 'walk', left: 6, walk: 0, eat: 0, sleep: 0, food: null, goal: pen.goal, blink: 2, look: 0, lookTo: 0 });
+    this.feet = kind.legs.map(l => ({ p: this.out(l.toe[0], l.toe[2]), y: 0, sw: false }));
+    this.m = kind.bones.map(() => ONE); this.solveReach(); this.pose();
+  }
+  out(x, z) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [this.x + c * x + s * z, this.z - s * x + c * z]; }
+  into(p) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw), x = p[0] - this.x, z = p[1] - this.z; return [c * x - s * z, s * x + c * z]; }
+  roam() { const r = this.pen.roam; let g; do g = [mix(r[0], r[2], Math.random()), mix(r[1], r[3], Math.random())]; while (Math.hypot(g[0] - this.x, g[1] - this.z) < this.k.reach * 2); return g; }
+  set(act) { this.act = act; this.start(act === 'auto' ? 'walk' : act); }
+  start(now) { this.now = now; this.left = now === 'walk' ? 99 : now === 'sleep' ? 11 : now === 'eat' ? 10 : 4 + Math.random() * 3; if (now === 'walk') this.goal = this.roam(); }
+  step(dt) {
+    const k = this.k; this.t += dt; this.left -= dt;
+    let v = 0, w = 0;
+    if (this.now === 'walk' && this.sleep < .15 && this.eat < .15) {
+      const dx = this.goal[0] - this.x, dz = this.goal[1] - this.z, d = Math.hypot(dx, dz), a = wrap(Math.atan2(-dz, dx) - this.yaw);
+      if (d < k.reach * .35) this.act === 'walk' ? this.goal = this.roam() : this.left = 0;
+      w = clamp(a * 1.6, -k.turnRate, k.turnRate); v = k.speed * smooth(1.1, .15, Math.abs(a));
+    }
+    if (this.left <= 0) this.start(this.act !== 'auto' ? this.act : this.now === 'walk' ? ['idle', 'eat', 'idle', 'eat', 'sleep'][Math.random() * 5 | 0] : 'walk');
+    this.v += clamp(v - this.v, -k.speed * dt * 1.8, k.speed * dt * 1.4); this.w += clamp(w - this.w, -k.turnRate * dt * 3, k.turnRate * dt * 3);
+    this.yaw += this.w * dt; const c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.x += c * this.v * dt; this.z -= s * this.v * dt;
+
+    const moving = this.v > .02 * k.speed || Math.abs(this.w) > .03;
+    const away = (l, f) => { const h = this.into(f.p); return Math.hypot(h[0] - l.toe[0], h[1] - l.toe[2]) > k.reach * .03; };
+    const busy = moving || this.feet.some((f, i) => f.sw || away(k.legs[i], f)), rate = busy ? Math.max(this.v / k.stride + Math.abs(this.w) * k.reach * 1.6 / k.stride, .35 * k.speed / k.stride) : 0;
+    this.phase = busy ? (this.phase + rate * dt) % 1 : k.duty; // from a stand, the first leg lifts at once
+    const per = rate ? this.v / rate : 0;
+    k.legs.forEach((l, i) => {
+      const f = this.feet[i], ph = (this.phase + l.off) % 1, u = (ph - k.duty) / (1 - k.duty);
+      if (u < 0) { if (f.sw) { f.sw = false; f.y = 0; f.p = f.land; } return; }
+      if (!f.sw) { if (u > .75 || !(moving || away(l, f))) return; f.sw = true; f.from = f.p; f.u0 = u; }
+      const q = (u - f.u0) / (1 - f.u0), e = smooth(0, 1, q), ahead = (1 - u) * (1 - k.duty) + k.duty / 2; // cycles until this foot is halfway through its next stand
+      const a = this.w / rate * ahead, h = this.out(l.toe[0] * Math.cos(a) + l.toe[2] * Math.sin(a) + ahead * per, l.toe[2] * Math.cos(a) - l.toe[0] * Math.sin(a));
+      f.land = h; f.p = [mix(f.from[0], h[0], e), mix(f.from[1], h[1], e)]; f.y = k.lift * Math.sin(PI * q) * (.45 + .55 * Math.min(1, this.v / k.speed)); f.q = q;
+    });
+
+    const ease = (n, to, s) => this[n] += (to - this[n]) * Math.min(1, dt * s), still = !busy;
+    ease('walk', Math.min(1, this.v / k.speed), 5); ease('eat', this.now === 'eat' && still ? 1 : 0, 2.6); ease('sleep', this.now === 'sleep' && still ? 1 : 0, 1.7);
+    if (this.t > this.nextLook) { this.lookTo = Math.random() < .4 ? 0 : (Math.random() - .5) * 1.1; } if (!(this.t < this.nextLook)) this.nextLook = this.t + 2 + Math.random() * 3;
+    ease('look', this.now === 'idle' ? this.lookTo : clamp(this.w * .35, -.4, .4), 2.2);
+    this.blink -= dt; if (this.blink < -.14) this.blink = 1.5 + Math.random() * 4;
+    this.pose();
+    if (this.now === 'eat' && still && !this.food) { const m = this.reachPoint, p = this.out(m[0], m[2]); this.food = { x: p[0], z: p[1], s: 0 }; this.meal = this.t; }
+    if (this.food) { this.food.s = clamp(this.food.s + (this.now === 'eat' ? dt * 3 : -dt * 2), 0, 1); if (!this.food.s) this.food = null; }
+  }
+  /** Find how far to bend so that the mouth (or trunk tip) just touches the ground. */
+  solveReach() {
+    let lo = 0, hi = 1.9; const ph = this.meal; this.meal = undefined;
+    for (let i = 0; i < 18; i++) { this.bend = (lo + hi) / 2; this.eat = 1; this.pose(); const p = at(this.m[this.k.bone[this.k.mouth]], this.k.tip); p[1] > .05 * (this.k.upright ? 1 : 1.4) ? lo = this.bend : hi = this.bend; this.reachPoint = p; }
+    this.eat = 0; this.meal = ph;
+  }
+  pose() {
+    const { k, walk, eat, sleep, t } = this, P = {}, ph = this.phase * 2 * PI, breath = Math.sin(t * (sleep > .5 ? 1.1 : 1.7)), calm = 1 - Math.max(eat, sleep);
+    const eye = this.blink < 0 || sleep > .5 ? .12 : 1; P['eye-1'] = P['eye1'] = [0, 0, 0, eye];
+    const bite = this.meal === undefined ? 0 : t - this.meal, chew = Math.sin(bite * 7);
+    let y = -k.crouch * walk + k.bob * Math.cos(ph * 2) * walk, tuck = 0, e = eat;
+    if (k.name === 'Elephant') {
+      const c = this.meal === undefined ? 0 : bite % 4.6 / 4.6, curl = eat * smooth(.22, .5, c) * smooth(.95, .72, c), down = eat * (1 - curl);
+      P.neck = [0, this.look * .3 * calm, -.05 * walk - .1 * down * this.bend - .12 * sleep]; P.head = [0, this.look * .5 * calm, .05 * Math.sin(ph * 2) * walk - .14 * sleep + .04 * curl * chew - .12 * down * this.bend];
+      const sway = Math.sin(t * 1.1) * .06 + Math.sin(ph) * .07 * walk;
+      [[.1, .22], [-.12, .3], [-.65, .1], [-1.15, -.2], [-1.25, -.35]].forEach(([in_, d], i) => P['trunk' + i] = [0, sway * (1 - eat), in_ * curl + d * down * .35 * this.bend + .07 * Math.sin(t * .9 - i * .8) * calm + (i > 2 ? .1 : 0) * calm]);
+      const flap = Math.sin(t * 1.3) * .5 + Math.sin(t * .47) * .5; P.earL = [0, .16 + .2 * flap * (1 - sleep), 0]; P.earR = [0, -.16 - .2 * flap * (1 - sleep), 0];
+      P.tail0 = [.18 * Math.sin(t * 1.9), 0, 0]; P.tail1 = [.3 * Math.sin(t * 1.9 - .8), 0, 0];
+    } else if (k.name === 'Tiger') {
+      tuck = sleep; y -= sleep * .405 + eat * .07; y += breath * .004;
+      P.chest = [0, .05 * Math.sin(ph) * walk, -.12 * eat]; P.hips = [0, -.06 * Math.sin(ph) * walk, 0];
+      P.neck = [0, this.look * .45 * calm, -.12 * walk - eat * this.bend * .75 - .72 * sleep]; P.head = [.04 * chew * eat * (bite > 0), this.look * .6 * calm - .25 * sleep, .1 * walk + eat * (.05 * chew * (bite > 0) + this.bend * .22) + .62 * sleep];
+      for (let i = 0; i < 4; i++) P['tail' + i] = [0, (.16 + .05 * i) * Math.sin(t * 1.5 - i * .9) * (1 - .7 * sleep) + sleep * .5, [0, -.75, .62, .5][i] * sleep + .06 * Math.sin(t * .8 - i)];
+    } else {
+      const peck = this.meal === undefined ? 1 : .78 + .22 * Math.cos(bite * 2.6); e = eat * peck;
+      P.neck = [0, this.look * .6 * calm - sleep * .5, -e * this.bend * .3 - .35 * sleep]; P.head = [0, this.look * .8 * calm - .5 * sleep, -.55 * sleep + .06 * Math.sin(t * 1.4) * calm];
+      const open = .14 * walk + .06 + .25 * eat + .035 * breath; P.wingL = [-open * -1, 0, 0]; P.wingR = [-open, 0, 0]; P.tail = [0, .08 * Math.sin(t * 2), 0];
+    }
+    const sw = (1 + k.duty) / 2 * 2 * PI;
+    P.body = [k.roll * Math.cos(ph - sw) * walk, k.upright ? .1 * Math.sin(ph - sw) * walk : 0, k.upright ? -.04 * walk - e * this.bend * .72 : .008 * Math.sin(ph * 2) * walk];
+    k.bones.forEach((b, i) => { if (b.parent >= 0 || !i) { const m = turn(b.joint, P[b.n], i ? b.joint : add(b.joint, [0, y + (k.upright ? 0 : breath * .002), 0])); this.m[i] = i ? mul(this.m[b.parent], m) : m; } });
+
+    k.legs.forEach((l, i) => {
+      const f = this.feet[i], [fx, fz] = this.into(f.p), s = Math.sign(l.toe[2]), hip = at(this.m[l.parent], l.hip);
+      const toe = [fx + tuck * (l.front ? .2 : .2), f.y, fz + tuck * s * (l.front ? 0 : .045)], foot = sub(l.ankle, l.toe), flat = Math.atan2(foot[1], foot[0]);
+      // heel comes up as the foot falls behind, toes hang while it swings; lying down puts the whole foot on the ground
+      const back = clamp((l.toe[0] - fx) / k.reach, 0, .6), a = (f.sw ? -.75 * Math.sin(PI * f.q) * (1 - f.q * .5) : 0) * (.4 + .6 * walk) * k.flex - back * .55 * k.flex + tuck * (PI - .22 - flat);
+      const c = Math.cos(a), q = Math.sin(a); let ankle = [toe[0] + c * foot[0] - q * foot[1], toe[1] + q * foot[0] + c * foot[1], toe[2] + foot[2]];
+      const u0 = sub(l.knee, l.hip), d0 = sub(l.ankle, l.knee), a1 = len(u0), a2 = len(d0), line = sub(ankle, hip), dir = norm(line), d = clamp(len(line), Math.abs(a1 - a2) + .005, (a1 + a2) * .998);
+      if (d < len(line) - 1e-6) { const fix = add(hip, dir, d); toe[0] += fix[0] - ankle[0]; toe[1] += fix[1] - ankle[1]; toe[2] += fix[2] - ankle[2]; ankle = fix; }
+      const along = (a1 * a1 - a2 * a2 + d * d) / (2 * d), out = Math.sqrt(Math.max(0, a1 * a1 - along * along)), rest = norm(sub(l.ankle, l.hip));
+      let pole = add(u0, rest, -dot(u0, rest)); pole = add(norm(pole), [0, 0, s], tuck * .7); pole = norm(add(pole, dir, -dot(pole, dir)));
+      const knee = add(add(hip, dir, along), pole, out);
+      this.m[l.b] = align(u0, sub(knee, hip), l.hip, hip); this.m[l.b + 1] = align(d0, sub(ankle, knee), l.knee, knee); this.m[l.b + 2] = turn(l.toe, [0, 0, a], toe);
+      f.stretch = Math.hypot(toe[0] - fx, toe[1] - f.y, toe[2] - fz) * (1 - tuck);
+    });
+  }
+}
+
+/* ===== the zoo: ground, plants, rocks, fences ===== */
+const PENS = [
+  { name: 'Elephant', box: [-29, -8, -9, 8], roam: [-24.5, -4, -14, 3.6], yaw: -.5, goal: [-16, 2.5], pool: null },
+  { name: 'Tiger', box: [-6, -8, 8, 8], roam: [-3.6, -1.5, 5.2, 5.4], yaw: -.6, goal: [3.5, 4], pool: [3.2, -4.6, 3.1, 1.7] },
+  { name: 'Penguin', box: [11, -8, 22, 8], roam: [12.6, .4, 20.2, 6.2], yaw: -.7, goal: [17.5, 4.5], pool: [16.5, -3.6, 4, 2.6] },
+];
+const LAND = [-36, -18, 30, 18], TEX = 20; // metres, texture pixels per metre
+function ground() {
+  const W = (LAND[2] - LAND[0]) * TEX, H = (LAND[3] - LAND[1]) * TEX, px = new Uint8Array(W * H * 4);
+  const pal = o => o.map(rgb), grass = pal(['#5f8f3a', '#7fae4a', '#94bd58']), dry = pal(['#b8a052', '#cdb868', '#dccb84']), dirt = pal(['#a97e50', '#bb9162', '#c8a374']), jungle = pal(['#3f7432', '#55903d', '#6da84a']), snow = pal(['#d3e2ee', '#e9f2f8', '#ffffff']), stone = pal(['#c9b48c', '#d9c6a0', '#e5d6b5']), mortar = rgb('#a89168');
+  for (let j = 0, q = 0; j < H; j++) for (let i = 0; i < W; i++, q += 4) {
+    const x = LAND[0] + i / TEX, z = LAND[1] + j / TEX, big = noise(x * .45, z * .45), mid = noise(x * 1.9, z * 1.9, 5), fine = hash(i, j, 3), t = big * .35 + mid * .35 + fine * .3;
+    const three = p => t < .5 ? blend(p[0], p[1], t * 2) : blend(p[1], p[2], t * 2 - 1);
+    const pen = PENS.find(p => x > p.box[0] && x < p.box[2] && z > p.box[1] && z < p.box[3]); let c = three(grass), a = 255;
+    if (pen) {
+      if (pen.name === 'Elephant') c = blend(three(dry), three(dirt), smooth(.45, .58, noise(x * .33 + 9, z * .33) + fine * .08)); else if (pen.name === 'Tiger') c = blend(three(jungle), three(dirt), smooth(.6, .7, noise(x * .5 + 3, z * .5) + fine * .07)); else c = three(snow);
+      if (pen.pool) {
+        const [cx, cz, rx, rz] = pen.pool, d = Math.hypot((x - cx) / rx, (z - cz) / rz) + (noise(x * 1.1, z * 1.1, 8) - .5) * .22;
+        if (d < 1) { c = blend(rgb(pen.name === 'Tiger' ? '#3f8f8a' : '#3f9fc4'), rgb(pen.name === 'Tiger' ? '#23605f' : '#1f6fa0'), smooth(1, .45, d)); a = 128; }
+        else if (d < 1.13) c = blend(rgb(pen.name === 'Tiger' ? '#8a7145' : '#bfe3f2'), c, smooth(1.02, 1.13, d));
+      }
+    } else if (z > 8 && z < 11 || x > -9 && x < -6 && z > -11 && z < 11 || x > 8 && x < 11 && z > -11 && z < 11 || z < -8 && z > -11) {
+      const row = Math.floor(z * 2), u = x * 1.4 + (row % 2) * .5, joint = (z * 2 % 1 + 1) % 1 < .1 || (u % 1 + 1) % 1 < .07; // stone slabs
+      c = joint ? mortar : shade(three(stone), .93 + .12 * hash(Math.floor(u), row, 9));
+    }
+    for (let k = 0; k < 3; k++) px[q + k] = clamp(c[k] * 255, 0, 255); px[q + 3] = a;
+  }
+  return { W, H, px };
+}
+function scenery() {
+  const g = new Mesh(), W = c => rgb(c);
+  /** A cloud of small leaves over a few ellipsoids [x,y,z,rx,ry,rz]. */
+  const leaves = (blobs, n, size, dark, light) => { for (const [x, y, z, rx, ry, rz] of blobs) for (let i = 0; i < n; i++) {
+    const a = rnd(2 * PI), u = rnd(-.75, 1), r = Math.sqrt(1 - u * u), d = [r * Math.cos(a), u, r * Math.sin(a)], s = rnd(.72, 1.05), p = [x + d[0] * rx * s, y + d[1] * ry * s, z + d[2] * rz * s], e = norm([rnd(-1, 1), rnd(-.5, .5), rnd(-1, 1)]), f = norm(cross(e, d));
+    g.tri(add(p, e, size), add(p, e, -size), add(p, f, size * 1.5), shade(blend(dark, light, clamp(u * .5 + .4 + rnd(-.25, .25), 0, 1)), .7 + .3 * s), norm(add(d, [0, .5, 0])));
+  } };
+  const acacia = (x, z, s) => { const b = W('#7d5b3c'); g.limb([x, 0, z], [x + .15 * s, 2 * s, z], .2 * s, .13 * s, b); const tops = [[1.5, 3.7, .5], [-1.4, 3.9, -.4], [.2, 4.1, -1.3], [.3, 3.8, 1.3]]; for (const [a, h, c] of tops) g.limb([x + .15 * s, 1.95 * s, z], [x + a * s, h * s, z + c * s], .11 * s, .05 * s, b); leaves(tops.map(([a, h, c]) => [x + a * s, (h + .15) * s, z + c * s, 1.45 * s, .42 * s, 1.35 * s]), 330, .13 * s, W('#4f7030'), W('#a3b74f')); };
+  const tree = (x, z, s) => { const b = W('#6a4a30'); g.limb([x, 0, z], [x, 2.6 * s, z], .24 * s, .15 * s, b); leaves([[0, 3.6, 0, 1.3, 1.1, 1.3], [.8, 2.9, .4, .95, .8, .95], [-.75, 3, -.4, 1, .8, .95], [.1, 2.9, -.8, .9, .8, .9]].map(o => o.map((v, i) => v * s + (i === 0 ? x : i === 2 ? z : 0))), 360, .12 * s, W('#2f5f27'), W('#86b745')); };
+  const frond = (p, a, l, w, up, col) => { let q = p, h = up; const side = [-Math.sin(a), 0, Math.cos(a)]; for (let i = 0; i < 6; i++) { const n = add(q, [Math.cos(a) * Math.cos(h), Math.sin(h), Math.sin(a) * Math.cos(h)], l / 6), r = t => w * Math.sin(PI * (.12 + .88 * t)), A = r(i / 6), B = r((i + 1) / 6), c = shade(col, rnd(.85, 1.12)); for (const s of [-1, 1]) g.quad(q, add(add(q, side, A * s), [0, -A * .35, 0]), add(add(n, side, B * s), [0, -B * .35, 0]), n, shade(c, s > 0 ? 1.08 : .86), norm([side[0] * s * .5, 1, side[2] * s * .5])); q = n; h -= .36; } };
+  const palm = (x, z, h) => { let p = [x, 0, z]; for (let i = 0; i < 6; i++) { const n = [x + .07 * i * i * .4, (i + 1) * h / 6, z]; g.limb(p, n, .17 - i * .012, .15 - i * .012, W(i % 2 ? '#8b6a45' : '#7a5b3a')); p = n; } for (let i = 0; i < 11; i++) frond(p, i / 11 * 2 * PI + rnd(.2), 2.1, .3, rnd(.35, .95), W(i % 2 ? '#4f9036' : '#6aa93f')); };
+  const fern = (x, z, s, c = '#4c8d35') => { for (let i = 0; i < 9; i++) frond([x, .05, z], i / 9 * 2 * PI + rnd(.4), s, s * .13, rnd(.8, 1.25), W(c)); };
+  const tuft = (x, z, s, c) => { for (let i = 0; i < 9; i++) { const a = rnd(2 * PI), r = rnd(.1) * s, b = [x + Math.cos(a) * r, 0, z + Math.sin(a) * r], w = [-Math.sin(a) * .035 * s, 0, Math.cos(a) * .035 * s]; g.tri(add(b, w), add(b, w, -1), [x + Math.cos(a) * s * .5, rnd(.5, 1) * s, z + Math.sin(a) * s * .5], shade(c, rnd(.8, 1.15)), [0, 1, 0]); } };
+  const rock = (x, z, s, a = '#8d8578', b = '#b5ac9b') => { const l = Array.from({ length: 4 }, (_, i) => { const p = [x + rnd(-.6, .6) * s, rnd(.1, .4) * s, z + rnd(-.5, .5) * s]; return { b: 0, a: p, c: add(p, [rnd(-.3, .3) * s, 0, rnd(-.3, .3) * s]), ra: rnd(.35, .6) * s, rb: rnd(.3, .5) * s, w: 1, k: .15 * s }; }); sculpt(g, l, .11 * Math.sqrt(s), ([x, y, z], n) => blend(W(a), W(b), clamp(n[1] * .6 + noise(x * 5, y * 5, z * 5) * .6, 0, 1)), .1, (x, y, z) => (noise(x * 3, y * 3, z * 3) - .5) * .28 * s); };
+  const fence = ([x0, z0, x1, z1], post) => { for (const [a, b, c, d] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) post(a, b, c, d); };
+  const rails = (h, posts, rail, ys, r, gap) => (a, b, c, d) => { const L = Math.hypot(c - a, d - b), n = Math.round(L / gap); for (let i = 0; i < n; i++) g.limb([mix(a, c, i / n), 0, mix(b, d, i / n)], [mix(a, c, i / n), h, mix(b, d, i / n)], .1, .09, W(posts)); for (const y of ys) for (let i = 0; i < n; i++) g.limb([mix(a, c, i / n), y, mix(b, d, i / n)], [mix(a, c, (i + 1) / n), y, mix(b, d, (i + 1) / n)], r, r, W(rail), 5); };
+
+  const [E, T, P] = PENS; fence(E.box, rails(1.35, '#7a5634', '#a57a4c', [.5, 1.1], .075, 2)); fence(T.box, rails(2.3, '#4c5a52', '#87968c', [.4, .95, 1.5, 2.05], .028, 2));
+  fence(P.box, (a, b, c, d) => { const w = Math.abs(c - a), l = Math.abs(d - b); g.box((a + c) / 2, 0, (b + d) / 2, w + .25, .62, l + .25, W('#b9c6cf')); g.box((a + c) / 2, .62, (b + d) / 2, w + .4, .1, l + .4, W('#eef4f7')); });
+  acacia(-26.4, -5.6, 1.15); acacia(-11.2, -5.9, .9); rock(-19, -6.6, 1.15, '#9c7d58', '#cdb088'); rock(-27.4, 6, .8, '#9c7d58', '#cdb088');
+  palm(-4.4, -6.2, 3.6); palm(6.5, -6.6, 3); tree(-2, -6.4, .8); fern(-4.9, 6.6, 1); fern(-5, -3, 1.1, '#5da03c'); fern(6.8, 6.7, 1); fern(6.9, -2.4, .9, '#5da03c'); rock(.3, -6.4, .75, '#6f7466', '#a0a78e'); rock(6.9, 1.8, .45, '#6f7466', '#a0a78e');
+  rock(13, -6.2, 1.1, '#a9cbe0', '#ffffff'); rock(20.4, -6.3, 1.3, '#a9cbe0', '#ffffff'); rock(16.8, -7, .7, '#a9cbe0', '#ffffff'); rock(21, -.8, .5, '#a9cbe0', '#ffffff'); rock(12, -.7, .5, '#a9cbe0', '#ffffff');
+  for (const [x, z, s] of [[-32, 13.8, 1.1], [-20, 14.6, 1.2], [1.6, 14.4, 1.15], [15, 14.8, 1.1], [26.5, 13, 1.1], [-33, -2, 1.2], [26, -3, 1.2], [-22, -14.5, 1.3], [-3, -14.8, 1.2], [14, -14.5, 1.25], [27, -13.5, 1.1], [-33, -13.5, 1.1]]) tree(x, z, s);
+  for (let i = 0; i < 330; i++) {
+    const x = rnd(LAND[0], LAND[2]), z = rnd(LAND[1], LAND[3]), p = PENS.find(p => x > p.box[0] - .3 && x < p.box[2] + .3 && z > p.box[1] - .3 && z < p.box[3] + .3);
+    if (p ? p === P || p.pool && Math.hypot((x - p.pool[0]) / p.pool[2], (z - p.pool[1]) / p.pool[3]) < 1.2 : Math.abs(z) < 11.3 && x > -30 && x < 23) continue;
+    tuft(x, z, p === E ? .42 : .3, W(p === E ? '#c9b560' : p === T ? '#5a9c3a' : '#86b54c'));
+  }
+  for (const [x, z] of [[-14, 11.8], [-3.5, 11.8], [6, 11.8], [19, 11.8]]) { g.box(x, .42, z, 1.8, .08, .5, W('#a8743f')); g.box(x, .75, z + .28, 1.8, .3, .07, W('#a8743f')); for (const s of [-.7, .7]) g.box(x + s, 0, z, .12, .42, .45, W('#4b4f57')); } // benches
+  return g;
+}
+const FOOD = {
+  hay() { const g = new Mesh(); for (let i = 0; i < 420; i++) { const a = rnd(2 * PI), r = Math.sqrt(rnd()) * .62, p = [Math.cos(a) * r, (1 - r / .7) * rnd(.42), Math.sin(a) * r], d = norm([rnd(-1, 1), rnd(-.2, .5), rnd(-1, 1)]); g.tri(p, add(p, [.03, .03, 0]), add(p, d, .3), shade(rgb('#d9b94f'), rnd(.7, 1.15)), [0, 1, 0]); } return g; },
+  meat() { const g = new Mesh(); g.ball([.03, .06, 0], [.13, .07, .1], n => blend(rgb('#a52a2a'), rgb('#e07a6a'), smooth(.4, .9, n[1]))); g.limb([.1, .06, .02], [.26, .07, .06], .018, .018, rgb('#f3ead6')); g.ball([.27, .075, .06], .03, rgb('#f3ead6')); return g; },
+  fish() { const g = new Mesh(); g.ball([.02, .03, 0], [.045, .025, .11], n => n[1] > .3 ? rgb('#6d8fb0') : rgb('#dfe8ee')); g.tri([.02, .03, .09], [-.03, .035, .17], [.07, .035, .17], rgb('#6d8fb0'), [0, 1, 0]); return g; },
+};
+
+/* ===== WebGL ===== */
+const cv = $('view'), gl = cv.getContext('webgl2', { antialias: true, stencil: true, alpha: false });
+const fail = m => { $('load').hidden = false; $('load').textContent = m; };
+const VS = `#version 300 es
+layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 c; layout(location=3) in uvec4 j; layout(location=4) in vec4 w;
+uniform mat4 cam, world, bones[36]; uniform vec3 sun; uniform bool shadow; out vec3 vn, vc, vr;
+void main(){ mat4 m = world * (bones[j.x]*w.x + bones[j.y]*w.y + bones[j.z]*w.z + bones[j.w]*w.w); vec4 q = m * vec4(p,1.); q /= q.w;
+ if(shadow){ q.xyz -= sun * (max(q.y,0.)/sun.y); q.y = .02; } vn = mat3(m)*n; vc = c; vr = p; gl_Position = cam*q; }`;
+const FS = `#version 300 es
+precision highp float; in vec3 vn, vc, vr; uniform vec3 sun; uniform bool shadow; uniform float grain; out vec4 o;
+float h(vec3 p){ p = fract(p*.3183+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+void main(){ if(shadow){ o = vec4(.08,.1,.2,.34); return; } vec3 n = normalize(vn); float d = dot(n,sun), l = smoothstep(-.35,1.,d);
+ vec3 light = mix(vec3(.42,.45,.6), vec3(1.2,1.13,.98), l) + vec3(.06,.05,.02)*max(n.y,0.); o = vec4(vc*light*(1.+(h(floor(vr*grain))-.5)*.13),1.); }`;
+const GVS = `#version 300 es
+layout(location=0) in vec3 p; uniform mat4 cam; uniform vec4 land; out vec2 uv, xz; void main(){ xz=p.xz; uv=(p.xz-land.xy)/(land.zw-land.xy); gl_Position=cam*vec4(p,1.); }`;
+const GFS = `#version 300 es
+precision highp float; in vec2 uv, xz; uniform sampler2D tex; uniform float t; out vec4 o;
+void main(){ vec4 c = texture(tex,uv); if(c.a<.75){ float w = sin(xz.x*3.1+sin(xz.y*2.3+t*.8)*1.3+t*.7)*sin(xz.y*4.7-t*.9+sin(xz.x*1.7)); c.rgb += smoothstep(.62,.95,w)*.3 + w*.03; } o = vec4(c.rgb,1.); }`;
+const program = (vs, fs) => {
+  const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(p, o); }
+  gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(p) || 'shader');
+  const u = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name; u[n.replace('[0]', '')] = gl.getUniformLocation(p, n); } return { p, u };
+};
+const upload = m => {
+  const vao = gl.createVertexArray(), buf = (t, d) => { gl.bindBuffer(t, gl.createBuffer()); gl.bufferData(t, d, gl.STATIC_DRAW); }; gl.bindVertexArray(vao);
+  buf(gl.ARRAY_BUFFER, new Float32Array(m.v)); for (let i = 0; i < 3; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, 36, i * 12); }
+  buf(gl.ARRAY_BUFFER, new Uint8Array(m.b)); gl.enableVertexAttribArray(3); gl.vertexAttribIPointer(3, 4, gl.UNSIGNED_BYTE, 8, 0); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 8, 4);
+  buf(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(m.i)); return { vao, n: m.i.length };
+};
+
+/* ===== camera, controls, loop ===== */
+const cam = { x: 0, z: 0, turn: 0, a: PI / 4, zoom: 58, z2: 58, follow: 0 }, calm = matchMedia('(prefers-reduced-motion: reduce)');
+let animals = [], world, foods = {}, prog, groundProg, groundVao, dense = 1, last = 0, classic = true, axes;
+const size = () => {
+  const dpr = Math.min(window.devicePixelRatio || 1, 3), w = innerWidth, h = innerHeight; const n = classic ? Math.max(1, Math.round(1.5 * dpr)) : dpr > 2 ? 2 : 1;
+  cv.width = Math.ceil(w * dpr / n); cv.height = Math.ceil(h * dpr / n); dense = dpr / n; cv.style.width = cv.width / dense + 'px'; cv.style.height = cv.height / dense + 'px';
+};
+const look = () => { // classic view: 30 degrees down, one tile twice as wide as it is high
+  const e = PI / 6, c = Math.cos(cam.a), s = Math.sin(cam.a), R = [c, 0, -s], back = [s * Math.cos(e), Math.sin(e), c * Math.cos(e)], U = cross(back, R), S = cam.zoom * dense;
+  // keep the picture on whole pixels, so that nothing shimmers while the view follows an animal
+  const o = [cam.x, 0, cam.z], u = Math.round(dot(o, R) * S) / S, v = Math.round(dot(o, U) * S) / S, sx = 2 * S / cv.width, sy = 2 * S / cv.height, d = -1 / 90;
+  axes = { R, U, back, u, v }; return [R[0] * sx, U[0] * sy, back[0] * d, 0, R[1] * sx, U[1] * sy, back[1] * d, 0, R[2] * sx, U[2] * sy, back[2] * d, 0, -u * sx, -v * sy, -dot(o, back) * d, 1];
+};
+const project = p => [cv.width / dense / 2 + (dot(p, axes.R) - axes.u) * cam.zoom, cv.height / dense / 2 - (dot(p, axes.U) - axes.v) * cam.zoom];
+const FLAT = new Float32Array(36 * 16); for (let i = 0; i < 36; i++) FLAT.set(ONE, i * 16);
+function draw(now) {
+  const m = look(), sun = norm(add(add([0, 1.15, 0], axes.R, -.75), axes.back, .45)), S = axes;
+  gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(.47, .64, .27, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
+  gl.useProgram(groundProg.p); gl.uniformMatrix4fv(groundProg.u.cam, false, m); gl.uniform4fv(groundProg.u.land, LAND); gl.uniform1f(groundProg.u.t, now); gl.bindVertexArray(groundVao); gl.drawArrays(gl.TRIANGLES, 0, 6);
+  gl.useProgram(prog.p); gl.uniformMatrix4fv(prog.u.cam, false, m); gl.uniform3fv(prog.u.sun, sun);
+  const all = [[world, ONE, FLAT, 14]];
+  for (const a of animals) {
+    a.flat.set(a.m.flat()); all.push([a.gpu, turn([0, 0, 0], [0, a.yaw], [a.x, 0, a.z]), a.flat, a.k.upright ? 60 : a.k.name === 'Tiger' ? 48 : 22]);
+    if (a.food) { const s = a.food.s, f = turn([0, 0, 0], [0, a.yaw], [a.food.x, 0, a.food.z]).map((v, i) => i < 12 ? v * s : v); all.push([foods[a.k.food], f, FLAT, 30]); }
+  }
+  for (const shadow of [1, 0]) {
+    gl.uniform1i(prog.u.shadow, shadow);
+    if (shadow) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); gl.depthMask(false); }
+    else { gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); gl.depthMask(true); }
+    for (const [g, w, b, grain] of all) { gl.uniformMatrix4fv(prog.u.world, false, w); gl.uniformMatrix4fv(prog.u.bones, false, b); gl.uniform1f(prog.u.grain, grain); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
+  }
+}
+const SAY = { walk: 'Walking', idle: 'Looking', eat: 'Eating', sleep: 'Sleeping' } /* shorter than the title, so the buttons beside it stay put */;
+function tick(ms) {
+  const dt = clamp((ms - last) / 1000, 0, .05); last = ms;
+  for (const a of animals) a.step(dt);
+  const k = calm.matches ? 1 : Math.min(1, dt * 7), to = PI / 4 + cam.turn * PI / 2, f = animals[cam.follow];
+  cam.a += (to - cam.a) * k; cam.zoom += (cam.z2 - cam.zoom) * k; if (f) { cam.x += (f.x - cam.x) * k * .6; cam.z += (f.z - cam.z) * k * .6; }
+  const line = SAY[animals[picked].now]; if ($('status').textContent !== line) $('status').textContent = line;
+  draw(ms / 1000); requestAnimationFrame(tick);
+}
+let picked = 0;
+const press = () => { [...$('who').children].forEach((b, i) => b.setAttribute('aria-pressed', i === picked)); for (const b of $('act').children) b.setAttribute('aria-pressed', b.dataset.v === animals[picked]?.act); };
+const ZOOM = [58, 128, 200], pick = i => { picked = cam.follow = i; cam.z2 = ZOOM[i]; press(); }, zoom = s => cam.z2 = clamp(cam.z2 * s, 14, 330);
+const icon = (box, v, text, d, fn) => { const b = document.createElement('button'), s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS(s.namespaceURI, 'path'); b.type = 'button'; b.dataset.v = v; s.setAttribute('viewBox', '0 0 24 24'); p.setAttribute('d', d); s.append(p); b.append(s, text); b.onclick = fn; box.append(b); };
+[['Elephant', 'M4 19v-7a6 6 0 0 1 6-6h4a5 5 0 0 1 5 5v6a2 2 0 0 0 3 1M4 19h3v-4h5v4h3v-6M15 9v.1'], ['Tiger', 'M5 9 4 4l5 2h6l5-2-1 5a8 8 0 0 1-14 0zM12 6v3M9 6.500v2M15 6.500v2M5 9c0 6 3 11 7 11s7-5 7-11M10 15l2 1.500 2-1.500'], ['Penguin', 'M12 3c-4 0-6 4-6 9s2 8 6 8 6-3 6-8-2-9-6-9zM12 8c-2 0-3 3-3 6s1 4 3 4 3-1 3-4-1-6-3-6zM8 21h3M13 21h3']].forEach(([n, d], i) => icon($('who'), n, n, d, () => pick(i)));
+[['auto', 'Free', 'M4 12a8 8 0 0 1 14-5l2 2M20 4v5h-5M20 12a8 8 0 0 1-14 5l-2-2M4 20v-5h5'], ['walk', 'Walk', 'M8 5a2 3 0 1 0 .1 0M16 5a2 3 0 1 0 .1 0M12 12c-3 0-6 3-6 6 0 3 4 1 6 1s6 2 6-1c0-3-3-6-6-6z'], ['idle', 'Stand', 'M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 9a3 3 0 1 0 .1 0'], ['eat', 'Eat', 'M4 12h16a8 8 0 0 1-16 0zM8 8V5M12 8V4M16 8V5'], ['sleep', 'Sleep', 'M20 14A8 8 0 1 1 10 4a7 7 0 0 0 10 10zM15 4h5l-5 5h5']].forEach(([v, n, d]) => icon($('act'), v, n, d, () => { animals[picked]?.set(v); press(); }));
+$('left').onclick = () => cam.turn--; $('right').onclick = () => cam.turn++; $('in').onclick = () => zoom(1.35); $('out').onclick = () => zoom(1 / 1.35);
+for (const b of $('pix').children) b.onclick = () => { classic = b.dataset.v === 'classic'; for (const o of $('pix').children) o.setAttribute('aria-pressed', o === b); size(); };
+
+const touch = new Map(); let moved = 0;
+const slide = (dx, dy) => { cam.follow = -1; const { R } = axes, f = [-R[2], R[0]]; dx /= cam.zoom; dy /= cam.zoom * .5; // the view leans, so up and down cover twice the ground
+  cam.x = clamp(cam.x - R[0] * dx - f[0] * dy, LAND[0] + 6, LAND[2] - 6); cam.z = clamp(cam.z - R[2] * dx - f[1] * dy, LAND[1] + 6, LAND[3] - 6); };
+cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); touch.set(e.pointerId, [e.clientX, e.clientY]); if (touch.size === 1) moved = 0; };
+cv.onpointermove = e => {
+  const o = touch.get(e.pointerId); if (!o || !axes) return; const n = [e.clientX, e.clientY]; moved += Math.hypot(n[0] - o[0], n[1] - o[1]);
+  if (touch.size === 2) { const q = [...touch].find(([id]) => id !== e.pointerId)[1], a = Math.hypot(o[0] - q[0], o[1] - q[1]), b = Math.hypot(n[0] - q[0], n[1] - q[1]); if (a > 10) { zoom(b / a); cam.zoom = cam.z2; } }
+  else if (moved > 8) slide(n[0] - o[0], n[1] - o[1]);
+  touch.set(e.pointerId, n);
+};
+cv.onpointerup = e => { if (touch.size === 1 && moved <= 8 && axes) { const d = animals.map(a => { const p = project([a.x, a.k.eye.from[1] * .6, a.z]); return Math.hypot(p[0] - e.clientX, p[1] - e.clientY); }), i = d.indexOf(Math.min(...d)); if (d[i] < Math.max(40, animals[i].k.eye.from[1] * cam.zoom * .8)) pick(i); } touch.delete(e.pointerId); };
+cv.onpointercancel = e => touch.delete(e.pointerId);
+cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015)); }, { passive: false });
+addEventListener('keydown', e => { const f = { q: 'left', e: 'right', '+': 'in', '=': 'in', '-': 'out' }[e.key]; if (f && !e.ctrlKey && !e.metaKey) $(f).click(); });
+addEventListener('resize', size);
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('The picture was lost. Reload the page to go on.'); });
+
+(async () => {
+  if (!gl) return fail('This browser cannot show 3D pictures (WebGL 2 is missing).');
+  const breathe = m => { $('load').textContent = m; return new Promise(r => setTimeout(r, 30)); };
+  try {
+    prog = program(VS, FS); groundProg = program(GVS, GFS); size();
+    await breathe('Laying the ground'); const g = ground(), [a, b, c, d] = LAND;
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, g.W, g.H, 0, gl.RGBA, gl.UNSIGNED_BYTE, g.px); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    groundVao = gl.createVertexArray(); gl.bindVertexArray(groundVao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([a, 0, b, a, 0, d, c, 0, d, a, 0, b, c, 0, d, c, 0, b]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+    await breathe('Planting the trees'); world = upload(scenery()); for (const f in FOOD) foods[f] = upload(FOOD[f]());
+    const made = []; for (const [i, k] of [elephant, tiger, penguin].entries()) { await breathe(['Building the elephant', 'Building the tiger', 'Building the penguin'][i]); const s = k(), o = new Animal(s, PENS[i]); o.gpu = upload(s.mesh); o.tris = s.mesh.i.length / 3; s.mesh = null; o.flat = new Float32Array(36 * 16); made.push(o); }
+    animals = made; pick(0); cam.x = animals[0].x; cam.z = animals[0].z; $('load').hidden = true; window.zoo = { animals, cam, PENS }; requestAnimationFrame(t => { last = t; tick(t); });
+  } catch (e) { fail('The zoo could not be built on this device.'); throw e; }
+})();
+}
+</script>
+</body>
+</html>
