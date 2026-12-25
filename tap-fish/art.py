@@ -1,19 +1,14 @@
 """Cut the game's sea animals out of the cards, in their real colour forms: www/art/<species>-<form>.webp and www/animals.js. Run after changing a card."""
-import colorsys
-import io
 import json
-import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
-
-import resvg_py
-from PIL import Image, ImageDraw
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "cards/groups"))
 from _back import BACK  # noqa: E402
 from _card import load_tree  # noqa: E402
+from _cut import key_of, picture, recolour, tint  # noqa: E402
 from _group import pieces  # noqa: E402
 
 from draw import DRAWN  # noqa: E402
@@ -23,11 +18,6 @@ from draw_fresh import FRESH  # noqa: E402
 from decor import DECOR  # noqa: E402
 from facts import FACTS, info  # noqa: E402
 from nature import BOOK, GLOW, LIVES, TAPS  # noqa: E402
-
-
-def tint(hue, sat=1, light=0, when=lambda h, s, l: s > .15):
-    """Recolour rule: colours that match `when` move to `hue` (None keeps it), with saturation multiplied and lightness shifted."""
-    return lambda h, s, l: (h if hue is None else hue, min(1, s * sat), min(1, max(0, l + light))) if when(h, s, l) else (h, s, l)
 
 
 ORANGE = lambda h, s, l: s > .3 and h < 50  # noqa: E731
@@ -248,30 +238,6 @@ SEA |= MORE | FRESH | DECOR
 DRAWN |= {name: art for name, (*_, art) in SEA.items()} | SWIM
 ANIMALS |= {name: (move, {name: (length, [OWN])}) for name, (move, length, _) in SEA.items() if name not in ANIMALS}
 FIXED = "sway", "wave", "open", "creep", "still", "smoke"  # motions of the decorations: living things that stay put or barely move
-SIDE = 512
-
-
-def biggest(im):
-    """Keep only the largest connected shape."""
-    mask = im.getchannel("A").point(lambda a: 255 if a > 40 else 0)
-    best, n = 0, 0
-    while box := mask.point(lambda v: 255 if v == 255 else 0).getbbox():
-        n += 1
-        row = mask.crop((box[0], box[1], box[2], box[1] + 1)).tobytes()
-        ImageDraw.floodfill(mask, (box[0] + row.index(255), box[1]), n)
-        count = mask.histogram()[n]
-        if count > best:
-            best, keep = count, n
-    im.paste((0, 0, 0, 0), mask=mask.point(lambda v: 0 if v == keep else 255))
-    return im
-
-
-def recolour(art, rule):
-    def swap(m):
-        h, l, s = colorsys.rgb_to_hls(*(int(m[1][i:i + 2], 16) / 255 for i in (0, 2, 4)))
-        h, s, l = rule(h * 360, s, l)
-        return "#" + "".join(f"{round(v * 255):02x}" for v in colorsys.hls_to_rgb(h / 360, l, s))
-    return re.sub(r"#([0-9a-fA-F]{6})\b", swap, art)
 
 
 def cut(slug):
@@ -285,18 +251,9 @@ def cut(slug):
         art = "".join(p for i, p in enumerate(pieces(slug)) if i not in drop or p.startswith(("<clipPath", "<defs")))
     rows = []
     for name, (length, forms) in species.items():
-        key = re.sub(r"\W+", "-", name.lower().replace("'", "").replace("é", "e"))
+        key = key_of(name)
         for n, (_, rule) in enumerate(forms):
-            svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-226 -167 900 667" width="1800" height="1334">{recolour(art, rule) if rule else art}</svg>'
-            # the view is wider than the card, so parts beyond its edge are not cut off
-            im = Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg)))).convert("RGBA")
-            if more.get("alone"):
-                im = biggest(im)
-            box = im.getchannel("A").getbbox()
-            assert box[0] > 0 and box[1] > 0 and box[2] < im.width and box[3] < im.height, f"{name} is cut off"
-            im = im.crop(box).rotate(-more.get("turn", 0), Image.BICUBIC, expand=True)
-            im = im.crop(im.getchannel("A").getbbox())
-            im.thumbnail((SIDE, SIDE), Image.LANCZOS)
+            im = picture(recolour(art, rule) if rule else art, name, more.get("turn", 0), more.get("alone"))
             im.save(HERE / f"www/art/{key}-{n}.webp", quality=82, method=4)
         fixed = move in FIXED
         row = {"id": key, "name": name, "move": move, "length": length, "w": im.width, "h": im.height, "forms": [f[0] for f in forms],
