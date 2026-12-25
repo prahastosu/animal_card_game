@@ -13,7 +13,7 @@ Animals are 3D bodies built in code when the page opens: `species()` takes a ske
 - The challenge is limited land, and animals that need the right habitat and neighbours. Unhappy animals drive visitors away. No full bankruptcy.
 - First 12 animals: lion, plains zebra, giraffe, African elephant, Sumatran tiger, Bornean orangutan, Malayan tapir, Komodo dragon, polar bear, emperor penguin, giant panda, red panda.
 - Every animal walks, stands, eats and sleeps. No fighting, swimming or climbing in the first version.
+- The look of the art test is approved, with Classic pixels.
+- Land animals first, then sea animals, dinosaurs late.
 
-## Still open
-
-Whether the look is right, dinosaurs and sea animals, building, visitors, money, saving.
+`plan.md` has the order of work.
