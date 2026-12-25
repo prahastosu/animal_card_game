@@ -3,6 +3,7 @@ package com.koipond.app;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.View;
+import android.view.WindowManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -13,6 +14,12 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Fill the screen around the front camera too. The build tools predate this setting (Android 9), so set it by name.
+        try {
+            WindowManager.LayoutParams p = getWindow().getAttributes();
+            WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(p, 1); // short edges
+            getWindow().setAttributes(p);
+        } catch (ReflectiveOperationException e) { /* older Android: nothing to fill */ }
         web = new WebView(this);
         web.setBackgroundColor(0xffdfe9ec);
         web.getSettings().setJavaScriptEnabled(true);

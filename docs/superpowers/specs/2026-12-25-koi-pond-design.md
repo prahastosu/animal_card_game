@@ -8,6 +8,6 @@
 - **Koi maker:** 12 real patterns, tap a pattern again for a new arrangement, body and spot colours, finger paint, 3 fin shapes, surprise, undo.
 - **Editing** starts from the My koi list, never from a tap on the water, because that tap means "feed".
 - **Saving:** localStorage only, validated on load. Up to 20 koi.
-- **Form:** one HTML file on the child-game template, `koi/index.html`. Sound with mute.
+- **Form:** one HTML file on the child-game template, `koi/index.html`. Full screen: the pond fills the display, buttons float on it, and lists open in a sheet. Sound with mute; eating sounds like water, not crunching. Also packed as an Android app.
 - **Not in it:** coins, shop, breeding, hunger, multiplayer, sync between devices.
 - **Failure would be:** needing to read, losing a painted koi, or under 45 fps on a phone-sized screen with 20 koi.

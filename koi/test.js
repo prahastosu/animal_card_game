@@ -13,38 +13,47 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     const saved = () => pg.evaluate(() => JSON.parse(localStorage.getItem('koi-pond-v1')).koi);
     // the page saves on pagehide and then on visibilitychange, so write after both
     const store = async v => { await pg.evaluate(v => { const f = () => localStorage.setItem('koi-pond-v1', v); addEventListener('pagehide', f); document.addEventListener('visibilitychange', f); }, v); await pg.reload(); await wait(400); };
-    const tool = t => pg.locator('.tool', { hasText: t }).first();
+    const tool = t => pg.locator('.tool, #foods button', { hasText: t }).first();
     await pg.goto(URL); await wait(500);
-    const press = async t => { await tool(t).click(); await pg.evaluate(() => scrollTo({ top: 0, behavior: 'instant' })); };
     const box = await pg.locator('#view').boundingBox();
     const at = (x, y) => [box.x + box.width * x, box.y + box.height * y];
 
+    // big enough for small fingers, on screen, and never on top of each other
+    const checkButtons = async () => assert.deepStrictEqual(await pg.evaluate(() => {
+      const all = [...document.querySelectorAll('button')].map(b => [b.innerText, b.getBoundingClientRect(), b.closest('#hud')]).filter(b => b[1].width), hud = all.filter(b => b[2]);
+      return [...all.filter(([, r]) => r.width < 44 || r.height < 44), ...hud.filter(([, r]) => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight),
+        ...hud.filter(([, r], i) => hud.some(([, q], j) => i !== j && r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom))].map(b => b[0]);
+    }), []);
+    await checkButtons();
+
     // feeding: every food, corners included, gets eaten and the koi grow
-    for (const [f, x, y] of [['Pellets', .5, .5], ['Lettuce', .03, .03], ['Watermelon', .97, .97], ['Pellets', .5, .02]]) { await press(f); await pg.mouse.click(...at(x, y)); }
+    for (const [f, x, y] of [['Pellets', .5, .5], ['Lettuce', .02, .4], ['Watermelon', .98, .6], ['Pellets', .5, .02]]) { await tool(f).click(); await pg.mouse.click(...at(x, y)); }
     await wait(700); await shot('feed'); 
     const want = 10 * .012 + 4 * .018 + 5 * .018; let grown = 0;
     for (let i = 0; i < 40 && want - grown > .005; i++) { await wait(500); grown = ((await pg.evaluate(() => localStorage.getItem('koi-pond-v1'))) ? await saved() : []).reduce((n, k) => n + k.grow, -.5); }
     assert(Math.abs(grown - want) < .005, `food left uneaten: grew ${grown}, wanted ${want}`);
 
     // make a koi: pattern, paint, undo, repaint, splash, reload
-    await pg.click('#make'); await tool('Showa').click(); await press('Pink');
-    const rub = async (a, z) => { await pg.mouse.move(...at(a, 1 - a)); await pg.mouse.down(); await pg.mouse.move(...at(z, 1 - z), { steps: 15 }); await pg.mouse.up(); };
-    await rub(.3, .7); await pg.click('#undo'); await rub(.4, .6);
-    await pg.mouse.click(...at(.08, .3)); // misses the koi: must not become a stroke
-    const small = await pg.evaluate(() => [...document.querySelectorAll('button')].filter(b => { const r = b.getBoundingClientRect(); return r.width && (r.height < 44 || r.width < 44); }).map(b => b.innerText));
-    assert.deepStrictEqual(small, []);
+    await pg.click('#make'); await tool('Showa').click(); await tool('Pink').click();
+    // the koi lies on the diagonal of the free square, d = -.5 (tail) to .5 (nose)
+    const [cx, cy, side] = await pg.evaluate(() => { const h = document.querySelector('#hud').getBoundingClientRect(), t = document.querySelector('#back').getBoundingClientRect().bottom + 4; return [h.width / 2, (t + h.bottom) / 2, Math.min(h.width, h.bottom - t)]; });
+    const on = d => [cx + side * d, cy - side * d];
+    const rub = async (a, z) => { await pg.mouse.move(...on(a)); await pg.mouse.down(); await pg.mouse.move(...on(z), { steps: 15 }); await pg.mouse.up(); };
+    await rub(-.2, .2); await pg.click('#undo'); await rub(-.1, .1);
+    await pg.mouse.click(cx - side * .3, cy - side * .3); // misses the koi: must not become a stroke
+    await checkButtons();
     await shot('maker'); await pg.click('#go'); await wait(500); await shot('splash');
     await pg.reload(); await wait(400);
     const k = (await saved()).at(-1);
     assert.deepStrictEqual([k.pat, k.strokes.length, k.strokes[0].c], ['showa', 1, 'pink']);
 
     // edit, then let it go with two taps
-    await tool('Showa').click(); await pg.click('#bye'); assert.equal((await saved()).length, 4);
+    await pg.click('#mine'); await wait(100); await shot('mine'); await tool('Showa').click(); await checkButtons(); await pg.click('#bye'); assert.equal((await saved()).length, 4);
     await pg.click('#bye'); assert.equal((await saved()).length, 3);
 
     // broken saved data must not break the page
     for (const bad of ['{oops', '{"koi":5}', '[]', JSON.stringify({ koi: [null, { pat: '__proto__' }, { pat: 'ogon', body: '<b>', grow: 'x', seed: null, strokes: [{ c: 'red', p: [1] }, { c: 'x', p: [1, 2] }, 7] }] })]) {
-      await store(bad); assert(await pg.locator('.tool').count() >= 3, bad);
+      await store(bad); assert(await pg.locator('#foods button').count() === 3, bad);
     }
 
     assert.deepStrictEqual(errs, []);
@@ -54,18 +63,20 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await pg.goto(URL);
     await store(JSON.stringify({ koi: Array.from({ length: 20 }, (_, i) => ({ pat: PATS[i % 12], grow: 1, seed: i, fins: ['short', 'long', 'fan'][i % 3] })) }));
     assert(await pg.locator('#make').isDisabled());
-    await press('Watermelon');
+    await tool('Watermelon').click();
+    for (let i = 0; i < 8; i++) await pg.mouse.click(...at(.15 + .1 * i, .5));
+    await wait(3500); // slow devices get time to lower the sharpness
     for (let i = 0; i < 8; i++) await pg.mouse.click(...at(.15 + .1 * i, .5));
     const fps = await pg.evaluate(() => new Promise(r => { let n = 0; const t = performance.now(); (function f() { n++; performance.now() - t < 2000 ? requestAnimationFrame(f) : r(n / 2); })(); }));
     await shot('full');
     assert(await pg.evaluate(() => document.documentElement.scrollWidth) <= width, 'page wider than the screen');
     assert.deepStrictEqual(errs, []);
-    console.log(`${name}: ok, ${fps.toFixed(0)} fps with 20 koi`);
+    console.log(`${name}: ok, ${fps.toFixed(0)} fps with 20 koi, drawn at ${await pg.evaluate(() => document.querySelector('#view').width / innerWidth)}x`);
     await pg.close();
     assert(fps > 45, 'too slow');
     };
   };
-  const speed = await Promise.all([['desk', 1280, 860, 'light', 1], ['mob', 390, 844, 'dark', 2]].map(run));
+  const speed = await Promise.all([['desk', 1280, 860, 'light', 1], ['mob', 390, 844, 'dark', 2], ['side', 740, 360, 'light', 2], ['tiny', 360, 640, 'light', 2]].map(run));
   for (const f of speed) await f();
   await b.close();
 })().catch(e => { console.error(e); process.exit(1); });
