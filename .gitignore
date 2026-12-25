@@ -1,2 +1,4 @@
 out/
 __pycache__/
+koi/android/out/
+koi/android/koi.keystore

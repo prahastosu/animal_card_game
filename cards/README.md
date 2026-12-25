@@ -18,3 +18,10 @@ One Python script per group of the tree, end groups and parent groups. Each scri
 - `strips.py`: ten cards per image, in the page's own order. Run `_card.py` first.
 - `old_page/`: the Tree of life page and its pictures as they were before the new cards. Publish these files again to go back.
 - `groups/_group.py`: scenes for parent groups. `member()` cuts a finished animal out of its own card, so end groups must be drawn first; `BACK` lists which pieces of each card are backdrop.
+
+## Koi pond (game)
+
+`koi/index.html` is a separate game in one file: open it in a browser.
+
+    node koi/test.js          # browser check, needs playwright
+    koi/android/build.sh      # Android app -> koi/android/out/koi-pond.apk (setup notes are in the script)
