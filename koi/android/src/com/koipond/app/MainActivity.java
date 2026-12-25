@@ -37,9 +37,9 @@ public class MainActivity extends Activity {
         if (focus) web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
     }
 
-    /** In the koi maker, Back presses the game's own Back button, which asks twice before losing a painting. */
+    /** Back presses the game's own Back (which asks twice before losing a painting) or Put back button if one is showing. */
     @Override public void onBackPressed() {
-        web.evaluateJavascript("(function(){var b=document.getElementById('back');if(!b||!b.offsetParent)return 0;b.click();return 1})()", new ValueCallback<String>() {
+        web.evaluateJavascript("(function(){var i,b=[document.getElementById('back'),document.getElementById('release')];for(i=0;i<2;i++)if(b[i]&&b[i].offsetParent){b[i].click();return 1}return 0})()", new ValueCallback<String>() {
             @Override public void onReceiveValue(String used) { if (!"1".equals(used)) moveTaskToBack(true); }
         });
     }

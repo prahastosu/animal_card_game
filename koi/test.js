@@ -8,6 +8,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
   const b = await chromium.launch();
   const run = async ([name, width, height, colorScheme, deviceScaleFactor]) => {
     const pg = await (await b.newContext({ viewport: { width, height }, colorScheme, deviceScaleFactor })).newPage();
+    pg.setDefaultTimeout(8000);
     const errs = []; pg.on('pageerror', e => errs.push(String(e)));
     const shot = n => SHOTS && pg.screenshot({ path: `${SHOTS}/${name}-${n}.png` });
     const saved = () => pg.evaluate(() => JSON.parse(localStorage.getItem('koi-pond-v1')).koi);
@@ -61,6 +62,19 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     await tool('Pellets').click(); await pg.mouse.click(...at(.5, .45));
     await pg.locator('.tool', { hasText: 'Showa' }).waitFor({ timeout: 12000 });
     assert.equal((await saved())[0].hide, false); await wait(700); await shot('reveal');
+
+    // net: catch by sweeping, put back unharmed; catch by keyboard, sell with two taps, coins stay after a reload
+    const painted = { pat: 'ogon', grow: 1, seed: 5, strokes: [{ c: 'pink', p: [150, 100, 200, 100] }] };
+    await store(JSON.stringify({ coins: 'x', koi: [painted] })); assert(!await pg.locator('#coins').isVisible());
+    await pg.click('#net'); const tub = pg.locator('#release');
+    await pg.mouse.move(...at(.5, .25)); await pg.mouse.down();
+    for (let i = 0, x = .9, y; i < 36 && !await tub.isVisible(); i++, x = 1 - x) { y = .15 + i % 12 * .07; await pg.mouse.move(...at(x, y), { steps: 4 }); if (i < 2) await shot('net'); }
+    await pg.mouse.up(); await wait(2200); await checkButtons(); await shot('caught');
+    await tub.click(); assert.deepStrictEqual((await saved()).map(k => [k.grow, k.strokes]), [[1, painted.strokes]]);
+    await pg.focus('#view'); await pg.keyboard.press('Enter');
+    await pg.click('#sell'); assert.equal((await saved()).length, 1);
+    await pg.click('#sell'); assert.equal((await saved()).length, 0); await wait(300); await shot('sold');
+    await pg.reload(); await wait(300); assert.equal(await pg.locator('#coins').innerText(), '10'); await checkButtons();
 
     // broken saved data must not break the page
     for (const bad of ['{oops', '{"koi":5}', '[]', JSON.stringify({ koi: [null, { pat: '__proto__' }, { pat: 'ogon', body: '<b>', grow: 'x', seed: null, strokes: [{ c: 'red', p: [1] }, { c: 'x', p: [1, 2] }, 7] }] })]) {
