@@ -106,11 +106,27 @@ function tick(ms) {
   if (speed) { zoo.step(dt * speed); for (const p of zoo.pens) for (const t of p.things) { if (t.type === 'ball' && p.animals.length) roll(t, zoo.home(p, p.animals[0].kind), dt); t.sway = mix(t.sway || 0, t.busy ? 1 : 0, Math.min(1, dt * 1.5)); t.busy = 0; } for (const a of bodies.values()) a.step(dt); } place(dt); if (zoo.day !== day) card();
   const k = calm.matches ? 1 : Math.min(1, dt * 7); cam.a += (PI / 4 + cam.turn * PI / 2 - cam.a) * k; cam.zoom += (cam.z2 - cam.zoom) * k; if (cam.to) { cam.x += (cam.to[0] - cam.x) * k; cam.z += (cam.to[1] - cam.z) * k; }
   if (stale && !touch.size) { stale = false; if (grass) drop(grass); grass = upload(grassMesh(zoo)); }
-  frames++; if (ms - since > 1000) { fps = Math.round(frames * 1000 / (ms - since)); frames = 0; since = ms; board(); if (Math.floor(ms / 5000) !== built) { built = Math.floor(ms / 5000); save(); if (chosen && !$('card').contains(document.activeElement)) card(); } }
+  frames++; if (ms - since > 1000) { fps = Math.round(frames * 1000 / (ms - since)); frames = 0; since = ms; board(); if (ambience?.ctx.state === 'running') ambience.update(heard()); if (Math.floor(ms / 5000) !== built) { built = Math.floor(ms / 5000); save(); if (chosen && !$('card').contains(document.activeElement)) card(); } }
   const wish = draw(ms / 1000);
   // shortcut: the detailed body is built on the spot, a short hitch once per kind; move it to a worker if phones stutter
   if (wish && !touch.size && Math.abs(cam.zoom - cam.z2) < .5) { const mesh = wish.fine(); wish.gpu = upload(mesh); }
   requestAnimationFrame(tick);
+}
+
+/* ===== sound ===== */
+let ambience = null, soundOn = true; try { soundOn = localStorage.getItem('zoo-sound') !== 'off'; } catch { /* not saved on this device */ }
+/** What can be heard here: visitors and water count when they are near the middle of the view, less from far away. */
+const heard = () => {
+  const far = clamp(cam.zoom / 16, .35, 1), cx = Math.floor((cam.x - WEST) / TILE), cz = Math.floor((cam.z - NORTH) / TILE), near = zoo.guests.filter(g => g.at && Math.hypot(g.at[0] - cam.x, g.at[1] - cam.z) < 14).length; let wet = 0;
+  for (let z = Math.max(0, cz - 5); z <= Math.min(ROWS - 1, cz + 5); z++) for (let x = Math.max(0, cx - 5); x <= Math.min(COLS - 1, cx + 5); x++) if (zoo.wild[z * COLS + x] || zoo.soil[z * COLS + x] === 1) wet++;
+  return { terrain: zoo.terrain, crowd: Math.min(1, near / 14) * far, water: Math.min(1, wet / 14) * far };
+};
+/** Browsers allow sound only after a touch, so every touch may start it. Off or out of sight, it stops completely. */
+function sound() {
+  $('sound').setAttribute('aria-pressed', soundOn); if (!window.AudioContext) return;
+  if (!soundOn || document.hidden) return void ambience?.ctx.suspend().catch(() => {});
+  if (!ambience) { if (!zoo || !navigator.userActivation?.hasBeenActive && navigator.userActivation) return; ambience = new Ambience(new AudioContext()); ambience.update(heard()); }
+  if (ambience.ctx.state !== 'running') ambience.ctx.resume().catch(() => {});
 }
 
 /* ===== words and numbers on the screen ===== */
@@ -209,9 +225,11 @@ cv.onpointerup = e => {
 cv.onpointercancel = e => { touch.delete(e.pointerId); plan = null; }; cv.oncontextmenu = e => e.preventDefault();
 cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015)); }, { passive: false });
 addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey) return; const f = { q: 'left', e: 'right', '+': 'in', '=': 'in', '-': 'out' }[e.key], d = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (f) $(f).click(); else if (d && axes && !$('card').contains(document.activeElement)) slide(...d); else if (e.key === 'Escape') use('look'), chosen = null, info = '', card(); });
-addEventListener('resize', () => size()); addEventListener('pagehide', () => zoo && save()); document.addEventListener('visibilitychange', () => document.hidden && zoo && save());
+addEventListener('resize', () => size()); addEventListener('pagehide', () => zoo && save()); document.addEventListener('visibilitychange', () => { if (document.hidden && zoo) save(); sound(); });
+for (const e of ['pointerup', 'keydown']) addEventListener(e, sound);
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (zoo) save(); fail('The picture was lost. Reload the page to go on.'); });
 $('left').onclick = () => cam.turn--; $('right').onclick = () => cam.turn++; $('in').onclick = () => zoom(1.35); $('out').onclick = () => zoom(1 / 1.35);
+$('sound').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('zoo-sound', soundOn ? 'on' : 'off'); } catch { /* not saved on this device */ } sound(); }; sound();
 $('board').onclick = () => { const on = !info; chosen = null; use('look'); info = on ? 'zoo' : ''; card(); };
 for (const b of $('tools').children) b.onclick = () => use(b.dataset.v); for (const b of $('speed').children) b.onclick = () => { speed = +b.dataset.v; pressed(); };
 
@@ -238,6 +256,7 @@ function begin(z) { zoo = z; for (const y of yards.values()) drop(y.g); yards.cl
       k.view = far; k.grain = clamp(60 / far, 14, 60); k.low = null; k.picture = portrait(k); kinds.push(k);
     }
     await breathe('Planting the trees'); for (const t in THINGS) { let g = model(t); if (t === 'ball') g = BITS.ball(); if (t === 'tyre') { g = new Mesh(); stamp(g, model(t), 0, 0); const n = g.v.length; stamp(g, BITS.tyre(), 0, 0); for (let i = n + 1; i < g.v.length; i += 9) g.v[i] += 2.25; } pictures[t] = snap(g); } for (const j in UNIFORM) pictures[j] = snap(person(UNIFORM[j]));
+    if (window.AudioContext) prepare();
     let old = null; try { old = Zoo.load(JSON.parse(localStorage.getItem(SAVE))); } catch { /* nothing saved, or not readable */ }
     begin(old || new Zoo()); if (!old) { info = 'new'; card(); } $('load').hidden = true; window.ready = true; requestAnimationFrame(t => { last = since = t; tick(t); });
   } catch (e) { fail('The zoo could not be built on this device.'); throw e; }

@@ -9,6 +9,7 @@ A zoo building game in the look of the first Zoo Tycoon with its expansions. Cho
 - `game.js`: all rules, no drawing. Money, needs, visitors, workers, stars, saving. Every price and need is in the tables on top. `Home` is a pen as one kind of animal knows it: where it can walk, how deep the water is, and the way around things.
 - `animals.js`: 3D bodies built in code. `species()` takes a skeleton, rounded limbs and a `paint` function. `Animal.pose()` solves the legs from the feet up, so planted feet never slide. Bodies are shared: `cat` (tiger, lion, cheetah, jaguar, snow leopard, wolf), `bear` (polar, brown, both pandas), `horse` (zebra, reindeer), `heavy` (tapir, rhino), `ape` (orangutan, gorilla). A kind with a `float` line can swim. A new kind goes at the end of both `KINDS` and `MAKERS`, because saved zoos store its number.
 - `scene.js`: ground, water, fences, plants, toys, visitors, workers, food, shaders.
+- `sound.js`: background sound made in code, no audio files: wind, birds and insects per terrain, water and visitors near the view.
 - `page.js`: camera, fingers, buttons, cards, the loop.
 
 ## Agreed
@@ -21,6 +22,6 @@ A zoo building game in the look of the first Zoo Tycoon with its expansions. Cho
 - Water is painted tile by tile in any shape. Swimmers need a big enough part, others a small pond. Plants, rocks and toys are placed by hand, or by "Do it for me".
 - A zookeeper feeds and cleans pens, a cleaner sweeps paths. They find work themselves; a keeper can be tied to pens.
 - A new zoo has a size, a terrain (matching pens are cheaper) and maybe a lake or river. More land gets dearer each time. No hills.
-- Sound is skipped for now. Land animals first, then sea animals, dinosaurs late.
+- Background sound, with a button to switch it off. No animal calls yet. Land animals first, then sea animals, dinosaurs late.
 
 `plan.md` has the order of work.

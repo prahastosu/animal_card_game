@@ -47,11 +47,21 @@ const URL = 'file://' + __dirname + '/index.html', SHOTS = process.argv[2];
     await pg.click('#tools [data-v=look]'); await aim(24, 29, 12); await pg.mouse.click(...await to(24, 29)); await pg.click('[data-v=grow]'); await tidy('grow'); await aim(24, 29, 12); await drag([26, 28], [29, 27]); assert.deepStrictEqual(await pg.evaluate(() => [zoo.pens[0].x1, chosen === zoo.pens[0], tool, bodies.size, [...bodies.values()].every(a => a.pen.box[2] === boxOf(zoo.pens[0])[2])]), [29, true, 'look', 3, true]); await tidy('grown'); await shot('grown'); await pg.click('[data-v=close]');
     // reload: the zoo is still there
     const had = await pg.evaluate(() => { speed = 0; save(); return JSON.stringify(zoo.pens[0].things.map(t => [t.type, t.x, t.z])); }); await pg.reload(); await pg.waitForFunction(() => window.ready, null, { timeout: 40000 }); assert.deepStrictEqual(await pg.evaluate(() => [zoo.pens.length, bodies.size, zoo.path.reduce((a, b) => a + b), zoo.staff.length, JSON.stringify(zoo.pens[0].things.map(t => [t.type, t.x, t.z])), $('card').hidden]), [1, 3, 7, 1, had, true]);
+    // sound: starts by itself after a touch, stops with the button, and the choice is remembered
+    const plays = () => pg.waitForTimeout(400).then(() => pg.evaluate(() => ambience?.ctx.state)); await pg.click('[data-v=look]'); assert.equal(await plays(), 'running'); await pg.click('#sound'); assert.equal(await plays(), 'suspended'); await pg.click('[data-v=look]'); assert.equal(await plays(), 'suspended');
+    await pg.reload(); await pg.waitForFunction(() => window.ready, null, { timeout: 40000 }); await pg.click('[data-v=look]'); assert.deepStrictEqual([await plays(), await pg.getAttribute('#sound', 'aria-pressed')], [undefined, 'false']); await pg.click('#sound'); assert.equal(await plays(), 'running');
     // a full zoo
-    await fill(pg); await aim(22, 22, width < 500 ? 9 : 16); await pg.waitForTimeout(1500); await shot('full'); await pg.click('#board'); await tidy('goals'); await shot('goals'); await pg.click('[data-v=close]');
+    await fill(pg); await aim(22, 22, width < 500 ? 9 : 16); await pg.waitForTimeout(1500); await shot('full'); const near = await pg.evaluate(() => heard()); assert(near.crowd > .2 && near.water > 0, JSON.stringify(near)); await pg.click('#board'); await tidy('goals'); await shot('goals'); await pg.click('[data-v=close]');
     for (const [n, i] of [['elephants', 11], ['lions', 4]]) { await pg.evaluate(i => { cam.z2 = 26; choose(zoo.pens[i]); }, i); await pg.waitForTimeout(1500); await shot(n); await tidy(n); }
     assert.deepStrictEqual(pg.errs, []); console.log(name, 'ok');
   };
 
-  try { await Promise.all([['phone', 390, 844, 'light', 3], ['desktop', 1280, 800, 'dark', 1], ['small', 360, 640, 'light', 2]].filter(v => !process.argv[3] || v[0] === process.argv[3]).map(play)); } finally { await b.close(); }
+  /** Listen to a few seconds of every kind of land: never silent, never too loud, and visitors and water can be heard. */
+  const listen = async () => {
+    const pg = await b.newPage(); await pg.goto(URL); const level = o => pg.evaluate(async o => { const c = new OfflineAudioContext(2, 44100 * 10, 44100), a = new Ambience(c); a.update(o, 10); const d = (await c.startRendering()).getChannelData(0).subarray(44100 * 4); let sum = 0, top = 0; for (const v of d) { sum += v * v; top = Math.max(top, Math.abs(v)); } return [Math.sqrt(sum / d.length), top]; }, o);
+    for (const terrain of ['grass', 'desert', 'jungle', 'snow']) { const [quiet, crowd, all] = await Promise.all([[0, 0], [1, 0], [1, 1]].map(([crowd, water]) => level({ terrain, crowd, water }))); console.log(terrain, [quiet, crowd, all].flat().map(v => v.toFixed(3)).join(' ')); assert(quiet[0] > .002 && crowd[0] > quiet[0] * 1.15 && all[0] > crowd[0] && all[1] < .8, terrain); }
+    await pg.close();
+  };
+
+  try { if (!process.argv[3] || process.argv[3] === 'desktop') await listen(); await Promise.all([['phone', 390, 844, 'light', 3], ['desktop', 1280, 800, 'dark', 1], ['small', 360, 640, 'light', 2]].filter(v => !process.argv[3] || v[0] === process.argv[3]).map(play)); } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
