@@ -1,0 +1,579 @@
+/* Drawing the animals: vectors, meshes, the sculptor, the twelve kinds and how they move. */
+'use strict';
+const PI = Math.PI;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t;
+const smooth = (a, b, v) => { v = clamp((v - a) / (b - a), 0, 1); return v * v * (3 - 2 * v); };
+const wrap = a => a - 2 * PI * Math.round(a / (2 * PI));
+
+/* ===== vectors and column-major 4x4 matrices ===== */
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, s = 1) => [a[0] + b[0] * s, a[1] + b[1] * s, a[2] + b[2] * s];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], len = a => Math.hypot(a[0], a[1], a[2]);
+const norm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const mul = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[r + 4] * b[c * 4 + 1] + a[r + 8] * b[c * 4 + 2] + a[r + 12] * b[c * 4 + 3]; return o; };
+const at = (m, p) => [0, 1, 2].map(r => m[r] * p[0] + m[r + 4] * p[1] + m[r + 8] * p[2] + m[r + 12]);
+const ONE = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+/** Move joint `j` to `to`, turned by yaw, then pitch (nose up), then roll (towards +z), and scaled up/down by sy. */
+const turn = (j, [roll = 0, yaw = 0, pitch = 0, sy = 1] = [], to = j) => {
+  const cy = Math.cos(yaw), s = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), cr = Math.cos(roll), sr = Math.sin(roll);
+  return about([cy * cp, sp, -s * cp, 0, (-cy * sp * cr + s * sr) * sy, cp * cr * sy, (s * sp * cr + cy * sr) * sy, 0, cy * sp * sr + s * cr, -cp * sr, -s * sp * sr + cy * cr, 0, 0, 0, 0, 1], j, to);
+};
+const about = (m, j, to) => { m[12] = m[13] = m[14] = 0; const q = at(m, j); for (let i = 0; i < 3; i++) m[12 + i] = to[i] - q[i]; return m; };
+/** Shortest turn that takes direction u to v, moving joint j to `to`. */
+const align = (u, v, j, to) => {
+  u = norm(u); v = norm(v); const [x, y, z] = cross(u, v), c = dot(u, v), k = 1 / Math.max(1 + c, 1e-4);
+  return about([x * x * k + c, x * y * k + z, x * z * k - y, 0, x * y * k - z, y * y * k + c, y * z * k + x, 0, x * z * k + y, y * z * k - x, z * z * k + c, 0, 0, 0, 0, 1], j, to);
+};
+
+/* ===== noise and colour ===== */
+let seed = 7;
+const rnd = (a = 1, b) => { seed = seed * 16807 % 2147483647; const r = seed / 2147483647; return b === undefined ? r * a : a + r * (b - a); };
+const hash = (x, y, z) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 2147483647 ^ 1274126177); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const noise = (x, y, z = 0) => {
+  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), f = t => t * t * (3 - 2 * t), u = f(x - X), v = f(y - Y), w = f(z - Z);
+  const e = k => mix(mix(hash(X, Y, k), hash(X + 1, Y, k), u), mix(hash(X, Y + 1, k), hash(X + 1, Y + 1, k), u), v);
+  return mix(e(Z), e(Z + 1), w);
+};
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), blend = (a, b, t) => [0, 1, 2].map(i => mix(a[i], b[i], t)), shade = (c, s) => c.map(v => v * s);
+
+/* ===== mesh: position, normal, colour, bones, weights ===== */
+class Mesh {
+  constructor() { this.v = []; this.b = []; this.i = []; }
+  get n() { return this.v.length / 9; }
+  vert(p, n, c, j = [0, 0, 0, 0], w = [255, 0, 0, 0]) { this.v.push(...p, ...n, ...c); this.b.push(...j, ...w); return this.n - 1; }
+  tri(a, b, c, col, n = norm(cross(sub(b, a), sub(c, a)))) { this.i.push(this.vert(a, n, col), this.vert(b, n, col), this.vert(c, n, col)); }
+  quad(a, b, c, d, col, n) { this.tri(a, b, c, col, n); this.tri(a, c, d, col, n); }
+  box(x, y, z, w, h, d, col) {
+    const p = (i, j, k) => [x + i * w / 2, y + j * h, z + k * d / 2];
+    this.quad(p(-1, 1, -1), p(-1, 1, 1), p(1, 1, 1), p(1, 1, -1), col, [0, 1, 0]);
+    this.quad(p(-1, 0, 1), p(1, 0, 1), p(1, 1, 1), p(-1, 1, 1), col, [0, 0, 1]); this.quad(p(1, 0, -1), p(-1, 0, -1), p(-1, 1, -1), p(1, 1, -1), col, [0, 0, -1]);
+    this.quad(p(1, 0, 1), p(1, 0, -1), p(1, 1, -1), p(1, 1, 1), col, [1, 0, 0]); this.quad(p(-1, 0, -1), p(-1, 0, 1), p(-1, 1, 1), p(-1, 1, -1), col, [-1, 0, 0]);
+  }
+  limb(a, b, ra, rb, col, m = 7) {
+    const d = norm(sub(b, a)), u = norm(cross(d, Math.abs(d[1]) > .9 ? [1, 0, 0] : [0, 1, 0])), w = cross(d, u);
+    const ring = (c, r) => Array.from({ length: m }, (_, i) => { const n = add(u.map(q => q * Math.cos(i / m * 2 * PI)), w, Math.sin(i / m * 2 * PI)); return this.vert(add(c, n, r), n, shade(col, rnd(.88, 1.06))); });
+    const A = ring(a, ra), B = ring(b, rb);
+    for (let i = 0; i < m; i++) { const k = (i + 1) % m; this.i.push(A[i], A[k], B[k], A[i], B[k], B[i]); }
+  }
+  ball(c, r, col, bone = 0, m = 10) {
+    const s = this.n; r = r.length ? r : [r, r, r];
+    for (let i = 0; i <= m; i++) for (let k = 0; k <= m; k++) {
+      const a = i / m * PI, b = k / m * 2 * PI, n = [Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)];
+      this.vert([c[0] + n[0] * r[0], c[1] + n[1] * r[1], c[2] + n[2] * r[2]], n, typeof col === 'function' ? col(n) : col, [bone, 0, 0, 0]);
+      if (i && k) { const q = s + i * (m + 1) + k; this.i.push(q, q - 1, q - m - 1, q - 1, q - m - 2, q - m - 1); }
+    }
+  }
+}
+
+/* ===== sculptor: rounded limbs melted into one skin (signed distance field, then surface nets) ===== */
+/** Distance from (x,y,z) to a limb from a to c, radius ra to rb, `w` times as wide as it is deep. */
+const limbDist = (l, x, y, z) => {
+  const { a, e, ee, ra, rb, w } = l, t = ee ? clamp(((x - a[0]) * e[0] + (y - a[1]) * e[1] + (z - a[2]) * e[2]) / ee, 0, 1) : 0;
+  const qx = x - a[0] - t * e[0], qy = y - a[1] - t * e[1], qz = (z - a[2] - t * e[2]) / w, d = Math.sqrt(qx * qx + qy * qy + qz * qz), r = ra + (rb - ra) * t;
+  return w === 1 ? d - r : d < 1e-6 ? -r * Math.min(1, w) : (d - r) * d / Math.sqrt(qx * qx + qy * qy + qz * qz / (w * w));
+};
+function sculpt(mesh, limbs, cell, paint, soft = .1, bump) {
+  for (const l of limbs) { l.e = sub(l.c, l.a); l.ee = dot(l.e, l.e); }
+  const pad = cell * 4, reach = l => Math.max(l.ra, l.rb) * Math.max(1, l.w);
+  const lo = [0, 1, 2].map(i => Math.min(...limbs.map(l => Math.min(l.a[i], l.c[i]) - reach(l))) - pad), hi = [0, 1, 2].map(i => Math.max(...limbs.map(l => Math.max(l.a[i], l.c[i]) + reach(l))) + pad);
+  const N = lo.map((v, i) => Math.ceil((hi[i] - v) / cell) + 1), [nx, ny, nz] = N, sx = 1, sy = nx, sz = nx * ny, f = new Float32Array(sz * nz).fill(9);
+  for (const l of limbs) {
+    const m = reach(l) + Math.max(l.k, cell * 7), g = [0, 1, 2].map(i => [Math.max(0, Math.floor((Math.min(l.a[i], l.c[i]) - m - lo[i]) / cell)), Math.min(N[i] - 1, Math.ceil((Math.max(l.a[i], l.c[i]) + m - lo[i]) / cell))]);
+    for (let k = g[2][0]; k <= g[2][1]; k++) for (let j = g[1][0]; j <= g[1][1]; j++) for (let i = g[0][0]; i <= g[0][1]; i++) {
+      const q = i + j * sy + k * sz, d = limbDist(l, lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell), o = f[q], h = Math.max(l.k - Math.abs(o - d), 0);
+      f[q] = Math.min(o, d) - h * h / (4 * l.k);
+    }
+  }
+  for (let k = 0, q = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, q++) {
+    if (bump && f[q] < 1) f[q] += bump(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
+    f[q] = Math.max(f[q], -(lo[1] + j * cell)); // flat soles
+  }
+  const field = p => {
+    const g = p.map((v, i) => clamp((v - lo[i]) / cell, 0, N[i] - 1.001)), [i, j, k] = g.map(Math.floor), u = g[0] - i, v = g[1] - j, w = g[2] - k, q = i + j * sy + k * sz;
+    const e = o => mix(mix(f[o], f[o + 1], u), mix(f[o + sy], f[o + sy + 1], u), v); return mix(e(q), e(q + sz), w);
+  };
+  const id = new Int32Array(f.length).fill(-1), corner = [0, 1, sy, sy + 1, sz, sz + 1, sz + sy, sz + sy + 1];
+  const edges = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
+  for (let k = 1; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const q = i + j * sy + k * sz; let m = 0; for (let c = 0; c < 8; c++) if (f[q + corner[c]] < 0) m |= 1 << c;
+    if (!m || m === 255) continue;
+    let n = 0, x = 0, y = 0, z = 0;
+    for (const [a, b] of edges) if ((m >> a & 1) !== (m >> b & 1)) { const u = f[q + corner[a]], t = u / (u - f[q + corner[b]]); x += mix(a & 1, b & 1, t); y += mix(a >> 1 & 1, b >> 1 & 1, t); z += mix(a >> 2, b >> 2, t); n++; }
+    const p = [lo[0] + (i + x / n) * cell, lo[1] + (j + y / n) * cell, lo[2] + (k + z / n) * cell];
+    const g = norm([0, 1, 2].map(a => { const s = [0, 0, 0]; s[a] = cell; return field(add(p, s)) - field(add(p, s, -1)); }));
+    // bones: every limb close to this point pulls on it; colour comes from the closest one
+    const pull = {}, ds = limbs.map(l => limbDist(l, ...p)), near = ds.reduce((b, d, o) => d < ds[b] ? o : b, 0);
+    ds.forEach((d, o) => { const w = Math.exp(-(d - ds[near]) / (soft * .22)); if (w > .02) pull[limbs[o].b] = Math.max(pull[limbs[o].b] || 0, w); });
+    const top = Object.entries(pull).sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((s, t) => s + t[1], 0);
+    while (top.length < 4) top.push([0, 0]);
+    const ao = .62 + .38 * clamp((field(add(p, g, cell * 2.5)) / (cell * 2.5) + field(add(p, g, cell * 6)) / (cell * 6)) / 2, 0, 1);
+    id[q] = mesh.vert(p, g, shade(paint(p, g, limbs[near].tag), ao), top.map(t => +t[0]), top.map(t => Math.round(t[1] / sum * 255)));
+  }
+  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
+    const q = i + j * sy + k * sz, s = f[q] < 0;
+    for (const [d, u, v] of [[sx, sy, sz], [sy, sz, sx], [sz, sx, sy]]) if (s !== f[q + d] < 0) {
+      const a = id[q], b = id[q - u], c = id[q - u - v], e = id[q - v];
+      if (a >= 0 && b >= 0 && c >= 0 && e >= 0) mesh.i.push(...(s ? [a, b, c, a, c, e] : [a, c, b, a, e, c]));
+    }
+  }
+  return field;
+}
+
+/* ===== the animals. Metres; nose towards +x, up +y ===== */
+/** Skeleton + skin. `bones`: name -> [parent, joint]. Legs are solved from the feet up, see pose(). */
+function species(o) {
+  const names = [], bone = {}, limbs = [], a = { ...o, bones: names, bone, legs: [] };
+  const addBone = (n, parent, joint) => { bone[n] = names.length; names.push({ n, parent: parent === null ? -1 : bone[parent], joint }); };
+  const limb = (b, p, q, ra, rb = ra, { w = 1, k = o.melt, tag = 'body' } = {}) => limbs.push({ b: bone[b], a: p, c: q, ra, rb, w, k, tag });
+  const flip = p => [p[0], p[1], -p[2]];
+  const both = (b, p, q, ...rest) => { limb(b + 'L', flip(p), flip(q), ...rest); limb(b + 'R', p, q, ...rest); };
+  const leg = (n, parent, off, hip, knee, ankle, toe) => ['L', 'R'].forEach((s, i) => {
+    const m = i ? p => p : flip; ['U', 'D', 'F'].forEach((b, k) => addBone(n + b + s, null, m([hip, knee, ankle][k])));
+    a.legs.push({ n: n + s, front: n === 'front', parent: bone[parent], b: bone[n + 'U' + s], hip: m(hip), knee: m(knee), ankle: m(ankle), toe: m(toe), off: (off + i / 2) % 1 });
+  });
+  o.build({ addBone, limb, both, leg });
+  // the coarse body comes first (for far away, shadows and portraits); the fine one takes longer and is built when it is needed
+  const S = o.size || 1, big = v => v.map(q => q * S); let eyes;
+  const finish = (mesh, cell) => {
+    const field = sculpt(mesh, limbs, cell, o.paint, o.melt, o.bump);
+    // eyes sit where a line from inside the head meets the skin
+    eyes ||= [-1, 1].map(s => { const d = norm([o.eye.dir[0], o.eye.dir[1], o.eye.dir[2] * s]); let t = 0; while (field(add(o.eye.from, d, t)) < 0) t += .004; const p = add(o.eye.from, d, t - o.eye.r * .45); addBone('eye' + s, 'head', p); return { p, d, b: bone['eye' + s] }; });
+    for (const { p, d, b } of eyes) mesh.ball(p, o.eye.r, n => n[1] > .35 && n[0] > .1 && dot(n, d) > .75 ? [1, 1, 1] : dot(n, d) > .82 || !o.eye.iris ? rgb('#120d0a') : rgb(o.eye.iris), b);
+    if (o.nose) mesh.ball(o.nose.at, o.nose.r, rgb(o.nose.col), bone.head);
+    if (S !== 1) for (let i = 0; i < mesh.v.length; i += 9) for (let k = 0; k < 3; k++) mesh.v[i + k] *= S;
+    return mesh;
+  };
+  a.low = finish(new Mesh(), o.cell * 1.5); a.fine = () => finish(new Mesh(), o.cell);
+  if (S !== 1) {
+    for (const b of names) b.joint = big(b.joint);
+    for (const l of a.legs) for (const j of ['hip', 'knee', 'ankle', 'toe']) l[j] = big(l[j]);
+    for (const n of ['speed', 'stride', 'lift', 'crouch', 'reach', 'bob', 'float', 'lie', 'swim']) a[n] *= S;
+    a.tip = big(o.tip); a.eye = { ...o.eye, from: big(o.eye.from) }; if (o.sit) a.sit = { ...o.sit, seat: o.sit.seat * S };
+  }
+  return a;
+}
+
+const elephantSkin = [rgb('#8f857b'), rgb('#7b7269'), rgb('#a39787')];
+const elephant = () => species({
+  name: 'Elephant', style: 'elephant', zoom: 58, swim: .75, float: 1.75, food: 'hay', cell: .05, melt: .3, speed: .8, stride: 1.4, duty: .72, lift: .22, flex: .4, crouch: 0.16, turnRate: .38, reach: 1.3, bob: .025, roll: .025,
+  eye: { from: [1.85, 2.62, 0], dir: [.62, .12, 1], r: .05, iris: '#6b4522' }, mouth: 'trunk4', tip: [2.72, .28, 0],
+  build({ addBone, limb, both, leg }) {
+    addBone('body', null, [0, 1.9, 0]); addBone('hips', 'body', [-.7, 2, 0]); addBone('chest', 'body', [.5, 2, 0]);
+    addBone('neck', 'chest', [1.05, 2.3, 0]); addBone('head', 'neck', [1.55, 2.55, 0]);
+    const T = [[2.15, 2.42, 0], [2.47, 1.98, 0], [2.58, 1.5, 0], [2.6, 1.02, 0], [2.62, .6, 0], [2.7, .3, 0]], R = [.31, .235, .185, .15, .12, .095];
+    for (let i = 0; i < 5; i++) addBone('trunk' + i, i ? 'trunk' + (i - 1) : 'head', T[i]);
+    addBone('earL', 'head', [1.62, 2.6, -.42]); addBone('earR', 'head', [1.62, 2.6, .42]);
+    addBone('tail0', 'hips', [-1.85, 2.4, 0]); addBone('tail1', 'tail0', [-2.02, 1.75, 0]);
+    leg('hind', 'hips', 0, [-1.15, 1.8, .42], [-.98, 1.05, .43], [-1.18, .36, .43], [-1.12, 0, .43]);
+    leg('front', 'chest', .75, [.92, 1.8, .42], [.84, 1.12, .43], [.9, .4, .43], [.94, 0, .43]);
+    limb('hips', [-1.15, 2.02, 0], [-.5, 2.12, 0], .72, .84, { w: .84 }); limb('body', [-.5, 1.93, 0], [.5, 1.86, 0], .9, .88, { w: .88 });
+    limb('chest', [.4, 2.02, 0], [.98, 2.16, 0], .82, .7, { w: .8 }); limb('neck', [1, 2.3, 0], [1.6, 2.55, 0], .6, .5, { w: .85 });
+    limb('head', [1.72, 2.62, 0], [1.98, 2.8, 0], .5, .37); limb('head', [1.85, 2.45, 0], [2.08, 2.42, 0], .42, .34); limb('head', [1.85, 2.12, 0], [2.2, 1.95, 0], .24, .1, { k: .15 });
+    for (let i = 0; i < 5; i++) limb('trunk' + i, T[i], T[i + 1], R[i], R[i + 1], { k: .12, tag: 'trunk' });
+    both('ear', [1.52, 2.74, .52], [1.1, 2.52, .98], .42, .6, { w: .12, k: .1, tag: 'ear' }); both('ear', [1.26, 2.3, .9], [1.3, 1.82, .84], .46, .18, { w: .13, k: .12, tag: 'ear' });
+    limb('tail0', [-1.78, 2.4, 0], [-2.02, 1.75, 0], .1, .06, { k: .1 }); limb('tail1', [-2.02, 1.75, 0], [-2.04, 1.25, 0], .055, .045, { k: .05 }); limb('tail1', [-2.04, 1.2, 0], [-2.04, 1, 0], .07, .06, { k: .05, tag: 'tuft' });
+    for (const s of ['L', 'R']) {
+      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], O = { k: .22, tag: 'leg' };
+      limb('hindU' + s, p(-1.12, 1.75, .36), p(-.98, 1.05, .43), .5, .31, O); limb('hindD' + s, p(-.98, 1.05, .43), p(-1.18, .36, .43), .3, .22, O); limb('hindF' + s, p(-1.17, .34, .43), p(-1.12, .1, .43), .23, .27, O);
+      limb('frontU' + s, p(.9, 1.8, .38), p(.84, 1.12, .43), .44, .29, O); limb('frontD' + s, p(.84, 1.12, .43), p(.9, .4, .43), .28, .22, O); limb('frontF' + s, p(.9, .36, .43), p(.94, .1, .43), .23, .28, O);
+      limb('head', p(2.1, 2.2, .24), p(2.42, 1.8, .36), .085, .075, { k: .04, tag: 'tusk' }); limb('head', p(2.42, 1.8, .36), p(2.86, 1.72, .36), .075, .035, { k: .04, tag: 'tusk' });
+    }
+  },
+  paint([x, y, z], n, tag) {
+    if (tag === 'tusk') return rgb('#f4ead2'); if (tag === 'tuft') return rgb('#38302b');
+    const [a, b, c] = elephantSkin, folds = tag === 'trunk' ? Math.sin((x * .5 - y) * 48) : tag === 'leg' ? noise(x * 3, y * 13, z * 3) * 2 - 1 : noise(x * 9, y * 4, z * 5) * 2 - 1;
+    let s = blend(blend(a, c, smooth(.35, .75, noise(x * 1.7, y * 1.7, z * 1.7))), b, smooth(-.1, .9, folds) * .75);
+    if (tag === 'ear') s = blend(s, rgb('#a98678'), .28 * smooth(.45, .8, noise(x * 3, y * 3, z * 3)));
+    s = blend(rgb('#a2825f'), s, .45 + .55 * smooth(0, 1.1, y)); // dust from the ground up
+    if (y < .15 && y > .015 && n[0] > .25 && Math.sin(Math.atan2(n[2], n[0]) * 7) > -.2) s = rgb('#d3c4a8');
+    return s;
+  },
+});
+
+const cat = o => species({
+  style: 'quad', zoom: 128, food: 'meat', lie: .405, dip: .07, bend: [.75, 0, -.22], rest: [.72, 0, -.62], tails: 4, tailRest: [0, -.75, .62, .5], cell: .021, melt: .12, speed: .75, stride: 0.86, duty: .64, lift: .1, flex: 1, crouch: 0.047, turnRate: 1.1, reach: .6, bob: .012, roll: .02,
+  eye: { from: [.82, .885, 0], dir: [.9, .22, .55], r: .021, iris: '#d9a521' }, nose: { at: [1.052, .853, 0], r: [.02, .018, .028], col: '#c66f66' }, mouth: 'head', tip: [1.05, .79, 0],
+  build({ addBone, limb, both, leg }) {
+    addBone('body', null, [0, .65, 0]); addBone('hips', 'body', [-.28, .68, 0]); addBone('chest', 'body', [.16, .66, 0]);
+    addBone('neck', 'chest', [.48, .72, 0]); addBone('head', 'neck', [.74, .84, 0]);
+    const T = [[-.78, .72, 0], [-.98, .52, 0], [-1.17, .34, 0], [-1.36, .32, 0], [-1.5, .42, 0]];
+    for (let i = 0; i < 4; i++) addBone('tail' + i, i ? 'tail' + (i - 1) : 'hips', T[i]);
+    leg('hind', 'hips', 0, [-.6, .64, .11], [-.44, .4, .13], [-.7, .22, .125], [-.6, 0, .125]);
+    leg('front', 'chest', .75, [.42, .6, .11], [.33, .38, .125], [.4, .15, .12], [.46, 0, .12]);
+    limb('hips', [-.6, .69, 0], [-.25, .69, 0], .185, .19, { w: .82 }); limb('body', [-.28, .665, 0], [.16, .65, 0], .19, .21, { w: .85 }); limb('chest', [.14, .66, 0], [.46, .67, 0], .225, .2, { w: .84 });
+    limb('neck', [.46, .72, 0], [.74, .84, 0], .175, .145, { w: .95 }); limb('head', [.8, .885, 0], [.86, .885, 0], .148, .13); limb('head', [.9, .845, 0], [.99, .835, 0], .088, .07, { k: .06, w: 1.1, tag: 'muzzle' }); limb('head', [.88, .785, 0], [.97, .775, 0], .06, .045, { k: .05, tag: 'chin' });
+    for (const s of ['L', 'R']) {
+      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], O = { k: .09, tag: 'leg' };
+      limb('head', p(.8, .82, .08), p(.8, .82, .08), .105, .105, { k: .06 }); limb('head', p(.755, 1.01, .095), p(.75, 1.045, .11), .055, .04, { k: .03, tag: 'earcap' });
+      limb('hindU' + s, p(-.6, .64, .08), p(-.46, .41, .13), .165, .09, O); limb('hindD' + s, p(-.44, .4, .13), p(-.7, .22, .125), .082, .05, O); limb('hindF' + s, p(-.7, .22, .125), p(-.61, .06, .125), .05, .05, O); limb('hindF' + s, p(-.61, .05, .125), p(-.53, .045, .125), .062, .055, { k: .04, w: 1.15, tag: 'paw' });
+      limb('frontU' + s, p(.42, .61, .085), p(.34, .39, .125), .14, .082, O); limb('frontD' + s, p(.33, .38, .125), p(.4, .15, .12), .08, .057, O); limb('frontF' + s, p(.4, .15, .12), p(.43, .06, .12), .056, .056, O); limb('frontF' + s, p(.43, .05, .12), p(.51, .045, .12), .068, .06, { k: .04, w: 1.15, tag: 'paw' });
+    }
+    for (let i = 0; i < 4; i++) limb('tail' + i, T[i], T[i + 1], .05 - i * .003, .047 - i * .003, { k: .04, tag: 'tail' });
+    if (o.more) o.more(limb);
+  }, ...o,
+});
+const tiger = () => cat({
+  name: 'Tiger', swim: .7, float: .64, swimNeck: [.1, 0, .05],
+  paint([x, y, z], n, tag) {
+    const Z = Math.abs(z), black = rgb('#1a1411'), white = rgb('#f6ecda'), wob = noise(x * 9 + 40, y * 6, z * 6 + 9) - .5;
+    let c = blend(rgb('#dd7a22'), rgb('#b9540f'), smooth(.2, 1, n[1]) * .7);
+    if (tag === 'tail') { const s = ((x * 1.0 + wob * .03) / .085 % 1 + 1) % 1; return x < -1.45 || s < .36 ? black : blend(c, white, smooth(0, -.8, n[1])); }
+    if (tag === 'earcap') return n[0] > .25 ? blend(white, rgb('#d9a07c'), .3) : y > 1.03 ? black : Z > .1 && n[0] < -.2 ? white : black;
+    if (tag === 'chin') return white;
+    if (tag === 'muzzle') return x > .93 && y < .865 ? (Math.abs(y - .815) < .009 && x > .95 ? rgb('#4a2b20') : white) : c;
+    const inner = tag === 'leg' && n[2] * Math.sign(z) < -.35, belly = smooth(-.35, -.85, n[1]);
+    if (x > .72) { // face: white brows and cheeks, black bars
+      const cheek = smooth(.885, .84, y) * smooth(.05, .11, Z), brow = smooth(.035, .015, Math.hypot(y - .955, (Z - .065) * .8)) * (n[0] > .3);
+      c = blend(c, white, Math.max(cheek, brow, belly));
+      const bars = y > .93 && Math.sin((x + Z * .5) * 105) > .35 && Z < .1, ruff = Z > .1 && Math.sin((x * .8 - y * .5) * 90 + wob * 3) > .5, lid = Math.abs(y - .925) < .008 && Z > .035 && Z < .1 && n[0] > .3;
+      return bars || ruff || lid ? black : c;
+    }
+    c = blend(c, white, Math.max(belly, inner ? .75 : 0, tag === 'paw' ? .7 * smooth(-.56, -.5, x < 0 ? x : x - 1.02) : 0));
+    if (tag === 'paw') return c;
+    if (tag === 'leg' && y < .5) { const s = ((y + x * .35 + wob * .05) / .088 % 1 + 1) % 1, hind = x < 0; return s < (hind ? .3 : inner ? .24 : .1) && y > .1 ? black : c; }
+    const s = ((x + .16 * (y - .65) * Math.sin(x * 7) + wob * .055) / .094 % 1 + 1) % 1, taper = .4 * smooth(-.75, .55, n[1]) + .1, gap = noise(x * 5, y * 9, z * 3 + 30) > .74;
+    return s < taper * (x > .25 ? .62 : 1) && !gap ? black : c;
+  },
+});
+
+const penguin = () => species({
+  name: 'Penguin', style: 'bird', zoom: 200, swim: 1.3, float: .25, food: 'fish', cell: .0165, melt: .08, speed: .26, stride: 0.24, duty: .6, lift: .035, flex: .8, crouch: 0.011, turnRate: 1.5, reach: .16, bob: .008, roll: .13, upright: true,
+  eye: { from: [.045, 1.02, 0], dir: [.45, .15, 1], r: .0125 }, mouth: 'head', tip: [.25, .985, 0],
+  build({ addBone, limb, both, leg }) {
+    addBone('body', null, [0, .24, 0]); addBone('neck', 'body', [0, .8, 0]); addBone('head', 'neck', [.02, .95, 0]);
+    addBone('wingL', 'body', [0, .78, -.15]); addBone('wingR', 'body', [0, .78, .15]); addBone('tail', 'body', [-.13, .2, 0]);
+    leg('hind', 'body', 0, [0, .26, .085], [.035, .17, .088], [-.015, .075, .09], [.02, 0, .09]);
+    limb('body', [.0, .34, 0], [-.01, .7, 0], .195, .165, { w: 1.02 }); limb('body', [.045, .4, 0], [.05, .62, 0], .185, .14); limb('neck', [0, .76, 0], [.02, .95, 0], .14, .09); limb('head', [.035, 1.01, 0], [.055, 1.01, 0], .088, .082, { k: .06 });
+    limb('head', [.12, 1.005, 0], [.25, .98, 0], .026, .011, { k: .03, tag: 'bill' }); limb('tail', [-.13, .2, 0], [-.25, .075, 0], .07, .03, { w: 1.4, tag: 'back' });
+    both('wing', [-.01, .77, .165], [-.035, .56, .225], .062, .066, { w: .36, k: .035, tag: 'wing' }); both('wing', [-.035, .56, .225], [-.06, .37, .245], .064, .03, { w: .36, k: .03, tag: 'wing' });
+    for (const s of ['L', 'R']) {
+      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z];
+      limb('hindU' + s, p(0, .26, .08), p(.035, .17, .088), .09, .07); limb('hindD' + s, p(.035, .17, .088), p(-.015, .08, .09), .06, .045, { tag: 'foot', k: .04 });
+      for (const q of [-.035, 0, .035]) limb('hindF' + s, p(-.02, .04, .09), p(.12, .022, .09 + q), .036, .021, { tag: 'foot', k: .03 });
+    }
+  },
+  paint([x, y, z], n, tag) {
+    const Z = Math.abs(z), black = rgb('#1b1d25'), slate = rgb('#4a5568'), white = rgb('#f8f5ea');
+    if (tag === 'bill') return y < .98 && x > .13 ? rgb('#e2795a') : black; if (tag === 'foot') return rgb('#2b2a2e');
+    const back = blend(slate, black, .25 + .5 * noise(x * 22, y * 22, z * 22));
+    if (tag === 'wing') return n[2] * Math.sign(z) > -.75 ? back : white; if (tag === 'back') return black;
+    if (y > .93) return Z > .052 && x < .045 && y < 1.02 ? rgb('#ffb42e') : black;
+    if (y > .8) { const ear = smooth(.0, .5, n[0] + .35); return x < -.02 && n[0] < -.15 ? back : blend(black, blend(rgb('#ffd257'), rgb('#ffb42e'), smooth(.82, .93, y)), ear); }
+    const edge = n[0] + .12 - .35 * smooth(.45, .75, y);
+    return edge < -.12 ? back : edge < .06 ? black : blend(white, rgb('#ffe08a'), smooth(.6, .82, y));
+  },
+});
+
+const lion = () => cat({
+  name: 'Lion', size: 1.12,
+  more(limb) {
+    const M = { k: .05, tag: 'mane' }; limb('neck', [.5, .74, 0], [.68, .87, 0], .235, .215, M); limb('chest', [.5, .55, 0], [.56, .64, 0], .17, .19, M); limb('head', [.73, .93, 0], [.75, .88, 0], .175, .17, M);
+    limb('tail3', [-1.47, .4, 0], [-1.54, .45, 0], .06, .045, { k: .03, tag: 'tuft' });
+  },
+  bump: (x, y, z) => x > .28 && x < .8 && Math.hypot(y - .8, z) > .13 ? (noise(x * 14, y * 14, z * 14) - .5) * .05 * smooth(.28, .4, x) : 0,
+  paint([x, y, z], n, tag) {
+    const Z = Math.abs(z), sand = blend(rgb('#d9a95e'), rgb('#b9843f'), smooth(.2, 1, n[1]) * .6), cream = rgb('#f0dcb4');
+    if (tag === 'tuft') return rgb('#3b2417'); if (tag === 'tail') return sand;
+    if (tag === 'earcap') return n[0] > .25 ? cream : rgb('#7a4d26'); if (tag === 'chin') return cream;
+    if (tag === 'muzzle') return x > .93 && y < .865 ? (Math.abs(y - .815) < .009 && x > .95 ? rgb('#4a2b20') : cream) : sand;
+    if (tag === 'mane' && !(x > .87 && Z < .1)) return blend(blend(rgb('#8a4a1c'), rgb('#b8702c'), noise(x * 16, y * 7, z * 16)), rgb('#3f2314'), smooth(.62, .48, x) * .8 + smooth(.62, .45, y) * .4);
+    if (x > .72) return Math.abs(y - .925) < .008 && Z > .035 && Z < .1 ? rgb('#3b2417') : blend(sand, cream, Math.max(smooth(.87, .83, y), smooth(.035, .015, Math.hypot(y - .95, Z - .06)) * .7));
+    return blend(sand, cream, Math.max(smooth(-.3, -.85, n[1]) * .8, tag === 'leg' && n[2] * Math.sign(z) < -.35 ? .45 : 0));
+  },
+});
+
+/** Horse-like legs: the front "knee" bends forward, the hock backward. */
+const zebra = () => species({
+  name: 'Zebra', style: 'quad', zoom: 100, eatY: .24, food: 'hay', foodSize: .8, cell: .026, melt: .14, speed: 1.05, stride: 1.1, duty: .64, lift: .13, flex: 1, crouch: 0.062, turnRate: .9, reach: .78, bob: .015, roll: .012, bend: [.62, .18, -.1], rest: [.35, .15, .1], tails: 2, swish: true, tailRest: [0, 0],
+  eye: { from: [1, 1.575, 0], dir: [.3, .25, 1], r: .026 }, mouth: 'head', tip: [1.3, 1.29, 0],
+  build({ addBone, limb, leg }) {
+    addBone('body', null, [0, 1.05, 0]); addBone('hips', 'body', [-.3, 1.1, 0]); addBone('chest', 'body', [.2, 1.08, 0]); addBone('neck', 'chest', [.52, 1.2, 0]); addBone('neck1', 'neck', [.72, 1.42, 0]); addBone('head', 'neck1', [.9, 1.62, 0]);
+    addBone('tail0', 'hips', [-.87, 1.2, 0]); addBone('tail1', 'tail0', [-.95, .95, 0]);
+    leg('hind', 'hips', 0, [-.56, 1.02, .13], [-.7, .5, .13], [-.65, .12, .13], [-.61, 0, .13]); leg('front', 'chest', .75, [.42, .98, .12], [.45, .46, .125], [.42, .12, .125], [.46, 0, .125]);
+    limb('hips', [-.6, 1.09, 0], [-.3, 1.1, 0], .27, .285, { w: .85 }); limb('body', [-.3, 1.04, 0], [.22, 1.02, 0], .3, .29, { w: .87 }); limb('chest', [.2, 1.05, 0], [.5, 1.1, 0], .285, .22, { w: .8 });
+    limb('neck', [.5, 1.2, 0], [.72, 1.42, 0], .2, .155, { w: .72 }); limb('neck1', [.72, 1.42, 0], [.9, 1.62, 0], .15, .12, { w: .75 }); limb('head', [.94, 1.62, 0], [1.2, 1.4, 0], .115, .078, { w: .85, k: .07 }); limb('head', [1.2, 1.4, 0], [1.27, 1.34, 0], .074, .066, { k: .04 });
+    limb('neck', [.48, 1.44, 0], [.68, 1.64, 0], .05, .06, { w: .55, k: .03, tag: 'mane' }); limb('neck1', [.68, 1.64, 0], [.88, 1.79, 0], .06, .05, { w: .55, k: .03, tag: 'mane' });
+    limb('tail0', [-.86, 1.2, 0], [-.95, .95, 0], .035, .028, { k: .04, tag: 'tail' }); limb('tail1', [-.95, .95, 0], [-.97, .6, 0], .035, .05, { k: .03, tag: 'tuft' });
+    for (const s of ['L', 'R']) {
+      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], O = { k: .08, tag: 'leg' }, H = { k: .02, tag: 'hoof' };
+      limb('head', p(.9, 1.72, .06), p(.88, 1.86, .085), .042, .024, { w: .7, k: .03, tag: 'ear' });
+      limb('hindU' + s, p(-.56, 1, .1), p(-.69, .52, .13), .21, .07, O); limb('hindD' + s, p(-.7, .5, .13), p(-.65, .13, .13), .062, .042, O); limb('hindF' + s, p(-.65, .12, .13), p(-.62, .06, .13), .042, .05, H);
+      limb('frontU' + s, p(.42, .96, .1), p(.45, .47, .125), .15, .058, O); limb('frontD' + s, p(.45, .46, .125), p(.42, .13, .125), .054, .04, O); limb('frontF' + s, p(.42, .12, .125), p(.45, .06, .125), .04, .05, H);
+    }
+  },
+  paint([x, y, z], n, tag) {
+    const black = rgb('#1c1a1d'), white = rgb('#f7f3ea'), wob = noise(x * 6, y * 6, z * 4) - .5, on = (v, step, part) => ((v / step % 1) + 1) % 1 < part ? black : white;
+    if (tag === 'hoof' || tag === 'tuft') return black; if (tag === 'ear') return n[0] > .3 ? white : y > 1.83 ? black : white;
+    if (x > 1.19 - (y - 1.38) * .4 && x > 1.13) return blend(black, rgb('#5a4a45'), .3);
+    if (tag === 'tail') return on(y, .06, .45); if (tag === 'mane') return on(x * .7 + y * .72 + wob * .02, .088, .5);
+    if (x > .86 && y > 1.3) return on(x * .75 - y * .66 + Math.abs(z) * .5 + wob * .03, .047, .5);
+    if (tag === 'leg' && y < .82) return on(y + wob * .03, .078, .5);
+    if (n[1] < -.75) return white;
+    if (y > 1.28 && x > .45) return on(x * .66 + y * .75 + wob * .03, .092, .52);
+    const tilt = smooth(-.1, -.75, x); return on(x * (1 - tilt * .55) - (y - 1.1) * tilt * .85 + wob * .05, .112, .5);
+  },
+});
+
+/** How deep a point lies inside its patch of a cracked pattern: 0 on a crack. */
+const patches = (x, y, z) => {
+  const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z); let a = 9, b = 9;
+  for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (let k = -1; k < 2; k++) { const u = X + i, v = Y + j, w = Z + k, d = Math.hypot(u + .15 + .7 * hash(u, v, w) - x, v + .15 + .7 * hash(v, w, u + 50) - y, w + .15 + .7 * hash(w, u, v + 90) - z); if (d < a) { b = a; a = d; } else if (d < b) b = d; }
+  return b - a;
+};
+const giraffe = () => species({
+  name: 'Giraffe', style: 'quad', zoom: 50, food: 'leaves', cell: .044, melt: .2, speed: 1.15, stride: 1.9, duty: .66, lift: .26, flex: .9, crouch: 0.083, turnRate: .5, reach: 1.15, bob: .03, roll: .012, bend: [.5, .3, .1], rest: [.12, .1, .25], tails: 2, swish: true, tailRest: [0, 0], eatY: 3.15,
+  eye: { from: [1.42, 4.36, 0], dir: [.3, .2, 1], r: .042 }, mouth: 'head', tip: [1.86, 4.02, 0],
+  build({ addBone, limb, leg }) {
+    addBone('body', null, [0, 2.3, 0]); addBone('hips', 'body', [-.35, 2.3, 0]); addBone('chest', 'body', [.15, 2.4, 0]); addBone('neck', 'chest', [.6, 2.75, 0]); addBone('neck1', 'neck', [1, 3.55, 0]); addBone('head', 'neck1', [1.3, 4.28, 0]);
+    addBone('tail0', 'hips', [-1, 2.4, 0]); addBone('tail1', 'tail0', [-1.07, 1.85, 0]);
+    leg('hind', 'hips', 0, [-.62, 2.1, .18], [-.78, 1.1, .19], [-.7, .2, .19], [-.65, 0, .19]); leg('front', 'chest', .75, [.45, 2.2, .18], [.48, 1.12, .19], [.45, .2, .19], [.5, 0, .19]);
+    limb('hips', [-.66, 2.24, 0], [-.35, 2.3, 0], .37, .4, { w: .82 }); limb('body', [-.3, 2.26, 0], [.2, 2.34, 0], .41, .45, { w: .82 }); limb('chest', [.2, 2.42, 0], [.5, 2.55, 0], .43, .34, { w: .74 });
+    limb('neck', [.52, 2.7, 0], [1, 3.55, 0], .29, .18, { w: .72 }); limb('neck1', [1, 3.55, 0], [1.3, 4.28, 0], .175, .13, { w: .8 }); limb('head', [1.36, 4.37, 0], [1.66, 4.18, 0], .155, .1, { w: .88, k: .08 }); limb('head', [1.66, 4.18, 0], [1.8, 4.09, 0], .095, .085, { k: .05 });
+    limb('tail0', [-1, 2.4, 0], [-1.07, 1.85, 0], .05, .035, { k: .05 }); limb('tail1', [-1.07, 1.85, 0], [-1.08, 1.6, 0], .035, .035, { k: .04 }); limb('tail1', [-1.08, 1.55, 0], [-1.08, 1.25, 0], .055, .07, { k: .04, tag: 'tuft' });
+    for (const s of ['L', 'R']) {
+      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], O = { k: .1, tag: 'leg' }, H = { k: .03, tag: 'hoof' };
+      limb('head', p(1.32, 4.46, .06), p(1.27, 4.7, .075), .042, .05, { k: .03, tag: 'horn' }); limb('head', p(1.27, 4.42, .13), p(1.15, 4.47, .32), .055, .035, { k: .04, tag: 'ear' });
+      limb('hindU' + s, p(-.62, 2.08, .14), p(-.77, 1.12, .19), .27, .1, O); limb('hindD' + s, p(-.78, 1.1, .19), p(-.7, .21, .19), .092, .062, O); limb('hindF' + s, p(-.7, .2, .19), p(-.66, .09, .19), .062, .085, H);
+      limb('frontU' + s, p(.45, 2.18, .14), p(.48, 1.13, .19), .23, .09, O); limb('frontD' + s, p(.48, 1.12, .19), p(.45, .21, .19), .085, .06, O); limb('frontF' + s, p(.45, .2, .19), p(.49, .09, .19), .06, .085, H);
+    }
+  },
+  paint([x, y, z], n, tag) {
+    const cream = rgb('#f3e2b8'), brown = blend(rgb('#a8642a'), rgb('#8a4a1f'), noise(x * 2, y * 2, z * 2));
+    if (tag === 'hoof') return y > .16 ? cream : rgb('#4a3a2e'); if (tag === 'tuft') return rgb('#2a1c14'); if (tag === 'horn') return y > 4.62 ? rgb('#2a1c14') : cream; if (tag === 'ear') return cream;
+    if (y > 4 && x > 1.2) return x > 1.68 ? rgb('#cdb48a') : blend(cream, rgb('#c08a4c'), .55 * smooth(-.2, .6, n[1]));
+    if (y > 2.8 && x < 1.35 && n[0] < -.55 && Math.abs(z) < .06) return rgb('#7a4420'); // short mane
+    if (y < .95) return cream; const f = y > 2.75 ? 4.6 : tag === 'leg' && y < 1.9 ? 6 : 3.4, d = patches(x * f, y * f, z * f) + smooth(1.5, .95, y) * -.25 - smooth(-.4, -.9, n[1]) * .3;
+    return d > .13 ? brown : cream;
+  },
+});
+
+const tapir = () => species({
+  name: 'Tapir', style: 'quad', zoom: 118, swim: .6, float: .66, swimNeck: [.12, 0, .22], food: 'leaves', foodSize: .55, cell: .024, melt: .13, speed: .7, stride: 0.69, duty: .66, lift: .09, flex: .9, crouch: 0.032, turnRate: 1, reach: .6, bob: .01, roll: .02, lie: .33, dip: .05, bend: [.6, 0, .2], rest: [.3, 0, -.1], tails: 1, tailRest: [0],
+  eye: { from: [.8, .85, 0], dir: [.45, .2, 1], r: .019 }, mouth: 'head', tip: [1.09, .55, 0],
+  build({ addBone, limb, leg }) {
+    addBone('body', null, [0, .72, 0]); addBone('hips', 'body', [-.25, .74, 0]); addBone('chest', 'body', [.15, .7, 0]); addBone('neck', 'chest', [.42, .76, 0]); addBone('head', 'neck', [.66, .84, 0]); addBone('tail0', 'hips', [-.83, .78, 0]);
+    leg('hind', 'hips', 0, [-.5, .62, .13], [-.6, .33, .14], [-.55, .1, .14], [-.49, 0, .14]); leg('front', 'chest', .75, [.34, .6, .13], [.35, .32, .14], [.33, .1, .14], [.39, 0, .14]);
+    limb('hips', [-.55, .73, 0], [-.25, .77, 0], .285, .3, { w: .88 }); limb('body', [-.25, .72, 0], [.15, .69, 0], .31, .3, { w: .92 }); limb('chest', [.12, .69, 0], [.38, .69, 0], .3, .24, { w: .85 }); limb('neck', [.4, .75, 0], [.68, .84, 0], .22, .16, { w: .8 });
+    limb('head', [.72, .86, 0], [.92, .77, 0], .145, .095, { w: .85, k: .08 }); limb('head', [.92, .78, 0], [1.05, .7, 0], .078, .055, { k: .05 }); limb('head', [1.05, .7, 0], [1.09, .6, 0], .052, .042, { k: .03 }); limb('head', [.86, .7, 0], [.98, .64, 0], .06, .04, { k: .05 }); limb('tail0', [-.82, .78, 0], [-.88, .7, 0], .035, .025);
+    for (const s of ['L', 'R']) {
+      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], O = { k: .08, tag: 'leg' }; limb('head', p(.67, .97, .09), p(.65, 1.05, .115), .05, .04, { w: .7, k: .03, tag: 'ear' });
+      limb('hindU' + s, p(-.5, .62, .1), p(-.6, .34, .14), .19, .085, O); limb('hindD' + s, p(-.6, .33, .14), p(-.55, .11, .14), .08, .06, O); limb('hindF' + s, p(-.55, .09, .14), p(-.5, .05, .14), .062, .068, O);
+      limb('frontU' + s, p(.34, .6, .1), p(.35, .33, .14), .15, .08, O); limb('frontD' + s, p(.35, .32, .14), p(.33, .11, .14), .076, .058, O); limb('frontF' + s, p(.33, .09, .14), p(.38, .05, .14), .06, .068, O);
+    }
+  },
+  paint([x, y, z], n, tag) {
+    if (tag === 'ear' && y > 1.045) return rgb('#f4f1ec'); if (tag === 'leg' && y < .06 && n[0] > .3 && Math.sin(z * 150) > -.2) return rgb('#8b8078');
+    const wob = (noise(x * 7, y * 7, z * 7) - .5) * .07, saddle = x + wob < .1 - (y - .7) * .25 && x + wob > -.95 && y + wob > .47 && !(tag === 'leg' && y < .55);
+    return saddle ? blend(rgb('#efece6'), rgb('#c9c5be'), noise(x * 5, y * 5, z * 5) * .7) : blend(rgb('#232329'), rgb('#3c3b42'), noise(x * 8, y * 8, z * 8));
+  },
+});
+
+/** One flat-footed bear in polar bear size; `o` slims, shortens and paints it. `back`: how far the head sits back. */
+const bear = ({ slim = 1, back = 0, skull = 1, snout = 1, ear = .05, tail = [], ...o }) => species({
+  style: 'quad', cell: .034, melt: .18, speed: .95, stride: 1.1, duty: .66, lift: .13, flex: .7, crouch: 0.047, turnRate: .8, reach: .85, bob: .018, roll: .035, lie: .5, dip: .1, bend: [.7, 0, .05], rest: [.5, 0, -.35], tails: tail.length ? tail.length - 1 : 0, tailRest: [0, -.5, .1, 0],
+  eye: { from: [1.1 - back, 1.15, 0], dir: [1, .28, .5], r: .027 }, nose: { at: [1.16 - back + .27 * snout, 1.075, 0], r: [.04, .035, .045], col: '#1d1a1a' }, mouth: 'head', tip: [1.16 - back + .27 * snout, .98, 0], ...o,
+  build({ addBone, limb, leg }) {
+    const B = back, w = slim;
+    addBone('body', null, [0, .9, 0]); addBone('hips', 'body', [-.25, .95, 0]); addBone('chest', 'body', [.25, .92, 0]); addBone('neck', 'chest', [.62 - B * .3, 1, 0]); addBone('head', 'neck', [.98 - B, 1.1, 0]);
+    for (let i = 0; i + 1 < tail.length; i++) addBone('tail' + i, i ? 'tail' + (i - 1) : 'hips', tail[i]);
+    leg('hind', 'hips', 0, [-.55, .82, .2], [-.4, .47, .22], [-.6, .13, .21], [-.45, 0, .21]); leg('front', 'chest', .75, [.5, .85, .2], [.42, .5, .21], [.48, .13, .21], [.58, 0, .21]);
+    limb('hips', [-.58, .92, 0], [-.2, .96, 0], .4 * w, .4 * w, { w: .86 }); limb('body', [-.22, .88, 0], [.25, .87, 0], .41 * w, .39 * w, { w: .92 }); limb('chest', [.22, .9, 0], [.55, .96, 0], .38 * w, .33 * w, { w: .88 }); limb('neck', [.55, 1, 0], [1 - B, 1.1, 0], .28 * w, .2 * Math.max(1, skull * .95));
+    limb('head', [1.06 - B, 1.15, 0], [1.12 - B, 1.14, 0], .19 * skull, .17 * skull, { w: 1.06 }); limb('head', [1.16 - B, 1.08, 0], [1.16 - B + .2 * snout, 1.045, 0], .11 * skull ** .5, .08, { k: .08, tag: 'muzzle' });
+    for (let i = 0; i + 1 < tail.length; i++) limb('tail' + i, tail[i], tail[i + 1], .13, i === tail.length - 2 ? .08 : .14, { k: .08, tag: 'tail' }); if (!tail.length) limb('hips', [-.93 * w ** .3, .98, 0], [-1 * w ** .3, .92, 0], .07, .06);
+    for (const s of ['L', 'R']) {
+      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], O = { k: .12, tag: 'leg' }, P = { k: .06, w: 1.1, tag: 'paw' }, top = 1.15 + .165 * skull;
+      limb('head', p(1.01 - B, top, .115 * skull), p(1 - B, top + ear * 1.1, .14 * skull), ear, ear * .85, { k: .03, tag: 'ear' });
+      limb('hindU' + s, p(-.55, .8, .16), p(-.41, .48, .22), .27 * w, .165 * w, O); limb('hindD' + s, p(-.4, .47, .22), p(-.6, .14, .21), .155 * w, .1, O); limb('hindF' + s, p(-.6, .09, .21), p(-.4, .07, .21), .095, .092, P);
+      limb('frontU' + s, p(.5, .85, .16), p(.43, .51, .21), .25 * w, .15 * w, O); limb('frontD' + s, p(.42, .5, .21), p(.48, .14, .21), .145 * w, .11, O); limb('frontF' + s, p(.48, .08, .21), p(.63, .07, .21), .1, .095, P);
+    }
+  },
+});
+const claws = (x, y, z, n) => y < .09 && n[0] > .55 && Math.sin((Math.abs(z) - .21) * 110) > .2;
+const polarBear = () => bear({
+  name: 'Polar bear', zoom: 84, swim: .9, float: .88, swimNeck: [.16, 0, .06], food: 'fish', foodSize: 2.2,
+  paint([x, y, z], n, tag) { if (claws(x, y, z, n)) return rgb('#2b2624'); if (tag === 'ear' && n[0] > .5) return rgb('#b9a98f'); return blend(blend(rgb('#fbf7ea'), rgb('#e6d9b8'), noise(x * 4, y * 6, z * 4) * .8), rgb('#d9c79c'), smooth(-.1, -.9, n[1]) * .5); },
+});
+const panda = () => bear({
+  name: 'Panda', zoom: 108, size: .72, slim: 1.08, back: .16, skull: 1.42, snout: .72, ear: .085, food: 'bamboo', sit: { lean: 1.05, seat: .45, legs: .62 }, eye: { from: [.94, 1.15, 0], dir: [1, .22, .52], r: .03 },
+  paint([x, y, z], n, tag) {
+    const black = blend(rgb('#1f1d20'), rgb('#36333a'), noise(x * 7, y * 7, z * 7)), white = blend(rgb('#faf7ef'), rgb('#e2dccd'), noise(x * 4, y * 4, z * 4) * .8), Z = Math.abs(z);
+    if (tag === 'ear' || tag === 'leg' || tag === 'paw') return black; if (x > .7 && y > .95) return n[0] > .2 && Math.hypot((y - 1.17 + (Z - .11) * .7) * 1, (Z - .12) * 1.15) < .062 ? black : white;
+    return x > .2 + (noise(y * 6, z * 6) - .5) * .08 && x < .62 ? black : white;
+  },
+});
+const redPanda = () => bear({
+  name: 'Red panda', zoom: 170, size: .4, slim: .82, back: .2, skull: 1.3, snout: .62, ear: .105, food: 'bamboo', foodSize: .5, sit: { lean: .95, seat: .36, legs: .55 }, eye: { from: [.9, 1.15, 0], dir: [1, .16, .5], r: .034 }, speed: 1.5, stride: .97, turnRate: 1.6,
+  tail: [[-.86, .98, 0], [-1.2, .8, 0], [-1.55, .66, 0], [-1.9, .62, 0], [-2.2, .68, 0]],
+  paint([x, y, z], n, tag) {
+    const rust = blend(rgb('#b5481c'), rgb('#d2672a'), noise(x * 6, y * 9, z * 6)), dark = blend(rgb('#22140f'), rgb('#3a221a'), noise(x * 7, y * 7, z * 7)), white = rgb('#f8efe2'), Z = Math.abs(z);
+    if (tag === 'tail') return ((x * 4.4 % 1) + 1) % 1 < .45 ? rgb('#e09a5a') : rust; if (tag === 'leg' || tag === 'paw') return dark; if (tag === 'ear') return n[0] > .1 ? white : rust;
+    if (tag === 'muzzle') return white; if (x > .66 && y > .92) return n[0] > .1 && (Math.hypot(y - 1.3, Z - .12) < .055 || y < 1.13 && Z > .13) ? white : n[0] > .1 && Math.abs(Z - .115 - (1.17 - y) * .2) < .028 && y < 1.17 ? rgb('#8a3413') : rust;
+    return blend(rust, dark, smooth(.1, -.4, n[1]));
+  },
+});
+
+const orangutan = () => species({
+  name: 'Orangutan', style: 'quad', zoom: 142, food: 'fruit', cell: .023, melt: .1, speed: .55, stride: 0.63, duty: .66, lift: .1, flex: .5, crouch: 0.028, turnRate: 1.1, reach: .42, bob: .015, roll: .05, rest: [.2, 0, .2], tails: 0, tailRest: [], sit: { lean: .75, seat: .2, legs: .5 }, sleepSit: true,
+  eye: { from: [.42, 1.1, 0], dir: [1, .16, .4], r: .016 }, mouth: 'head', tip: [.6, 1.0, 0],
+  build({ addBone, limb, leg }) {
+    addBone('body', null, [0, .68, 0]); addBone('hips', 'body', [-.22, .55, 0]); addBone('chest', 'body', [.05, .78, 0]); addBone('neck', 'chest', [.24, .95, 0]); addBone('head', 'neck', [.34, 1.05, 0]);
+    leg('hind', 'hips', 0, [-.28, .44, .13], [-.12, .29, .21], [-.27, .09, .18], [-.18, 0, .18]); leg('front', 'chest', .75, [.16, .88, .21], [.13, .5, .29], [.27, .12, .27], [.31, 0, .27]);
+    limb('hips', [-.27, .5, 0], [-.15, .58, 0], .19, .215); limb('body', [-.15, .6, 0], [.05, .74, 0], .235, .25, { w: 1.02 }); limb('chest', [.05, .76, 0], [.17, .88, 0], .25, .215, { w: 1.08 }); limb('neck', [.2, .94, 0], [.34, 1.03, 0], .17, .135);
+    limb('head', [.38, 1.13, 0], [.42, 1.1, 0], .135, .125, { k: .06 }); limb('head', [.5, 1.03, 0], [.54, 1.02, 0], .078, .066, { k: .05, w: 1.15, tag: 'face' }); limb('neck', [.38, .93, 0], [.42, .9, 0], .1, .06, { tag: 'hair' });
+    for (const s of ['L', 'R']) {
+      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], O = { k: .07, tag: 'leg' };
+      limb('head', p(.45, 1.13, .13), p(.46, 1.03, .13), .062, .062, { k: .03, tag: 'pad' });
+      limb('hindU' + s, p(-.27, .45, .11), p(-.13, .3, .2), .14, .095, O); limb('hindD' + s, p(-.12, .29, .21), p(-.27, .1, .18), .088, .055, O); limb('hindF' + s, p(-.27, .05, .18), p(-.13, .035, .18), .05, .04, { k: .03, w: 1.2, tag: 'hand' });
+      limb('frontU' + s, p(.15, .88, .17), p(.13, .51, .28), .125, .09, O); limb('frontD' + s, p(.13, .5, .29), p(.27, .14, .27), .09, .058, O); limb('frontF' + s, p(.27, .11, .27), p(.32, .045, .27), .048, .052, { k: .03, w: 1.15, tag: 'hand' });
+    }
+  },
+  bump: (x, y, z) => (x > .44 && y > .95 ? 0 : (noise(x * 20, y * 5, z * 20) - .5) * .035 * smooth(.08, .2, y)),
+  paint([x, y, z], n, tag) {
+    const skin = blend(rgb('#4a3a35'), rgb('#6d564c'), noise(x * 12, y * 12, z * 12)), hair = blend(rgb('#a8431a'), rgb('#dd7a32'), smooth(.25, .75, noise(x * 20, y * 4.5, z * 20)));
+    if (tag === 'hand' || tag === 'pad') return skin; if (tag === 'face') return Math.abs(y - .985) < .009 && x > .55 ? rgb('#2a1c19') : blend(skin, rgb('#a98a78'), .5);
+    if (x > .46 && y > .98 && y < 1.17 && n[0] > .35) return blend(skin, rgb('#a98a78'), .2); return shade(hair, .8 + .2 * smooth(-.6, .5, n[1]));
+  },
+});
+
+const komodo = () => species({
+  name: 'Komodo dragon', style: 'quad', zoom: 104, swim: .75, float: .24, swimNeck: [.12, 0, .05], food: 'meat', foodSize: 1.1, cell: .022, melt: .08, speed: .55, stride: 0.55, duty: .66, lift: .07, flex: .6, crouch: 0.02, turnRate: 1, reach: .5, bob: .006, roll: .02, lie: .12, dip: .02, bend: [.55, 0, .25], rest: [.35, 0, -.25], sway: .2, tails: 5, tailRest: [-.2, -.05, .1, .05, .05],
+  eye: { from: [.8, .455, 0], dir: [.3, .5, 1], r: .015, iris: '#8a6a2a' }, mouth: 'head', tip: [1.06, .37, 0],
+  build({ addBone, limb, leg }) {
+    addBone('body', null, [0, .3, 0]); addBone('hips', 'body', [-.12, .31, 0]); addBone('chest', 'body', [.1, .31, 0]); addBone('neck', 'chest', [.44, .33, 0]); addBone('head', 'neck', [.72, .42, 0]);
+    const T = [[-.5, .29, 0], [-.8, .21, 0], [-1.1, .13, 0], [-1.4, .08, 0], [-1.68, .055, 0], [-1.95, .04, 0]], R = [.115, .09, .066, .046, .03, .016]; for (let i = 0; i < 5; i++) addBone('tail' + i, i ? 'tail' + (i - 1) : 'hips', T[i]);
+    leg('hind', 'hips', 0, [-.36, .28, .11], [-.24, .3, .32], [-.4, .07, .35], [-.31, 0, .37]); leg('front', 'chest', .75, [.32, .29, .11], [.24, .29, .31], [.33, .07, .34], [.41, 0, .36]);
+    limb('hips', [-.42, .3, 0], [-.15, .31, 0], .13, .155, { w: 1.1 }); limb('body', [-.18, .3, 0], [.12, .3, 0], .165, .165, { w: 1.18 }); limb('chest', [.1, .305, 0], [.42, .33, 0], .162, .125, { w: 1.05 }); limb('neck', [.42, .33, 0], [.72, .42, 0], .118, .085, { w: 1.05 });
+    limb('head', [.76, .435, 0], [1, .405, 0], .082, .055, { w: 1.15, k: .05 }); for (let i = 0; i < 5; i++) limb('tail' + i, T[i], T[i + 1], R[i], R[i + 1], { w: .85, tag: 'tail' });
+    for (const s of ['L', 'R']) {
+      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], O = { k: .05, tag: 'leg' };
+      for (const [n, H, K, A, F] of [['hind', [-.36, .28, .1], [-.24, .3, .32], [-.4, .07, .35], [-.36, .035, .36]], ['front', [.32, .29, .1], [.24, .29, .31], [.33, .07, .34], [.36, .035, .35]]]) { limb(n + 'U' + s, p(...H), p(...K), .1, .072, O); limb(n + 'D' + s, p(...K), p(...A), .068, .045, O); for (const q of [-.045, 0, .045]) limb(n + 'F' + s, p(...F), p(F[0] + .115, .016, F[2] + q * 1.3), .036, .014, { k: .02, tag: 'claw' }); }
+    }
+  },
+  bump: (x, y, z) => (noise(x * 26, y * 26, z * 26) - .5) * .014,
+  paint([x, y, z], n, tag) { if (tag === 'claw' && y < .03 && n[0] > .2) return rgb('#25201b'); const sc = noise(x * 34, y * 34, z * 34), c = blend(rgb('#5c5446'), rgb('#8b7f66'), smooth(.3, .7, sc)); return x > .7 && Math.abs(y - .392) < .008 ? rgb('#2e2820') : blend(blend(c, rgb('#a98d62'), smooth(.68, .95, x) * .5), rgb('#b3a586'), smooth(0, -.8, n[1]) * .6); },
+});
+
+/* ===== moving: feet are planted in the world, legs are solved from them ===== */
+class Animal {
+  /** pen: { roam, pool }, see homeOf. mates: everybody in the pen; this one may be among them. */
+  constructor(kind, pen, mates = []) {
+    Object.assign(this, { k: kind, pen, mates, x: mix(pen.roam[0], pen.roam[2], Math.random()), z: mix(pen.roam[1], pen.roam[3], Math.random()), yaw: rnd(2 * PI), v: 0, w: 0, phase: 0, t: rnd(9), act: 'auto', now: 'walk', left: 6, walk: 0, eat: 0, sleep: 0, food: null, goal: null, bend: 0, swimT: 0, deep: 0, afloat: 0, blink: 2, look: 0, lookTo: 0 });
+    this.feet = kind.legs.map(l => ({ p: this.out(l.toe[0], l.toe[2]), y: 0, sw: false }));
+    this.goal = this.roam(); this.m = kind.bones.map(() => ONE); if (!kind.sit) this.solveReach(); this.pose();
+  }
+  out(x, z) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [this.x + c * x + s * z, this.z - s * x + c * z]; }
+  into(p) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw), x = p[0] - this.x, z = p[1] - this.z; return [c * x - s * z, s * x + c * z]; }
+  roam() { const r = this.pen.roam; for (let i = 0, g; ; i++) { g = [mix(r[0], r[2], Math.random()), mix(r[1], r[3], Math.random())]; if (i > 20 || Math.hypot(g[0] - this.x, g[1] - this.z) > this.k.reach * 2) return g; } }
+  lane() { const [x, z, a, b] = this.pen.pool, t = Math.random() * 2 * PI; return [x + Math.cos(t) * a * .5, z + Math.sin(t) * b * .42]; }
+  /** Water depth at a spot; 0 on land. */
+  water(x, z) { const p = this.pen.pool; return p && this.k.float ? this.k.float * 1.3 * smooth(1, .5, Math.hypot((x - p[0]) / p[2], (z - p[1]) / p[3])) : 0; }
+  get canSwim() { return !!(this.k.float && this.pen.pool); }
+  set(act) { this.act = act; this.start(act === 'auto' ? 'walk' : act); }
+  start(now) {
+    const r = this.pen.roam; this.now = now; this.there = false; this.left = now === 'walk' ? 99 : now === 'swim' ? 22 : now === 'sleep' ? 11 : now === 'eat' ? 10 : 4 + Math.random() * 3;
+    this.goal = now === 'walk' ? this.roam() : now === 'swim' ? this.lane() : [clamp(this.x, r[0], r[2]), clamp(this.z, r[1], r[3])]; // eating, resting and looking happen on the shore
+  }
+  step(dt) {
+    const k = this.k; this.t += dt; this.left -= dt;
+    let v = 0, w = 0;
+    const gx = this.goal[0] - this.x, gz = this.goal[1] - this.z, far = Math.hypot(gx, gz), roams = this.now === 'walk' || this.now === 'swim', ashore = roams || (this.there ||= far < k.reach * .3); // once there it stays, even if it drifts on a little
+    if ((roams || !ashore) && this.sleep < .15 && this.eat < .15) {
+      let dx = gx, dz = gz, slow = 1; const near = this.now === 'walk' ? this.mates.map(o => [o, Math.hypot(this.x - o.x, this.z - o.z), (k.reach + o.k.reach) * 1.15]).filter(([o, d, r]) => o !== this && d < r) : [];
+      if (near.length) { // steer around the others, but never towards the fence
+        dx /= far || 1; dz /= far || 1; for (const [o, d, r] of near) { const p = 2.2 * (1 - d / r), ax = (this.x - o.x) / (d || 1), az = (this.z - o.z) / (d || 1); dx += ax * p; dz += az * p; if (ax * Math.cos(this.yaw) - az * Math.sin(this.yaw) < -.4) slow = Math.min(slow, mix(.2, 1, d / r)); }
+        const r = this.pen.roam; dx = clamp(this.x + dx * k.reach * 2, r[0], r[2]) - this.x; dz = clamp(this.z + dz * k.reach * 2, r[1], r[3]) - this.z; if (Math.random() < dt * .4) this.goal = this.roam();
+      }
+      const a = wrap(Math.atan2(-dz, dx) - this.yaw);
+      if (roams && far < k.reach * .35) this.now === 'swim' ? this.goal = this.lane() : this.act === 'walk' || near.length && Math.random() < .8 ? this.goal = this.roam() : this.left = 0;
+      w = clamp(a * 1.6, -k.turnRate, k.turnRate); v = mix(k.speed, k.swim || 0, this.afloat) * smooth(1.1, .15, Math.abs(a)) * slow;
+    }
+    if (!ashore) this.left += dt;
+    if (this.left <= 0) this.start(this.act !== 'auto' ? this.act : this.now === 'walk' ? ['idle', 'eat', 'idle', this.canSwim ? 'swim' : 'eat', this.canSwim ? 'swim' : 'idle', 'sleep'][Math.random() * 6 | 0] : 'walk');
+    this.v += clamp(v - this.v, -k.speed * dt * 1.8, k.speed * dt * 1.4); this.w += clamp(w - this.w, -k.turnRate * dt * 3, k.turnRate * dt * 3);
+    this.deep = this.water(this.x, this.z); this.afloat = k.float ? smooth(.55, .95, this.deep / k.float) : 0; this.swimT += dt * (.35 + .65 * Math.min(1, this.v / (k.swim || 1)));
+    const go = dt * (1 - .9 * smooth(.06, .11, Math.max(...this.feet.map(f => f.stretch || 0)) / k.reach)); // the body waits for a leg that is at full reach
+    this.yaw += this.w * go; const c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.x += c * this.v * go; this.z -= s * this.v * go;
+
+    const moving = this.v > .02 * k.speed || Math.abs(this.w) > .03;
+    const away = (l, f) => { const h = this.into(f.p); return Math.hypot(h[0] - l.toe[0], h[1] - l.toe[2]) > k.reach * .03; };
+    const busy = moving || this.feet.some((f, i) => f.sw || away(k.legs[i], f)), rate = busy ? Math.max(this.v / k.stride + Math.abs(this.w) * k.reach * 2.3 / k.stride, .35 * k.speed / k.stride) : 0;
+    this.phase = busy ? (this.phase + rate * dt) % 1 : k.duty; // from a stand, the first leg lifts at once
+    const per = rate ? this.v / rate : 0;
+    k.legs.forEach((l, i) => {
+      const f = this.feet[i], ph = (this.phase + l.off) % 1, u = (ph - k.duty) / (1 - k.duty);
+      if (u < 0) { if (f.sw) { f.sw = false; f.y = 0; f.p = f.land; } return; }
+      if (!f.sw) { if (u > .97 || !(moving || away(l, f))) return; f.sw = true; f.from = f.p; f.u0 = u; }
+      const q = (u - f.u0) / (1 - f.u0), e = smooth(0, 1, q), ahead = (1 - u) * (1 - k.duty) + k.duty / 2; // cycles until this foot is halfway through its next stand
+      const a = this.w / rate * ahead, h = this.out(l.toe[0] * Math.cos(a) + l.toe[2] * Math.sin(a) + ahead * per, l.toe[2] * Math.cos(a) - l.toe[0] * Math.sin(a));
+      f.land = h; f.p = [mix(f.from[0], h[0], e), mix(f.from[1], h[1], e)]; f.y = k.lift * Math.sin(PI * q) * (.45 + .55 * Math.min(1, this.v / k.speed)); f.q = q;
+    });
+
+    const ease = (n, to, s) => this[n] += (to - this[n]) * Math.min(1, dt * s), still = !busy && ashore;
+    ease('walk', Math.min(1, this.v / k.speed) * (1 - this.afloat), 5); ease('eat', this.now === 'eat' && still ? 1 : 0, 2.6); ease('sleep', this.now === 'sleep' && still ? 1 : 0, 1.7);
+    if (this.t > this.nextLook) { this.lookTo = Math.random() < .4 ? 0 : (Math.random() - .5) * 1.1; } if (!(this.t < this.nextLook)) this.nextLook = this.t + 2 + Math.random() * 3;
+    ease('look', this.now === 'idle' ? this.lookTo : clamp(this.w * .35, -.4, .4), 2.2);
+    this.blink -= dt; if (this.blink < -.14) this.blink = 1.5 + Math.random() * 4;
+    this.pose();
+    if (this.now === 'eat' && still && !this.food) { this.food = { s: 0 }; this.meal = this.t; }
+    if (this.food && (k.sit || !this.food.s)) { const m = this.reachPoint, p = this.out(m[0], m[2]); this.food.at = [p[0], k.sit ? m[1] : 0, p[1]]; }
+    if (this.food) { this.food.s = clamp(this.food.s + (this.now === 'eat' ? dt * 3 : -dt * 2), 0, 1); if (!this.food.s) this.food = null; }
+  }
+  /** Find how far to bend so that the mouth (or trunk tip) just touches the ground. */
+  solveReach() {
+    let lo = 0, hi = 2.6; const to = this.k.eatY || (this.k.upright ? .05 : .07); const ph = this.meal; this.meal = undefined;
+    for (let i = 0; i < 18; i++) { this.bend = (lo + hi) / 2; this.eat = 1; this.pose(); const p = at(this.m[this.k.bone[this.k.mouth]], this.k.tip); p[1] > to ? lo = this.bend : hi = this.bend; this.reachPoint = p; }
+    this.eat = 0; this.meal = ph;
+  }
+  pose() {
+    const { k, walk, eat, sleep, t, afloat: sea } = this, P = {}, ph = this.phase * 2 * PI, breath = Math.sin(t * (sleep > .5 ? 1.1 : 1.7)), calm = 1 - Math.max(eat, sleep);
+    const eye = this.blink < 0 || sleep > .5 ? .12 : 1; P['eye-1'] = P['eye1'] = [0, 0, 0, eye];
+    const bite = this.meal === undefined ? 0 : t - this.meal, chew = Math.sin(bite * 7);
+    // in water the body sinks to its floating line and tips with the slope of the shore
+    const sink = d => -Math.min(k.float || 0, this.water(...this.out(d, 0))), fore = sink(k.reach * .6), aft = sink(-k.reach * .6), slope = clamp((fore - aft) / (k.reach * 1.2), -.35, .35), stroke = this.swimT * 2 * PI;
+    let y = -k.crouch * walk + k.bob * Math.cos(ph * 2) * walk + (fore + aft) / 2, x = 0, lean = 0, tuck = 0, sit = 0, e = eat;
+    if (k.style === 'elephant') {
+      const c = this.meal === undefined ? 0 : bite % 4.6 / 4.6, curl = eat * smooth(.22, .5, c) * smooth(.95, .72, c), down = eat * (1 - curl);
+      P.neck = [0, this.look * .3 * calm, -.05 * walk - .1 * down * this.bend - .12 * sleep]; P.head = [0, this.look * .5 * calm, .05 * Math.sin(ph * 2) * walk - .14 * sleep + .04 * curl * chew - .12 * down * this.bend + .12 * sea];
+      const sway = Math.sin(t * 1.1) * .06 + Math.sin(ph) * .07 * walk;
+      [[.1, .22], [-.12, .3], [-.65, .1], [-1.15, -.2], [-1.25, -.35]].forEach(([in_, d], i) => P['trunk' + i] = [0, sway * (1 - eat), in_ * curl + d * down * .35 * this.bend + .07 * Math.sin(t * .9 - i * .8) * calm + (i > 2 ? .1 : 0) * calm + [.75, .6, .6, .35, .1][i] * sea]); // the trunk is its snorkel
+      const flap = Math.sin(t * 1.3) * .5 + Math.sin(t * .47) * .5; P.earL = [0, .16 + .2 * flap * (1 - sleep), 0]; P.earR = [0, -.16 - .2 * flap * (1 - sleep), 0];
+      P.tail0 = [.18 * Math.sin(t * 1.9), 0, 0]; P.tail1 = [.3 * Math.sin(t * 1.9 - .8), 0, 0];
+    } else if (k.style === 'quad') {
+      const [n0, n1, n2] = k.bend || [0, 0, 0], [r0, r1, r2] = k.rest, [s0, s1, s2] = k.swimNeck || [0, 0, 0], b = this.bend * eat, wave = (k.sway || .05) * walk, sw = (k.sway || .02) * sea * Math.sin(stroke);
+      sit = k.sit ? Math.max(eat, k.sleepSit ? sleep : 0) : 0; tuck = k.lie && !k.sleepSit ? sleep : 0; if (k.sit) e = 0;
+      y += breath * .004 - tuck * (k.lie || 0) - (k.sit ? 0 : eat * (k.dip || 0)); const up = sit * (k.sit ? k.sit.lean : 0), g = k.sit ? 0 : 1, droop = k.sleepSit ? sleep * .5 : 0;
+      P.chest = [0, wave * Math.sin(ph) + sw, -.12 * eat * g]; P.hips = [0, -wave * 1.2 * Math.sin(ph) - sw, 0];
+      P.neck = [0, this.look * .45 * calm - sw, -.06 * walk - b * n0 * g - r0 * sleep + s0 * sea - up * .45 - droop]; if (k.bone.neck1) P.neck1 = [0, this.look * .2 * calm, -b * n1 * g - r1 * sleep + s1 * sea + .03 * Math.sin(ph * 2) * walk];
+      P.head = [.04 * chew * eat * (bite > 0), this.look * .5 * calm - .25 * sleep * (k.lie ? 1 : 0), .05 * walk + eat * .05 * chew * (bite > 0) - b * n2 * g - r2 * sleep + s2 * sea - up * .4 - droop];
+      for (let i = 0; i < k.tails; i++) P['tail' + i] = k.swish ? [(.12 + .15 * i) * Math.sin(t * 2.1 - i * .8), 0, 0] : [0, (.16 + .05 * i) * Math.sin(t * 1.5 - i * .9) * (1 - .7 * sleep) * (1 - sea) * (k.sway ? .3 : 1) + (k.lie ? .5 : 0) * tuck * (k.sway ? .3 : 1) + (k.sway || .1) * (walk * Math.sin(ph - .8 * i - .8) + 1.3 * sea * Math.sin(stroke - .9 * i - .6)), k.tailRest[i] * tuck + (k.sway ? 0 : .06 * Math.sin(t * .8 - i) - (i ? .1 : .35) * sea)];
+      if (sit) { lean = up; const h = k.bones[k.bone.hips].joint, q = at(turn(k.bones[0].joint, [0, 0, lean]), h); x = (h[0] - q[0]) * sit; y += (mix(h[1], k.sit.seat, sit) - q[1]); }
+    } else {
+      const peck = this.meal === undefined ? 1 : .78 + .22 * Math.cos(bite * 2.6); e = eat * peck;
+      P.neck = [0, this.look * .6 * calm - sleep * .5, -e * this.bend * .3 - .35 * sleep + .6 * sea]; P.head = [0, this.look * .8 * calm - .5 * sleep, -.55 * sleep + .06 * Math.sin(t * 1.4) * calm + .75 * sea];
+      const open = .14 * walk + .06 + .25 * eat + .035 * breath; const beat = sea * (.55 + .6 * Math.sin(stroke * 1.6)); P.wingL = [open + beat, .5 * sea, 0]; P.wingR = [-open - beat, -.5 * sea, 0]; P.tail = [0, .08 * Math.sin(t * 2), 0]; const dive = Math.max(0, Math.sin(stroke * .22)); y -= sea * .36 * dive * dive; lean = -sea * (1.4 + .5 * dive * Math.cos(stroke * .22)); // glides on top, then a short dive
+    }
+    const sw = (1 + k.duty) / 2 * 2 * PI;
+    P.body = [k.roll * Math.cos(ph - sw) * walk, k.upright ? .1 * Math.sin(ph - sw) * walk : 0, (k.upright ? -.04 * walk - e * this.bend * .72 : .008 * Math.sin(ph * 2) * walk + slope) + lean];
+    k.bones.forEach((b, i) => { if (b.parent >= 0 || !i) { const m = turn(b.joint, P[b.n], i ? b.joint : add(b.joint, [x, y + (k.upright ? 0 : breath * .002), 0])); this.m[i] = i ? mul(this.m[b.parent], m) : m; } });
+
+    const mouth = k.sit && at(this.m[k.bone.head], k.tip); if (mouth) this.reachPoint = [mouth[0] + .06 * k.reach, mouth[1] - .04 * k.reach, 0];
+    k.legs.forEach((l, i) => {
+      const f = this.feet[i], [fx, fz] = this.into(f.p), s = Math.sign(l.toe[2]), hip = at(this.m[l.parent], l.hip);
+      let toe = [fx + tuck * k.reach * .33, f.y - this.water(...f.p), fz + tuck * s * (l.front ? 0 : .075) * k.reach]; const foot = sub(l.ankle, l.toe), flat = Math.atan2(foot[1], foot[0]), long = len(sub(l.ankle, l.hip));
+      // heel comes up as the foot falls behind, toes hang while it swings; lying down puts the whole foot on the ground
+      const back = clamp((l.toe[0] - fx) / k.reach, 0, .6), la = (f.sw ? -.75 * Math.sin(PI * f.q) * (1 - f.q * .5) : 0) * (.4 + .6 * walk) * k.flex - back * .55 * k.flex + tuck * (PI - .22 - flat);
+      let a = la; const go = (to, turned, w) => { toe = toe.map((v, i) => mix(v, to[i], w)); a = mix(a, turned, w); };
+      if (sea) { const o = stroke * 1.1 + l.off * 2 * PI; k.upright ? go(at(this.m[l.parent], [l.toe[0] - .03, l.toe[1] + .01, l.toe[2]]), -2.3 + .2 * Math.sin(o), sea) : go(at(this.m[l.parent], [l.hip[0] + long * (.12 + .3 * Math.cos(o)), l.hip[1] - long * (.84 - .1 * Math.sin(o)), l.toe[2]]), -.5 - .4 * Math.sin(o), sea); }
+      if (sit) { const nod = .5 + .5 * Math.sin(bite * 1.6); l.front ? go(eat > sleep ? [mouth[0] + .05 * k.reach, mouth[1] - (.16 + .22 * nod * (bite > 0)) * k.reach, s * .17 * k.reach] : [l.hip[0] + .1 * k.reach, 0, l.toe[2] * 1.1], eat > sleep ? 1.1 : 0, sit) : go([l.hip[0] + k.sit.legs * k.reach, .16 * k.reach, l.toe[2] * 1.5], 1.0, sit); }
+      const c = Math.cos(a), q = Math.sin(a); let ankle = [toe[0] + c * foot[0] - q * foot[1], toe[1] + q * foot[0] + c * foot[1], toe[2] + foot[2]];
+      const u0 = sub(l.knee, l.hip), d0 = sub(l.ankle, l.knee), a1 = len(u0), a2 = len(d0), line = sub(ankle, hip), dir = norm(line), d = clamp(len(line), Math.abs(a1 - a2) + .005, (a1 + a2) * .998);
+      if (d < len(line) - 1e-6) { const fix = add(hip, dir, d); toe[0] += fix[0] - ankle[0]; toe[1] += fix[1] - ankle[1]; toe[2] += fix[2] - ankle[2]; ankle = fix; }
+      const along = (a1 * a1 - a2 * a2 + d * d) / (2 * d), out = Math.sqrt(Math.max(0, a1 * a1 - along * along)), rest = norm(sub(l.ankle, l.hip));
+      let pole = add(u0, rest, -dot(u0, rest)); pole = add(add(norm(pole), [0, 0, s], tuck * .7 + sit * .6), [0, l.front ? -1 : 0, 0], sit * 1.6); pole = norm(add(pole, dir, -dot(pole, dir)));
+      const knee = add(add(hip, dir, along), pole, out);
+      this.m[l.b] = align(u0, sub(knee, hip), l.hip, hip); this.m[l.b + 1] = align(d0, sub(ankle, knee), l.knee, knee); this.m[l.b + 2] = turn(l.toe, [0, 0, a], toe);
+      f.stretch = Math.hypot(toe[0] - fx, toe[1] - f.y, toe[2] - fz) * (1 - tuck) * (1 - sit) * (this.deep || this.water(...f.p) ? 0 : 1); // how far a foot on dry land is off its spot
+    });
+  }
+}
+const MAKERS = [elephant, giraffe, zebra, lion, tiger, tapir, komodo, orangutan, polarBear, penguin, panda, redPanda]; // same order as KINDS in game.js

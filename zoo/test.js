@@ -1,48 +1,46 @@
-// Browser check: node zoo/test.js [screenshot folder]. Needs playwright.
-const assert = require('assert'), { chromium } = require('playwright');
+// Browser check: node zoo/test.js [screenshot folder] [phone, desktop or small]. Needs playwright. Plays with a real pointer on three screens.
+const assert = require('assert'), { chromium } = require('playwright'), { PLAN } = require('./rules.test.js');
 const URL = 'file://' + __dirname + '/index.html', SHOTS = process.argv[2];
 
 (async () => {
   const b = await chromium.launch();
-  const run = async ([name, width, height, colorScheme, deviceScaleFactor]) => {
-    const pg = await (await b.newContext({ viewport: { width, height }, colorScheme, deviceScaleFactor })).newPage();
-    const errs = []; pg.on('pageerror', e => errs.push(String(e)));
-    const shot = n => SHOTS && pg.screenshot({ path: `${SHOTS}/${name}-${n}.png` });
-    await pg.goto(URL); await pg.waitForFunction(() => window.zoo, null, { timeout: 40000 }); await pg.waitForTimeout(600);
-
-    // buttons: big enough, on screen, not on top of each other
-    assert.deepStrictEqual(await pg.evaluate(() => {
-      const all = [...document.querySelectorAll('.set, .board')].map(e => e.getBoundingClientRect()), small = [...document.querySelectorAll('button')].filter(e => { const r = e.getBoundingClientRect(); return r.width < 44 || r.height < 44; }).map(e => e.innerText);
-      return [...small, ...all.filter(r => r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight).map(() => 'off screen'), ...all.filter((r, i) => all.some((q, j) => i !== j && r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom)).map(() => 'overlap')];
-    }), []); await shot('elephant');
-
-    // four turns come back to the start, zoom changes, dragging moves the ground with the finger
-    for (let i = 0; i < 4; i++) await pg.click('#right');
-    await pg.click('#in'); await pg.waitForTimeout(900);
-    const cam = () => pg.evaluate(() => ({ ...zoo.cam })), c0 = await cam(); assert.equal(c0.turn, 4); assert(c0.z2 > 58);
-    await pg.mouse.move(width / 2, height / 2); await pg.mouse.down(); await pg.mouse.move(width / 2 + 60, height / 2 + 20, { steps: 4 }); await pg.mouse.up();
-    const c1 = await cam(); assert(c1.follow === -1 && Math.hypot(c1.x - c0.x, c1.z - c0.z) > .3, 'drag did not move the view');
-    for (const n of ['Komodo', 'Penguin', 'Red panda']) { await pg.click(`#who button:has-text("${n}")`); await pg.waitForTimeout(1500); assert.equal((await pg.textContent('#who [aria-pressed=true]')).trim(), n); await shot(n.toLowerCase()); }
-    assert(await pg.isDisabled('#act [data-v=swim]'), 'a red panda should not swim'); await pg.click('#who button:has-text("Tiger")'); await pg.click('#act [data-v=swim]'); await pg.waitForTimeout(400); assert.equal(await pg.textContent('#status'), 'Swimming');
-    await pg.click('#crowd'); await pg.waitForTimeout(1500); await shot('crowd'); assert.equal(await pg.evaluate(() => zoo.animals.length), 40); await pg.click('#crowd'); assert.equal(await pg.evaluate(() => zoo.animals.length), 12);
-    if (name !== 'desktop') { assert.deepStrictEqual(errs, []); return console.log(name, 'ok'); }
-
-    // ten minutes of zoo life per animal: planted feet never slide, legs reach them, nobody leaves the pen,
-    // swimmers float, and everything else happens on dry land
-    const life = await pg.evaluate(() => zoo.animals.map(({ k, pen }) => {
-      let seed = 1; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647; const a = new zoo.Animal(k, pen); // the same walk every run
-      const o = { n: a.k.name, slide: 0, stretch: 0, out: 0, bad: 0, afloat: 0, soggy: 0, swims: a.canSwim, seen: {} }; a.set('auto'); const t0 = performance.now();
-      for (let i = 0; i < 36000; i++) {
-        const was = a.feet.map(f => [f.sw, ...f.p]); a.step(1 / 60); o.seen[a.now] = 1;
-        a.feet.forEach((f, k) => { if (!f.sw && !was[k][0]) o.slide = Math.max(o.slide, Math.hypot(f.p[0] - was[k][1], f.p[1] - was[k][2])); o.afloat = Math.max(o.afloat, a.afloat); if (a.deep > 0 && (a.eat > .1 || a.sleep > .1)) o.soggy++; if (a.eat < .05 && a.sleep < .05) o.stretch = Math.max(o.stretch, f.stretch / a.k.reach); });
-        const [x0, z0, x1, z1] = a.pen.box, nose = a.out(a.k.tip[0], 0), rear = a.out(-a.k.reach * 1.5, 0);
-        for (const [x, z] of [nose, rear]) if (x < x0 || x > x1 || z < z0 || z > z1) o.out++;
-        if (!a.m.flat().every(Number.isFinite)) o.bad++;
-      } o.ms = (performance.now() - t0) / 36000; return o;
-    }));
-    for (const o of life) { assert.equal(o.slide, 0, o.n); assert.equal(o.out, 0, o.n + ' left the pen'); assert.equal(o.bad, 0); assert(o.stretch < .12, `${o.n}: foot pulled off its place by ${o.stretch}`); assert.equal(Object.keys(o.seen).length, o.swims ? 5 : 4, o.n); assert.equal(o.soggy, 0); assert.equal(o.afloat > .99, o.swims, o.n + ' in water'); }
-    assert.deepStrictEqual(errs, []);
-    console.log(name, 'ok:', life.map(o => `${o.n} ${(o.stretch * 100).toFixed(1)}%`).join(', '), '= worst distance of a foot from its spot;', (life.reduce((n, o) => n + o.ms, 0) / 12).toFixed(3), 'ms a step');
+  const open = async (width, height, colorScheme, deviceScaleFactor) => {
+    const ctx = await b.newContext({ viewport: { width, height }, colorScheme, deviceScaleFactor }), pg = await ctx.newPage(); pg.errs = []; pg.on('pageerror', e => pg.errs.push(String(e)));
+    await pg.goto(URL); await pg.waitForFunction(() => window.ready, null, { timeout: 40000 }); return pg;
   };
-  try { await Promise.all([['phone', 390, 844, 'light', 3], ['desktop', 1280, 800, 'dark', 1], ['small', 360, 640, 'light', 2]].map(run)); } finally { await b.close(); }
+  /** The twelve pens of the careful test player, all at once. */
+  const fill = pg => pg.evaluate(plan => { const z = new Zoo(); z.money = 1e6; for (let y = 9; y < ROWS; y++) z.layPath(13, y); for (let x = 0; x < 28; x++) z.layPath(x, 9); for (let x = 0; x < 13; x++) z.layPath(x, 16); for (const [n, a, b, c, d, land, pool, count] of plan) { z.addPen(a, b, c, d, land); const p = z.pens.at(-1); if (pool) z.digPool(p); for (let i = 0; i < count; i++) { const no = z.buy(KINDS.findIndex(k => k.name === n), p); if (no) throw Error(n + no); } } z.money = 5000; z.fame = .9; for (let i = 0; i < 600; i++) z.step(.2); begin(z); }, PLAN);
+
+  const play = async ([name, width, height, colorScheme, scale]) => {
+    const pg = await open(width, height, colorScheme, scale), shot = n => SHOTS && pg.screenshot({ path: `${SHOTS}/${name}-${n}.png` });
+    // every button is big enough, on screen, and nothing lies on top of anything else
+    const tidy = async where => assert.deepStrictEqual(await pg.evaluate(() => {
+      const box = e => e.getBoundingClientRect(), all = [...document.querySelectorAll('.set, .board, #card, #hint')].filter(e => box(e).width), small = [...document.querySelectorAll('button')].filter(e => { const r = box(e); return r.width && (r.width < 44 || r.height < 44 || e.scrollHeight > e.clientHeight + 1); }).map(e => e.innerText);
+      return [...small, ...all.filter(e => { const r = box(e); return r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight || e.scrollWidth > e.clientWidth + 1; }).map(e => 'does not fit: ' + (e.id || e.innerText)), ...all.filter((e, i) => all.some((f, j) => { const r = box(e), q = box(f); return i < j && r.left < q.right && q.left < r.right && r.top < q.bottom && q.top < r.bottom; })).map(e => 'overlap: ' + (e.id || e.innerText))];
+    }), [], where);
+    const to = (x, z) => pg.evaluate(([x, z]) => { size(); look(); return project([WEST + (x + .5) * TILE, 0, NORTH + (z + .5) * TILE]); }, [x, z]);
+    const drag = async (a, b) => { const p = await to(...a), q = await to(...b); await pg.mouse.move(...p); await pg.mouse.down(); await pg.mouse.move((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, { steps: 3 }); await pg.mouse.move(...q, { steps: 3 }); await pg.mouse.up(); };
+    const aim = (x, z, s) => pg.evaluate(([x, z, s]) => { cam.to = null; cam.x = WEST + x * TILE; cam.z = NORTH + z * TILE; cam.zoom = cam.z2 = s; }, [x, z, s]);
+    await tidy('start'); await shot('start');
+
+    // path, pen, animals, all by hand
+    await aim(13, 16, 12); await pg.click('#tools [data-v=path]'); await tidy('path'); await drag([13, 20], [13, 14]); assert.equal(await pg.evaluate(() => zoo.path.reduce((a, b) => a + b)), 7); assert.equal(await pg.evaluate(() => zoo.money), 3470);
+    await pg.click('#tools [data-v=pen]'); await tidy('pen'); await drag([14, 15], [19, 20]); await pg.waitForTimeout(700); assert.equal(await pg.evaluate(() => zoo.pens.length && chosen === zoo.pens[0]), true); await tidy('pen card');
+    for (let i = 0; i < 3; i++) await pg.click(i ? '[data-v=more2]' : '[data-v=buy2]'); await pg.waitForTimeout(900); await tidy('zebras'); await shot('pen');
+    const got = await pg.evaluate(() => [zoo.money, zoo.pens[0].moods[2], bodies.size]); assert(got[0] >= 3470 - 216 - 900 && got[0] < 3470 - 216 - 800); assert.deepStrictEqual(got.slice(1), [100, 3]);
+    await pg.click('[data-v=gone]'); assert.equal(await pg.evaluate(() => zoo.pens.length), 1, 'one tap must not remove a pen with animals'); await pg.click('[data-v=close]');
+    // a pen may not lie on a path; two fingers move the view and build nothing
+    await pg.click('#tools [data-v=pen]'); await drag([10, 15], [15, 18]); assert.equal(await pg.evaluate(() => zoo.pens.length), 1);
+    await pg.evaluate(() => { const f = (t, id, x, y) => cv.dispatchEvent(new PointerEvent(t, { pointerId: id, clientX: x, clientY: y, bubbles: true })); cv.setPointerCapture = () => {}; window.was = [cam.x, cam.z]; f('pointerdown', 1, 100, 300); f('pointermove', 1, 130, 320); f('pointerdown', 2, 200, 300); f('pointermove', 1, 150, 360); f('pointermove', 2, 230, 360); f('pointerup', 1, 150, 360); f('pointerup', 2, 230, 360); }); assert(await pg.evaluate(() => zoo.pens.length === 1 && !plan && touch.size === 0 && Math.hypot(cam.x - was[0], cam.z - was[1]) > .3));
+    // tapping the pen opens it again, and turning four times comes back
+    await pg.click('#tools [data-v=look]'); await aim(16, 17, 12); await pg.mouse.click(...await to(16, 17)); assert.equal(await pg.evaluate(() => chosen === zoo.pens[0]), true); await pg.click('[data-v=close]'); for (let i = 0; i < 4; i++) await pg.click('#right'); assert.equal(await pg.evaluate(() => cam.turn), 4);
+    // reload: the zoo is still there
+    await pg.evaluate(() => { speed = 0; save(); }); await pg.reload(); await pg.waitForFunction(() => window.ready, null, { timeout: 40000 }); assert.deepStrictEqual(await pg.evaluate(() => [zoo.pens.length, bodies.size, zoo.path.reduce((a, b) => a + b)]), [1, 3, 7]);
+    // a full zoo
+    await fill(pg); await aim(14, 11, width < 500 ? 9 : 16); await pg.waitForTimeout(1500); await shot('full'); await pg.click('#board'); await tidy('goals'); await shot('goals'); await pg.click('[data-v=close]');
+    for (const [n, i] of [['elephants', 11], ['lions', 4]]) { await pg.evaluate(i => { cam.z2 = 26; choose(zoo.pens[i]); }, i); await pg.waitForTimeout(1500); await shot(n); await tidy(n); }
+    assert.deepStrictEqual(pg.errs, []); console.log(name, 'ok');
+  };
+
+  try { await Promise.all([['phone', 390, 844, 'light', 3], ['desktop', 1280, 800, 'dark', 1], ['small', 360, 640, 'light', 2]].filter(v => !process.argv[3] || v[0] === process.argv[3]).map(play)); } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
