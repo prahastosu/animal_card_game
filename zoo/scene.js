@@ -1,27 +1,27 @@
 /* The zoo around the animals: ground, plants, fences, visitors, food, and the graphics card. */
 'use strict';
-const TILE = 2, WEST = -COLS, NORTH = -ROWS, LAND = [-36, -28, 36, 28], TEX = 16; // metres; texture pixels per metre
-const boxOf = p => [WEST + p.x0 * TILE, NORTH + p.z0 * TILE, WEST + (p.x1 + 1) * TILE, NORTH + (p.z1 + 1) * TILE];
-/** The pool of a pen on the map: middle x, middle z, half width, half depth. */
-const poolOf = p => { const [x, z, a, b] = Zoo.pool(p); return [boxOf(p)[0] + x, boxOf(p)[1] + z, a, b]; };
-/** Where animals of a kind may walk and swim in a pen. */
-const homeOf = (p, k) => { const [x0, z0, x1, z1] = boxOf(p), m = k.room, deep = z1 - z0, back = p.pool ? Zoo.pool(p)[3] * 2 + 1.5 : deep > m * 2 + 5 ? 2 : 0; return { box: [x0, z0, x1, z1], pool: Zoo.canSwim(p, k) ? poolOf(p) : null, roam: [x0 + m, z0 + back + m, x1 - m, z1 - m] }; };
-
-const PAL = (o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.map(rgb)])))({ grass: ['#5f8f3a', '#7fae4a', '#94bd58'], dry: ['#b8a052', '#cdb868', '#dccb84'], dirt: ['#a97e50', '#bb9162', '#c8a374'], jungle: ['#3f7432', '#55903d', '#6da84a'], snow: ['#d3e2ee', '#e9f2f8', '#ffffff'], stone: ['#c9b48c', '#d9c6a0', '#e5d6b5'], mortar: ['#a89168'], water: ['#3f9fc4', '#1f6fa0', '#3f8f8a', '#23605f'], shore: ['#8a7145', '#bfe3f2'] });
+const LAND = [-52, -41, 52, 41], TEX = 16; // metres; texture pixels per metre
+const PAL = (o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.map(rgb)])))({ grass: ['#5f8f3a', '#7fae4a', '#94bd58'], desert: ['#cfae72', '#dcc088', '#e8d3a2'], dry: ['#b8a052', '#cdb868', '#dccb84'], dirt: ['#a97e50', '#bb9162', '#c8a374'], jungle: ['#3f7432', '#55903d', '#6da84a'], snow: ['#d3e2ee', '#e9f2f8', '#ffffff'], stone: ['#c9b48c', '#d9c6a0', '#e5d6b5'], planks: ['#8f6a42', '#a57c50', '#b98f60'], sand: ['#dcc387', '#e6d19a', '#f0deb0'], mud: ['#5b3f28', '#6d4d32', '#7d5b3d'], mortar: ['#a89168'], water: ['#3f9fc4', '#1f6fa0', '#3f8f8a', '#23605f'], shore: ['#8a7145', '#bfe3f2'] });
 /** Paint part of the ground (in metres) as texture pixels. Alpha 128 marks water. */
 function ground(zoo, x0, z0, x1, z1) {
   const i0 = Math.max(0, Math.floor((x0 - LAND[0]) * TEX)), j0 = Math.max(0, Math.floor((z0 - LAND[1]) * TEX)), W = Math.min((LAND[2] - LAND[0]) * TEX, Math.ceil((x1 - LAND[0]) * TEX)) - i0, H = Math.min((LAND[3] - LAND[1]) * TEX, Math.ceil((z1 - LAND[1]) * TEX)) - j0, px = new Uint8Array(W * H * 4);
-  const pools = new Map(zoo.pens.filter(p => p.pool).map(p => [p, poolOf(p)])); let pen, tile = -1;
+  const soil = (x, z) => x < 0 || z < 0 || x >= COLS || z >= ROWS ? 0 : zoo.wild[z * COLS + x] ? 1 : zoo.soil[z * COLS + x], wet = (x, z) => soil(x, z) === 1 ? 1 : 0; let pen, tile = -1, near = false;
   for (let j = 0, q = 0; j < H; j++) for (let i = 0; i < W; i++, q += 4) {
-    const x = LAND[0] + (i0 + i) / TEX, z = LAND[1] + (j0 + j) / TEX, tx = Math.floor((x - WEST) / TILE), tz = Math.floor((z - NORTH) / TILE), t = noise(x * .45, z * .45) * .35 + noise(x * 1.9, z * 1.9, 5) * .35 + hash(i0 + i, j0 + j, 3) * .3, fine = hash(i0 + i, j0 + j, 3);
+    const x = LAND[0] + (i0 + i) / TEX, z = LAND[1] + (j0 + j) / TEX, tx = Math.floor((x - WEST) / TILE), tz = Math.floor((z - NORTH) / TILE), fine = hash(i0 + i, j0 + j, 3), t = noise(x * .45, z * .45) * .35 + noise(x * 1.9, z * 1.9, 5) * .35 + fine * .3;
     const three = p => t < .5 ? blend(p[0], p[1], t * 2) : blend(p[1], p[2], t * 2 - 1); let c, a = 255;
-    if (tile !== tz * 99 + tx) { tile = tz * 99 + tx; pen = zoo.penAt(tx, tz); }
+    if (tile !== tz * 99 + tx) { tile = tz * 99 + tx; pen = zoo.penAt(tx, tz); near = false; for (let b = -1; b < 2; b++) for (let d = -1; d < 2; d++) if (soil(tx + d, tz + b)) near = true; }
     if (zoo.hasPath(tx, tz) || tz >= ROWS && Math.abs(tx - GATE[0]) < 2) {
-      const row = Math.floor(z * 2), u = x * 1.4 + (row % 2) * .5, joint = (z * 2 % 1 + 1) % 1 < .1 || (u % 1 + 1) % 1 < .07; c = joint ? PAL.mortar[0] : shade(three(PAL.stone), .93 + .12 * hash(Math.floor(u), row, 9)); // stone slabs
-    } else if (pen) {
-      c = pen.land === 'snow' ? three(PAL.snow) : pen.land === 'savanna' ? blend(three(PAL.dry), three(PAL.dirt), smooth(.45, .58, noise(x * .33 + 9, z * .33) + fine * .08)) : blend(three(pen.land === 'forest' ? PAL.grass : PAL.jungle), three(PAL.dirt), smooth(.6, .7, noise(x * .5 + 3, z * .5) + fine * .07));
-      const o = pools.get(pen); if (o) { const d = Math.hypot((x - o[0]) / o[2], (z - o[1]) / o[3]) + (noise(x * 1.1, z * 1.1, 8) - .5) * .22, g = pen.land === 'snow' || pen.land === 'savanna' ? 0 : 2; if (d < 1) { c = blend(PAL.water[g], PAL.water[g + 1], smooth(1, .45, d)); a = 128; } else if (d < 1.13) c = blend(PAL.shore[pen.land === 'snow' ? 1 : 0], c, smooth(1.02, 1.13, d)); }
-    } else c = three(PAL.grass);
+      if (soil(tx, tz) === 1) { const v = (x * 1.6 % 1 + 1) % 1; c = v < .09 ? shade(PAL.planks[0], .6) : shade(three(PAL.planks), .94 + .1 * hash(Math.floor(x * 1.6), 4, 2)); } // a bridge
+      else { const row = Math.floor(z * 2), u = x * 1.4 + (row % 2) * .5, joint = (z * 2 % 1 + 1) % 1 < .1 || (u % 1 + 1) % 1 < .07; c = joint ? PAL.mortar[0] : shade(three(PAL.stone), .93 + .12 * hash(Math.floor(u), row, 9)); } // stone slabs
+    } else {
+      const land = pen ? pen.land : zoo.terrain, icy = land === 'snow';
+      c = icy ? three(PAL.snow) : land === 'savanna' ? blend(three(PAL.dry), three(PAL.dirt), smooth(.45, .58, noise(x * .33 + 9, z * .33) + fine * .08)) : pen ? blend(three(land === 'forest' ? PAL.grass : PAL.jungle), three(PAL.dirt), smooth(.6, .7, noise(x * .5 + 3, z * .5) + fine * .07)) : three(PAL[land]);
+      if (near) {
+        const w1 = (noise(x * 1.3, z * 1.3, 8) - .5) * .9, w2 = (noise(x * 1.3 + 40, z * 1.3, 8) - .5) * .9, s = soil(Math.floor((x + w1 - WEST) / TILE), Math.floor((z + w2 - NORTH) / TILE)); if (s > 1 && pen) c = three(s === 2 ? PAL.sand : PAL.mud);
+        const u = (x - WEST) / TILE - .5, v = (z - NORTH) / TILE - .5, X = Math.floor(u), Z = Math.floor(v), f = u - X, g = v - Z, d = (wet(X, Z) * (1 - f) + wet(X + 1, Z) * f) * (1 - g) + (wet(X, Z + 1) * (1 - f) + wet(X + 1, Z + 1) * f) * g + (noise(x * 1.1, z * 1.1, 8) - .5) * .2, k = land === 'jungle' || land === 'forest' ? 2 : 0;
+        if (d > .47) { c = blend(PAL.water[k], PAL.water[k + 1], smooth(.5, 1, d)); a = 128; } else if (d > .36) c = blend(c, PAL.shore[icy ? 1 : 0], smooth(.36, .46, d));
+      }
+    }
     for (let k = 0; k < 3; k++) px[q + k] = clamp(c[k] * 255, 0, 255); px[q + 3] = a;
   }
   return { i: i0, j: j0, W, H, px };
@@ -46,40 +46,66 @@ function garden(g) {
   const wood = rails(1.35, '#7a5634', '#a57a4c', [.5, 1.1], .075, 2), wire = rails(2.3, '#4c5a52', '#87968c', [.4, .95, 1.5, 2.05], .028, 2);
   const wall = (a, b, c, d) => { const w = Math.abs(c - a), l = Math.abs(d - b); g.box((a + c) / 2, 0, (b + d) / 2, w + .25, .62, l + .25, W('#b9c6cf')); g.box((a + c) / 2, .62, (b + d) / 2, w + .4, .1, l + .4, W('#eef4f7')); };
   const bamboo = (x, z) => { for (let i = 0; i < 9; i++) { const a = x + rnd(-.8, .8), b = z + rnd(-.6, .6), h = rnd(2.2, 3.6), t = [a + rnd(-.3, .3), h, b + rnd(-.3, .3)]; g.limb([a, 0, b], t, .05, .035, W(i % 2 ? '#8fae4a' : '#a9bf5e'), 5); for (let k = 0; k < 5; k++) frond([mix(a, t[0], .5 + k * .12), h * (.5 + k * .12), mix(b, t[2], .5 + k * .12)], rnd(2 * PI), .75, .07, .5, W('#6a9a3a')); } };
-  return { acacia, tree, palm, fern, tuft, rock, wood, wire, wall, bamboo };
+  const bush = (x, z, s, a, b, dots) => { leaves([[x, .42 * s, z, .55 * s, .42 * s, .55 * s], [x + .3 * s, .32 * s, z + .2 * s, .38 * s, .3 * s, .38 * s]], 170, .09 * s, W(a), W(b)); for (let i = 0; dots && i < 16; i++) { const t = rnd(2 * PI), r = .52 * s; g.ball([x + Math.cos(t) * r, rnd(.25, .75) * s, z + Math.sin(t) * r], .05 * s, W(dots), 0, 5); } };
+  const pine = (x, z, s) => { g.limb([x, 0, z], [x, 1 * s, z], .17 * s, .14 * s, W('#5b4130')); for (let i = 0; i < 4; i++) { const y = (.7 + i * .8) * s, r = (1.15 - i * .26) * s; g.limb([x, y, z], [x, y + 1.05 * s, z], r, .04, W(i % 2 ? '#3d6b52' : '#345e49'), 9); g.limb([x, y + .42 * s, z], [x, y + 1.07 * s, z], r * .62, .04, W('#f1f6fa'), 9); } };
+  const beam = (a, b, r, c = '#8a6238') => g.limb(a, b, r, r, W(c));
+  const log = (x, z) => { beam([x - .8, .24, z - .2], [x + .8, .24, z + .25], .24, '#7a5636'); beam([x + .1, .3, z], [x + .35, .75, z - .3], .07, '#7a5636'); };
+  const shelter = (x, z) => { for (const a of [-1, 1]) for (const b of [-1, 1]) beam([x + a * 1.5, 0, z + b * 1.4], [x + a * 1.5, 1.9 + (b < 0 ? .5 : 0), z + b * 1.4], .11, '#6d4c2f'); g.quad([x - 1.8, 2.55, z - 1.75], [x - 1.8, 1.85, z + 1.8], [x + 1.8, 1.85, z + 1.8], [x + 1.8, 2.55, z - 1.75], W('#b99a55'), [0, .95, .2]); g.quad([x - 1.8, 1.85, z + 1.8], [x - 1.8, 1.65, z + 1.8], [x + 1.8, 1.65, z + 1.8], [x + 1.8, 1.85, z + 1.8], W('#8f7440'), [0, 0, 1]); g.box(x, 0, z - 1.45, 3, 2.2, .12, W('#8d6a45')); g.box(x - 1.5, 0, z - .1, .1, 1.7, 2.6, W('#80603d')); g.box(x + .1, .01, z, 2.6, .07, 2.5, W('#d2b767')); };
+  const frame = (x, z) => { for (const s of [-1, 1]) { beam([x + s * .72, 0, z], [x + s * .72, 3, z], .085); beam([x + s * .6, 0, z + .75], [x + s * .6, 2.2, z + .6], .06); beam([x + s * .6, 0, z - .75], [x + s * .6, 2.2, z - .6], .06); } for (let i = 0; i < 7; i++) g.box(x, 2.17, z - .66 + i * .22, 1.6, .08, .19, shade(W('#b88a55'), rnd(.88, 1.08))); beam([x - .72, 2.95, z], [x + .72, 2.95, z], .05); for (let i = 0; i < 6; i++) g.limb([x - .6 + i * .24, 2.95 - Math.sin(i / 6 * PI) * .3, z], [x - .36 + i * .24, 2.95 - Math.sin((i + 1) / 6 * PI) * .3, z], .03, .03, W('#d9c08a'), 5); };
+  const swing = (x, z) => { for (const s of [-1, 1]) { beam([x - .55, 0, z + s * .85], [x, 2.3, z + s * .7], .07); beam([x + .55, 0, z + s * .85], [x, 2.3, z + s * .7], .07); } beam([x, 2.3, z - .85], [x, 2.3, z + .85], .08); };
+  const scratch = (x, z) => { beam([x, 0, z], [x + .1, 1.55, z], .2, '#9a7148'); for (let i = 0; i < 5; i++) g.limb([x + .02, .35 + i * .22, z], [x + .025, .45 + i * .22, z], .215, .215, W('#d8c090'), 9); };
+  const ice = (x, z) => { g.box(x, 0, z, .8, .62, .7, W('#bfe6f5')); g.box(x + .08, .62, z - .04, .5, .18, .44, W('#e6f7fd')); g.ball([x - .1, .35, z + .36], [.09, .05, .04], W('#7fa6bd'), 0, 6); };
+  return { bush, pine, log, shelter, frame, swing, scratch, ice, frond, acacia, tree, palm, fern, tuft, rock, wood, wire, wall, bamboo };
 }
-const HUNTED = new Set(['Lion', 'Tiger', 'Orangutan']); // these get a high wire fence
+/** One of everything that can be placed, standing at the origin. Two versions of each, made once. */
+const MAKE = {
+  acacia: (o, v) => o.acacia(0, 0, .8 + v * .12), thorn: o => o.bush(0, 0, .95, '#6b6a35', '#b5a857'), tallgrass: o => { for (let i = 0; i < 9; i++) o.tuft(rnd(-.7, .7), rnd(-.7, .7), rnd(.7, 1), rgb('#c2ac54')); },
+  palm: (o, v) => o.palm(0, 0, 2.7 + v * .7), fig: (o, v) => o.tree(0, 0, .85 + v * .1), fern: o => { o.fern(-.2, .1, .9); o.fern(.45, -.35, .6, '#5da03c'); },
+  oak: (o, v) => o.tree(0, 0, .72 + v * .1), bamboo: o => o.bamboo(0, 0), berry: o => o.bush(0, 0, .95, '#3a6e2c', '#7fb347', '#c43a4b'),
+  pine: (o, v) => o.pine(0, 0, .85 + v * .15), sapling: o => o.pine(0, 0, .5), heather: o => { for (let i = 0; i < 8; i++) o.tuft(rnd(-.7, .7), rnd(-.7, .7), .35, rgb(i % 2 ? '#a77fb0' : '#7f9a6a')); },
+  rock: (o, v) => o.rock(0, 0, .75 + v * .15), log: o => o.log(0, 0), shelter: o => o.shelter(0, 0), ball: o => {}, tyre: o => o.swing(0, 0), scratch: o => o.scratch(0, 0), frame: o => o.frame(0, 0), ice: o => o.ice(0, 0),
+};
+const made = new Map(), model = (type, v = 0) => { const key = type + v; if (!made.has(key)) { const keep = seed; seed = 77 + v * 13; const g = new Mesh(); MAKE[type](garden(g), v); made.set(key, g); seed = keep; } return made.get(key); };
+/** Copy a model into a mesh at a place. */
+const stamp = (g, m, x, z) => { const n = g.n; for (let i = 0; i < m.v.length; i += 9) g.v.push(m.v[i] + x, m.v[i + 1], m.v[i + 2] + z, m.v[i + 3], m.v[i + 4], m.v[i + 5], m.v[i + 6], m.v[i + 7], m.v[i + 8]); for (const b of m.b) g.b.push(b); for (const i of m.i) g.i.push(i + n); };
+const HUNTED = new Set(['Lion', 'Tiger', 'Orangutan', 'Cheetah', 'Gorilla', 'Jaguar', 'Brown bear', 'Grey wolf', 'Snow leopard']); // these get a high wire fence
 const wired = p => p.animals.some(a => HUNTED.has(KINDS[a.kind].name));
-/** Fence and plants of one pen. The same pen always looks the same. */
-function penMesh(p) {
-  seed = 7 + p.x0 * 311 + p.z0 * 9973; const g = new Mesh(), o = garden(g), e = .1, [x0, z0, x1, z1] = boxOf(p).map((v, i) => i < 2 ? v + e : v - e), w = x1 - x0, s = clamp(w / 16, .5, 1), rail = p.land === 'snow' ? o.wall : wired(p) ? o.wire : o.wood, open = !p.pool && z1 - z0 > 9;
+/** Fence, gate and everything placed in one pen. The same pen always looks the same. */
+function penMesh(zoo, p) {
+  seed = 7 + p.x0 * 311 + p.z0 * 9973; const g = new Mesh(), o = garden(g), e = .1, [x0, z0, x1, z1] = boxOf(p).map((v, i) => i < 2 ? v + e : v - e), high = p.land !== 'snow' && wired(p), rail = p.land === 'snow' ? o.wall : high ? o.wire : o.wood;
   for (const [a, b, c, d] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) rail(a, b, c, d);
-  if (p.land === 'savanna') { o.acacia(x0 + 1, z0 + .9, s * .85); if (w > 9) o.rock(x1 - 1, z0 + .9, .6, '#9c7d58', '#cdb088'); if (open && w > 13) o.acacia(x1 - 3, z0 + 1, .7); }
-  if (p.land === 'jungle') { o.palm(x0 + .9, z0 + .9, 2.2 + s * 1.2); if (w > 9) { o.palm(x1 - .9, z0 + .8, 2.6); o.fern(x0 + .8, z1 - .8, .6); } if (open) o.fern((x0 + x1) / 2, z0 + 1, .9, '#5da03c'); }
-  if (p.land === 'snow') { o.rock(x0 + 1, z0 + .9, .7, '#a9cbe0', '#ffffff'); if (w > 9) o.rock(x1 - 1, z0 + .9, .8, '#a9cbe0', '#ffffff'); }
-  if (p.land === 'forest') { o.bamboo(x0 + 1.2, z0 + .9); if (w > 9) o.bamboo(x1 - 1.3, z0 + .9); if (open) o.tree((x0 + x1) / 2, z0 + 1, .7); }
-  if (p.land !== 'snow') { const l = p.pool && poolOf(p), c = rgb({ savanna: '#c9b560', jungle: '#5a9c3a', forest: '#86b54c' }[p.land]); for (let i = w * (z1 - z0) / 9; i > 0; i--) { const x = rnd(x0 + .3, x1 - .3), z = rnd(z0 + .3, z1 - .3); if (!l || Math.hypot((x - l[0]) / l[2], (z - l[1]) / l[3]) > 1.2) o.tuft(x, z, p.land === 'savanna' ? .42 : .3, c); } }
+  if (p.door) { const [i, x, z] = p.door, [a, b] = middle(i % COLS, i / COLS | 0), [c, d] = middle(x, z), mx = (a + c) / 2, mz = (b + d) / 2, side = b === d, h = high ? 2.3 : 1.4, col = rgb('#7f3d2b'); g.box(mx, .06, mz, side ? .26 : 1.3, h, side ? 1.3 : .26, col); g.box(mx, h * .45, mz, side ? .34 : 1.1, .12, side ? 1.1 : .34, rgb('#e0b45a')); } // the keeper's gate
+  for (const t of p.things) if (t.type !== 'ball') stamp(g, model(t.type, hash(t.x, t.z, 4) > .5 ? 1 : 0), ...centre(t));
+  if (p.land !== 'snow') { const c = rgb({ savanna: '#c9b560', jungle: '#5a9c3a', forest: '#86b54c' }[p.land]); for (const [x, z, i] of zoo.tiles(p)) { const a = rnd(.3, 1.7), b = rnd(.3, 1.7); if (rnd() < .45 && !zoo.soil[i] && !zoo.thingAt(p, x, z)) o.tuft(WEST + x * TILE + a, NORTH + z * TILE + b, p.land === 'savanna' ? .42 : .3, c); } }
   return g;
 }
 /** Grass on tiles that hold nothing. */
-function grassMesh(zoo) { const g = new Mesh(), o = garden(g), c = rgb('#86b54c'); seed = 11; for (let z = 0; z < ROWS; z++) for (let x = 0; x < COLS; x++) { const a = rnd(.2, 1.8), b = rnd(.2, 1.8); if (rnd() < .6 && !zoo.hasPath(x, z) && !zoo.penAt(x, z)) o.tuft(WEST + x * TILE + a, NORTH + z * TILE + b, .3, c); } return g; }
+function grassMesh(zoo) { const g = new Mesh(), o = garden(g), c = rgb({ grass: '#86b54c', desert: '#b7a45c', jungle: '#5a9c3a', snow: '#b9c9b4' }[zoo.terrain]), much = { grass: .6, desert: .15, jungle: .6, snow: .08 }[zoo.terrain]; seed = 11; for (let z = 0; z < ROWS; z++) for (let x = 0; x < COLS; x++) { const a = rnd(.2, 1.8), b = rnd(.2, 1.8); if (rnd() < much && zoo.inside(x, z) && !zoo.hasPath(x, z) && !zoo.wild[z * COLS + x] && !zoo.penAt(x, z)) o.tuft(WEST + x * TILE + a, NORTH + z * TILE + b, .3, c); } return g; }
 /** Trees around the land, the outer fence and the gate. */
-function edgeMesh() {
-  seed = 5; const g = new Mesh(), o = garden(g), a = WEST - .3, b = NORTH - .3, c = -WEST + .3, d = -NORTH + .3, gx = WEST + GATE[0] * TILE + 1;
+function edgeMesh(zoo) {
+  seed = 5; const g = new Mesh(), o = garden(g), box = boxOf(zoo.area), [a, b, c, d] = box.map((v, i) => i < 2 ? v - .3 : v + .3), gx = WEST + GATE[0] * TILE + 1, wild = { grass: ['oak', 'fig'], desert: ['acacia', 'rock', 'thorn'], jungle: ['palm', 'fig', 'fig'], snow: ['pine', 'pine', 'rock'] }[zoo.terrain];
   for (const f of [[a, b, c, b], [c, b, c, d], [c, d, gx + 3, d], [gx - 3, d, a, d], [a, d, a, b]]) o.wood(...f);
   for (const s of [-1, 1]) { g.box(gx + s * 2.6, 0, d, .8, 3.1, .8, rgb('#b98a56')); g.box(gx + s * 2.6, 3.1, d, 1.1, .25, 1.1, rgb('#8f3f2f')); } g.box(gx, 2.5, d, 5, .65, .3, rgb('#2f7a4a')); g.box(gx, 2.62, d, 4.4, .4, .36, rgb('#f5d36a'));
-  for (let i = 0; i < 40; i++) { const side = i % 4, t = rnd(-1, 1), x = side < 2 ? t * 34 : (side === 2 ? -1 : 1) * rnd(31, 34), z = side < 2 ? (side ? 1 : -1) * rnd(24, 26.4) : t * 26; if (Math.abs(x - gx) > 5 || z < 0) o.tree(x, z, rnd(.9, 1.2)); }
+  for (let i = 0, n = 0; i < 400 && n < 60; i++) { const x = rnd(LAND[0] + 1.5, LAND[2] - 1.5), z = rnd(LAND[1] + 1.5, LAND[3] - 1.5), gap = Math.max(a - x, x - c, b - z, z - d), t = zoo.wild[Math.floor((z - NORTH) / TILE) * COLS + Math.floor((x - WEST) / TILE)]; if (gap < 1.6 || gap > 9 || t || Math.abs(x - gx) < 5 && z > d) continue; n++; stamp(g, model(wild[n % wild.length], n % 2), x, z); }
   return g;
 }
+/** Small things that move or come and go. */
+const BITS = {
+  ball() { const g = new Mesh(); g.ball([0, 0, 0], .24, n => (Math.atan2(n[2], n[0]) / PI * 3 + 6) % 2 < 1 ? rgb('#d8452f') : rgb('#f6efe0'), 0, 14); return g; },
+  tyre() { const g = new Mesh(); g.limb([0, 0, 0], [0, -.95, 0], .025, .025, rgb('#d9c08a'), 5); for (let i = 0; i < 12; i++) { const p = q => [Math.cos(q / 12 * 2 * PI) * .3, -1.25 + Math.sin(q / 12 * 2 * PI) * .3, 0]; g.limb(p(i), p(i + 1), .1, .1, rgb('#2a2a2e'), 6); } return g; },
+  dung() { const g = new Mesh(); for (const [x, y, z, r] of [[0, .05, 0, .13], [.1, .04, .08, .1], [-.08, .04, .09, .09], [.01, .13, .03, .08]]) g.ball([x, y, z], [r, r * .7, r], rgb('#5a4025'), 0, 6); return g; },
+  litter() { const g = new Mesh(); g.limb([-.3, .05, .1], [-.12, .05, .2], .05, .05, rgb('#d9483b'), 6); g.quad([.1, .03, -.2], [.35, .03, -.1], [.28, .05, .12], [.02, .04, .02], rgb('#f4f1e6'), [0, 1, 0]); g.quad([-.1, .03, -.35], [.05, .04, -.3], [0, .04, -.15], [-.15, .03, -.2], rgb('#e6c14a'), [0, 1, 0]); return g; },
+};
 
 /* ===== visitors: bones are 0 body, 1 and 2 legs, 3 and 4 arms ===== */
 const LOOKS = [['#d94f45', '#38465e', '#4a2f1c', '#e8b48c'], ['#3f7fc4', '#c9b48c', '#1f1a18', '#8d5a3a'], ['#f0b93a', '#4b5a3c', '#8a4b22', '#f0c8a4'], ['#5aa866', '#5b4a7a', '#d9b56a', '#e8b48c'], ['#e98bb0', '#e9e4da', '#2b1d16', '#c08a5e'], ['#f4f1ea', '#a8453a', '#77736d', '#f0c8a4']];
-function person([shirt, legs, hair, skin]) {
+function person([shirt, legs, hair, skin, hat]) {
   const g = new Mesh(), S = rgb(skin), T = rgb(shirt), part = (bone, make) => { const n = g.b.length; make(); for (let i = n; i < g.b.length; i += 8) g.b[i] = bone; };
   for (const s of [-1, 1]) { part(s < 0 ? 1 : 2, () => { g.limb([0, .84, s * .09], [0, .08, s * .1], .1, .065, rgb(legs)); g.ball([.05, .05, s * .1], [.13, .06, .065], rgb('#3a2c24'), 0, 6); }); part(s < 0 ? 3 : 4, () => { g.limb([0, 1.33, s * .21], [.02, 1.02, s * .25], .062, .05, T); g.limb([.02, 1.02, s * .25], [.06, .78, s * .24], .045, .04, S); }); }
-  part(0, () => { g.ball([0, 1.1, 0], [.14, .32, .2], T, 0, 8); g.limb([0, 1.36, 0], [0, 1.48, 0], .06, .06, S); g.ball([.01, 1.58, 0], [.12, .145, .12], S, 0, 8); g.ball([-.025, 1.63, 0], [.13, .13, .135], rgb(hair), 0, 8); });
+  part(0, () => { g.ball([0, 1.1, 0], [.14, .32, .2], T, 0, 8); g.limb([0, 1.36, 0], [0, 1.48, 0], .06, .06, S); g.ball([.01, 1.58, 0], [.12, .145, .12], S, 0, 8); g.ball([-.025, 1.63, 0], [.13, .13, .135], rgb(hair), 0, 8); if (hat) { g.limb([0, 1.66, 0], [0, 1.69, 0], .25, .24, rgb(hat), 10); g.ball([0, 1.7, 0], [.135, .12, .135], rgb(hat), 0, 8); } });
   return g;
 }
+const UNIFORM = { keeper: ['#7d8a4e', '#5d5638', '#4a2f1c', '#e8b48c', '#b79a5b'], cleaner: ['#ef8a2e', '#3a4a66', '#1f1a18', '#8d5a3a', '#ef8a2e'] };
 /** Bones of a walking visitor; `go` is 0 when standing. */
 const stride = (out, phase, go) => { const s = Math.sin(phase) * .55 * go; out.set(ONE); [[0, .84, 0, s], [0, .84, 0, -s], [0, 1.33, 0, -s * .8], [0, 1.33, 0, s * .8]].forEach(([x, y, z, a], i) => out.set(turn([x, y, z], [0, 0, a]), 16 * i + 16)); return out; };
 
@@ -107,10 +133,10 @@ void main(){ if(mode==1){ o = vec4(.08,.1,.2,.34); return; } vec3 n = normalize(
 const GVS = `#version 300 es
 layout(location=0) in vec3 p; uniform mat4 cam; uniform vec4 land; out vec2 uv, xz; void main(){ xz=p.xz; uv=(p.xz-land.xy)/(land.zw-land.xy); gl_Position=cam*vec4(p,1.); }`;
 const GFS = `#version 300 es
-precision highp float; in vec2 uv, xz; uniform sampler2D tex; uniform float t, grid; uniform vec4 wet[16], box, tint; uniform vec2 half_; out vec4 o;
+precision highp float; in vec2 uv, xz; uniform sampler2D tex; uniform float t, grid; uniform vec4 wet[16], box, tint; uniform vec4 area; out vec4 o;
 void main(){ vec4 c = texture(tex,uv); if(c.a<.75){ float w = sin(xz.x*1.1+xz.y*3.4+sin(xz.x*.9-t*.5)*1.7+t*.6)*sin(xz.y*.8-xz.x*.6+sin(xz.y*1.3+t*.35)*1.5); c.rgb += smoothstep(.8,1.,w)*.16 + w*.035;
  for(int i=0;i<16;i++) if(wet[i].w>0.){ vec2 q = xz-wet[i].xy; float c1=cos(wet[i].z), s1=sin(wet[i].z), L=wet[i].w; q = vec2(c1*q.x-s1*q.y, s1*q.x+c1*q.y)/vec2(L,L*.5); // ripples around a swimmer
   float d = length(q); c.rgb += .3*smoothstep(1.9,.9,d)*smoothstep(.55,.95,sin(d*9.-t*4.+sin(q.x*5.)*.5)); } }
- if(grid>0. && abs(xz.x)<half_.x && abs(xz.y)<half_.y){ vec2 g = abs(fract((xz+half_)/2.+.5)-.5)*2.; c.rgb = mix(c.rgb, vec3(1.), .38*step(min(g.x,g.y),grid)); } // tile lines while building
+ if(grid>0. && xz.x>area.x && xz.y>area.y && xz.x<area.z && xz.y<area.w){ vec2 g = abs(fract((xz-area.xy)/2.+.5)-.5)*2.; c.rgb = mix(c.rgb, vec3(1.), .38*step(min(g.x,g.y),grid)); } // tile lines while building
  if(xz.x>box.x && xz.x<box.z && xz.y>box.y && xz.y<box.w){ vec2 e = min(xz-box.xy, box.zw-xz); c.rgb = mix(c.rgb, tint.rgb, min(e.x,e.y)<.16 ? .95 : tint.a); }
  o = vec4(c.rgb,1.); }`;

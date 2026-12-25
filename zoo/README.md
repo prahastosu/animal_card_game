@@ -1,25 +1,26 @@
 # Zoo
 
-A zoo building game in the look of the first Zoo Tycoon with its expansions. First pilot: lay paths, draw pens on four kinds of ground, buy twelve kinds of land animals, and earn five stars. Open `index.html` in a browser.
+A zoo building game in the look of the first Zoo Tycoon with its expansions. Choose the land, lay paths, draw and decorate pens, buy twenty kinds of land animals, hire workers, and earn five stars. Open `index.html` in a browser.
 
-    node zoo/rules.test.js      # automatic players: choosing well wins, buying as much as possible does not
-    node zoo/life.test.js       # an hour of animal life per kind, without a browser
+    node zoo/rules.test.js      # automatic players: choosing well wins, buying as much as possible or hiring nobody does not
+    node zoo/life.test.js       # half an hour of animal life per animal, without a browser
     node zoo/test.js [folder] [phone, desktop or small]   # plays in a browser, needs playwright; optionally saves screenshots
 
-- `game.js`: all rules, no drawing. Money, needs, visitors, stars, saving. Every price and need is in the tables on top.
-- `animals.js`: 3D bodies built in code. `species()` takes a skeleton, rounded limbs and a `paint` function. `Animal.pose()` solves the legs from the feet up, so planted feet never slide. The lion shares the tiger's body (`cat`), the panda and red panda the polar bear's (`bear`). A kind with a `float` line swims when its pen has a big enough pool.
-- `scene.js`: ground, fences, plants, visitors, food, shaders.
+- `game.js`: all rules, no drawing. Money, needs, visitors, workers, stars, saving. Every price and need is in the tables on top. `Home` is a pen as one kind of animal knows it: where it can walk, how deep the water is, and the way around things.
+- `animals.js`: 3D bodies built in code. `species()` takes a skeleton, rounded limbs and a `paint` function. `Animal.pose()` solves the legs from the feet up, so planted feet never slide. Bodies are shared: `cat` (tiger, lion, cheetah, jaguar, snow leopard, wolf), `bear` (polar, brown, both pandas), `horse` (zebra, reindeer), `heavy` (tapir, rhino), `ape` (orangutan, gorilla). A kind with a `float` line can swim. A new kind goes at the end of both `KINDS` and `MAKERS`, because saved zoos store its number.
+- `scene.js`: ground, water, fences, plants, toys, visitors, workers, food, shaders.
 - `page.js`: camera, fingers, buttons, cards, the loop.
 
 ## Agreed
 
-- Classic angled view, four-step turn, zoom. Real proportions. Sunny colours.
+- Classic angled view, four-step turn, zoom. Real proportions. Sunny colours. Classic pixels.
 - For an adult player, phone first, Android app later.
-- The challenge is limited land, and animals that need the right habitat and neighbours. Unhappy animals drive visitors away. No full bankruptcy.
-- First 12 animals: lion, plains zebra, giraffe, African elephant, Sumatran tiger, Bornean orangutan, Malayan tapir, Komodo dragon, polar bear, emperor penguin, giant panda, red panda.
-- Every animal walks, stands, eats and sleeps. Those that swim well also swim: elephant, tiger, tapir, Komodo dragon, polar bear, penguin. No fighting or climbing in the first version.
-- The look is approved, with Classic pixels.
-- Skipped for the pilot: climbing and sound.
-- Land animals first, then sea animals, dinosaurs late.
+- The challenge is limited land, wages, and animals that need the right habitat and neighbours. Unhappy animals and litter drive visitors away. No full bankruptcy. No fighting.
+- First 12 animals: lion, plains zebra, giraffe, African elephant, Sumatran tiger, Bornean orangutan, Malayan tapir, Komodo dragon, polar bear, emperor penguin, giant panda, red panda. Then: white rhino, cheetah, gorilla, jaguar, brown bear, grey wolf, snow leopard, reindeer.
+- Every animal walks, stands, eats, sleeps and plays. Those that swim well also swim. Orangutan and red panda climb the climbing frame.
+- Water is painted tile by tile in any shape. Swimmers need a big enough part, others a small pond. Plants, rocks and toys are placed by hand, or by "Do it for me".
+- A zookeeper feeds and cleans pens, a cleaner sweeps paths. They find work themselves; a keeper can be tied to pens.
+- A new zoo has a size, a terrain (matching pens are cheaper) and maybe a lake or river. More land gets dearer each time. No hills.
+- Sound is skipped for now. Land animals first, then sea animals, dinosaurs late.
 
 `plan.md` has the order of work.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Zoo</title>
-<meta name="claude:search" content="A zoo building game in the style of the classic angled zoo tycoon games. Lay paths, fence pens on savanna, jungle, forest or snow, and buy twelve kinds of land animals. Happy animals bring visitors and money; reach five stars.">
+<meta name="claude:search" content="A zoo building game in the style of the classic angled zoo tycoon games. Choose a size and a terrain, lay paths, fence and decorate pens with water, trees and toys, hire zookeepers, and keep twenty kinds of land animals happy. Reach five stars.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
@@ -31,12 +31,14 @@ canvas{display:block;touch-action:none;cursor:grab;image-rendering:pixelated}
 .set[hidden],#card[hidden]{display:none}
 .set small{font-size:12px;opacity:.85}
 .set i{width:22px;height:12px;border-radius:4px;border:1px solid #0004}
-.savanna{background:#cdb868}.jungle{background:#55903d}.forest{background:#94bd58}.snow{background:#fff}
+.savanna{background:#cdb868}.jungle{background:#55903d}.forest{background:#94bd58}.snow{background:#fff}.water{background:#1f6fa0}.sand{background:#e6d19a}.mud{background:#6d4d32}
+#sub{max-width:100%;overflow-x:auto}#sub button{flex:none;white-space:nowrap}
+.pick>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.pick .act{flex:1}
 #card{pointer-events:auto;width:min(560px,100%);max-height:52vh;overflow-y:auto;overscroll-behavior:contain;background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-auto-rows:max-content;gap:10px}
 #card header,#card footer,.kind{display:flex;gap:8px;align-items:center}
 #card header>div,.mood{flex:1}
 #card h2{margin:0;font-size:17px;font-weight:900}#card p,#card ol{margin:0;font-size:14px}#card ol{padding-left:22px}
-#card small{font-size:12px;font-weight:700}
+.mood small{display:block}#card small{font-size:12px;font-weight:700}
 #card .done{color:var(--good)}#card .done::after{content:" (done)"}#card .bad{color:var(--bad)}
 .act,.shop button{border:2px solid var(--line)!important;border-radius:10px}
 .act.warn{background:#b3261e;color:#fff}
@@ -73,6 +75,7 @@ button[aria-pressed="true"]{background:var(--accent);color:#fff}
   <p id="hint" role="status"></p>
   <section id="card" aria-label="Details" hidden></section>
   <div class="set" role="group" aria-label="Choices" id="sub" hidden></div>
+  <div class="set" role="group" aria-label="Decorating" id="sub2" hidden></div>
   <div class="row">
    <div class="set" role="group" aria-label="Tools" id="tools">
     <button type="button" data-v="look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 9a3 3 0 1 0 .1 0"/></svg>Look</button>
