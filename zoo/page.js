@@ -39,19 +39,19 @@ const tileAt = (sx, sy) => { const [x, z] = spot(sx, sy); return [Math.floor((x 
 const zoom = s => cam.z2 = clamp(cam.z2 * s, 6, 150), stay = () => { cam.x = clamp(cam.x, WEST, -WEST); cam.z = clamp(cam.z, NORTH, -NORTH); };
 
 /* ===== the zoo on screen ===== */
-let zoo, prog, groundProg, groundVao, groundTex, edge, grass, stale = true, speed = 1, tool = 'look', land = 'savanna', lift = false, chosen = null, plan = null;
+let zoo, prog, groundProg, groundVao, groundTex, edge, grass, stale = true, speed = 1, tool = 'look', land = 'savanna', lift = false, chosen = null, plan = null, growing = null;
 const kinds = [], foods = {}, people = [], bodies = new Map(), yards = new Map(), ONLY = new Float32Array(ONE), STEP = new Float32Array(80);
 const repaint = (x0, z0, x1, z1) => { const g = ground(zoo, x0, z0, x1, z1); gl.bindTexture(gl.TEXTURE_2D, groundTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, g.i, g.j, g.W, g.H, gl.RGBA, gl.UNSIGNED_BYTE, g.px); gl.generateMipmap(gl.TEXTURE_2D); };
 /** Bring the picture in line with the rules after anything was built, bought or sold. `area` is in tiles. */
 function refresh(area) {
   if (area) { const b = boxOf(area); repaint(b[0], b[1], b[2], b[3]); stale = true; }
-  for (const p of zoo.pens) { const key = p.pool + ' ' + wired(p), y = yards.get(p); if (y?.key !== key) { if (y) drop(y.g); yards.set(p, { key, g: upload(penMesh(p)) }); } }
+  for (const p of zoo.pens) { const key = [p.pool, wired(p), p.x0, p.z0, p.x1, p.z1].join(), y = yards.get(p); if (y?.key !== key) { if (y) drop(y.g); yards.set(p, { key, g: upload(penMesh(p)) }); } }
   for (const [p, y] of yards) if (!zoo.pens.includes(p)) { drop(y.g); yards.delete(p); }
   const alive = new Set();
-  for (const p of zoo.pens) { const mates = p.mates ||= [];
+  for (const p of zoo.pens) { const mates = p.mates ||= [], site = [p.pool, p.x0, p.z0, p.x1, p.z1].join();
     for (const { id, kind } of p.animals) { alive.add(id); let a = bodies.get(id);
       if (!a) { a = new Animal(kinds[kind], homeOf(p, KINDS[kind]), mates); a.flat = new Float32Array(576); a.id = id; a.home = p; bodies.set(id, a); mates.push(a); }
-      else if (a.dug !== p.pool) { a.pen = homeOf(p, KINDS[kind]); a.start('walk'); } a.dug = p.pool; }
+      else if (a.site !== site) { a.pen = homeOf(p, KINDS[kind]); a.start('walk'); } a.site = site; }
     for (let i = mates.length; i--;) if (!p.animals.some(a => a.id === mates[i].id)) mates.splice(i, 1);
   }
   for (const id of bodies.keys()) if (!alive.has(id)) bodies.delete(id);
@@ -71,7 +71,7 @@ function draw(now, only) {
   }
   if (!only) for (const g of zoo.guests) { if (!g.at || !seen(g.at[0], g.at[1], 2)) continue; const s = g.id % 5 ? 1 : .68, w = turn([0, 0, 0], [0, g.yaw], [g.at[0], 0, g.at[1]]).map((v, i) => i < 12 ? v * s : v), b = people[g.id % people.length]; all.push({ g: b, low: b, w, b: g, grain: 40 }); }
   if (!only) {
-    const u = groundProg.u, building = tool !== 'look', b = plan ? boxOf(plan) : chosen ? boxOf(chosen) : [9e3, 9e3, 9e3, 9e3]; gl.useProgram(groundProg.p); gl.uniformMatrix4fv(u.cam, false, m); gl.uniform4fv(u.land, LAND); gl.uniform1f(u.t, now); gl.uniform4fv(u.wet, wet);
+    const u = groundProg.u, building = tool !== 'look', b = plan ? boxOf(plan) : growing || chosen ? boxOf(growing || chosen) : [9e3, 9e3, 9e3, 9e3]; gl.useProgram(groundProg.p); gl.uniformMatrix4fv(u.cam, false, m); gl.uniform4fv(u.land, LAND); gl.uniform1f(u.t, now); gl.uniform4fv(u.wet, wet);
     gl.uniform1f(u.grid, building ? 1.2 / px : 0); gl.uniform2f(u.half_, -WEST, -NORTH); gl.uniform4fv(u.box, b); gl.uniform4fv(u.tint, plan ? plan.no ? [.9, .2, .15, .5] : [.2, .55, 1, .45] : [1, .76, .24, 0]); gl.bindVertexArray(groundVao); gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
   gl.useProgram(prog.p); gl.uniformMatrix4fv(prog.u.cam, false, m); gl.uniform3fv(prog.u.sun, sun);
@@ -117,13 +117,14 @@ const next = () => { // what to do now, for somebody who has never played
 };
 function board() {
   const set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; }; set('money', cash(zoo.money)); set('day', 'Day ' + zoo.day); set('stars', '★'.repeat(zoo.stars) + '☆'.repeat(5 - zoo.stars)); $('stars').setAttribute('aria-label', zoo.stars + ' of 5 stars'); set('crowd', `${zoo.guests.length} visitors`);
-  const n = zoo.news.pop(); zoo.news.length = 0; if (n) say(n, 6000); else if (performance.now() > newsUntil) set('hint', tool === 'path' ? lift ? 'Drag over paths to remove them' : 'Drag to lay a path. Two fingers move the view' : tool === 'pen' ? 'Drag a box for the pen. Two fingers move the view' : next());
+  const n = zoo.news.pop(); zoo.news.length = 0; if (n) say(n, 6000); else if (performance.now() > newsUntil) set('hint', tool === 'path' ? lift ? 'Drag over paths to remove them' : 'Drag to lay a path. Two fingers move the view' : tool === 'grow' ? 'Drag to where the pen should end' : tool === 'pen' ? 'Drag a box for the pen. Two fingers move the view' : next());
 }
 const pressed = () => { for (const b of $('tools').children) b.setAttribute('aria-pressed', b.dataset.v === tool); for (const b of $('speed').children) b.setAttribute('aria-pressed', +b.dataset.v === speed); };
 function use(t) {
-  tool = t; plan = null; if (t !== 'look') { chosen = null; info = false; } pressed(); newsUntil = 0; const box = $('sub'); box.replaceChildren(); box.hidden = t === 'look';
+  tool = t; plan = null; if (t !== 'grow') growing = null; if (t !== 'look') { chosen = null; info = false; } pressed(); newsUntil = 0; const box = $('sub'); box.replaceChildren(); box.hidden = t === 'look';
   const chip = (on, fn, ...kids) => box.append(el('button', { type: 'button', 'aria-pressed': on, onclick: () => { fn(); use(t); } }, ...kids));
   if (t === 'path') { chip(!lift, () => lift = false, 'Lay', el('small', {}, cash(PRICE.path))); chip(lift, () => lift = true, 'Remove', el('small', {}, 'money back')); }
+  if (t === 'grow') box.append(el('button', { type: 'button', onclick: () => { const p = growing; use('look'); choose(p); } }, 'Cancel'));
   if (t === 'pen') for (const [id, [name, price]] of Object.entries(LANDS)) chip(land === id, () => land = id, el('i', { class: id }), name, el('small', {}, `${cash(price)} a tile`));
   card(); board();
 }
@@ -140,7 +141,7 @@ function card() {
       c.append(el('div', { class: 'kind' }, kinds[k].picture.cloneNode(), el('div', { class: 'mood' }, el('b', {}, `${K.name} × ${n}`), el('div', { class: 'bar' }, el('span', { style: `width:${m}%`, class: m < 45 ? 'low' : m < 70 ? 'mid' : 'high' })), el('small', {}, `Mood ${m}. ${no.length ? no.slice(0, 2).join('; ').replace(/^./, s => s.toUpperCase()) : 'Feels at home'}`)),
         act('sell' + k, el('span', {}, 'Sell ', el('small', {}, cash(K.price / 2))), () => { zoo.sell(p, k); did(); }, { 'aria-label': `Sell a ${K.name}` }), act('more' + k, el('span', {}, 'Buy ', el('small', {}, cash(K.price))), () => did(zoo.buy(k, p)), { 'aria-label': `Buy another ${K.name}` }))); }
     const shop = el('div', { class: 'shop', role: 'group', 'aria-label': 'Buy an animal' }); for (const k of KINDS.map((_, i) => i).filter(i => !here.includes(i)).sort((a, b) => (KINDS[b].land === p.land) - (KINDS[a].land === p.land) || KINDS[a].price - KINDS[b].price)) { const K = KINDS[k]; shop.append(el('button', { type: 'button', 'data-v': 'buy' + k, class: K.land === p.land ? '' : 'wrong', onclick: () => did(zoo.buy(k, p)) }, kinds[k].picture.cloneNode(), el('b', {}, K.name), el('span', {}, cash(K.price)), el('small', {}, `${K.herd[0] === K.herd[1] ? 'alone' : `${K.herd[0]} to ${K.herd[1]}`}${K.pool ? ', pool' : ''}`), el('small', {}, `${K.space} tiles each`), el('small', {}, LANDS[K.land][0]))); } c.append(shop);
-    c.append(el('footer', {}, !p.pool && act('pool', `Dig a pool ${cash(PRICE.pool)}`, () => did(zoo.digPool(p), p)), twice('gone', `Remove pen +${cash(Zoo.worth(p))}`, p.animals.length ? 'Sell the animals too?' : 'Tap again to remove', () => { zoo.removePen(p); did('', p); })));
+    c.append(el('footer', {}, act('grow', 'Make bigger', () => { growing = p; use('grow'); }), !p.pool && act('pool', `Dig a pool ${cash(PRICE.pool)}`, () => did(zoo.digPool(p), p)), twice('gone', `Remove pen +${cash(Zoo.worth(p))}`, p.animals.length ? 'Sell the animals too?' : 'Tap again to remove', () => { zoo.removePen(p); did('', p); })));
     const s = c.querySelector('.shop'); s.scrollLeft = side;
   } else {
     head('Your zoo', `Yesterday ${zoo.yesterday < 0 ? 'you lost' : 'you made'} ${cash(Math.abs(zoo.yesterday))}. Food costs ${cash(zoo.food)} a day.`); const r = zoo.rate();
@@ -154,18 +155,21 @@ const choose = p => { chosen = p; info = false; sure = ''; card(); const b = box
 const touch = new Map(); let moved = 0, from = null, stroke = null, pans = false;
 const slide = (dx, dy) => { cam.to = null; const { R } = axes, f = [-R[2], R[0]]; dx /= cam.zoom; dy /= cam.zoom * .5; cam.x -= R[0] * dx + f[0] * dy; cam.z -= R[2] * dx + f[1] * dy; stay(); }; // the view leans, so up and down cover twice the ground
 const dragPen = to => { const [a, b] = [from, to.map((v, i) => clamp(v, 0, i ? ROWS - 1 : COLS - 1))], p = { x0: Math.min(a[0], b[0]), z0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), z1: Math.max(a[1], b[1]) }; p.no = zoo.penProblem(p.x0, p.z0, p.x1, p.z1, land); plan = p; say(`${p.x1 - p.x0 + 1} by ${p.z1 - p.z0 + 1} tiles, ${cash(Zoo.penCost(p.x0, p.z0, p.x1, p.z1, land))}${p.no ? '. ' + p.no : ''}`); };
+const dragGrow = to => { const p = growing, [x, z] = to.map((v, i) => clamp(v, 0, i ? ROWS - 1 : COLS - 1)), [x0, z0, x1, z1] = Zoo.stretch(p, x, z); plan = { x0, z0, x1, z1, x, z, no: zoo.penProblem(x0, z0, x1, z1, p.land, p) }; say(`${x1 - x0 + 1} by ${z1 - z0 + 1} tiles, ${cash(Zoo.penCost(x0, z0, x1, z1, p.land) - Zoo.penCost(p.x0, p.z0, p.x1, p.z1, p.land))}${plan.no ? '. ' + plan.no : ''}`); };
 const dragPath = to => { for (let i = 0; i < 60; i++) { const [x, z] = stroke, no = lift ? zoo.liftPath(x, z) : zoo.layPath(x, z); if (!no) refresh({ x0: x, z0: z, x1: x, z1: z }); else if (/money|pen|gate/.test(no)) say(no); if (x === to[0] && z === to[1]) return; Math.abs(to[0] - x) > Math.abs(to[1] - z) ? stroke = [x + Math.sign(to[0] - x), z] : stroke = [x, z + Math.sign(to[1] - z)]; } };
 cv.onpointerdown = e => { if (!axes) return; cv.setPointerCapture(e.pointerId); touch.set(e.pointerId, [e.clientX, e.clientY]); if (touch.size === 1) { moved = 0; pans = tool === 'look' || e.button > 0; const t = tileAt(e.clientX, e.clientY); from = t.map((v, i) => clamp(v, 0, i ? ROWS - 1 : COLS - 1)); stroke = null; } else { pans = true; plan = null; moved = 99; } };
 cv.onpointermove = e => {
   const o = touch.get(e.pointerId); if (!o) return; const n = [e.clientX, e.clientY]; moved += Math.hypot(n[0] - o[0], n[1] - o[1]);
   if (touch.size === 2) { const q = [...touch].find(([id]) => id !== e.pointerId)[1], a = Math.hypot(o[0] - q[0], o[1] - q[1]), b = Math.hypot(n[0] - q[0], n[1] - q[1]); if (a > 10) { zoom(b / a); cam.zoom = cam.z2; } slide((n[0] - o[0]) / 2, (n[1] - o[1]) / 2); }
-  else if (moved > 8) { if (pans) slide(n[0] - o[0], n[1] - o[1]); else if (tool === 'pen') dragPen(tileAt(...n)); else { stroke ||= from; const t = tileAt(...n); if (Zoo.inside(...t)) dragPath(t); } }
+  else if (moved > 8) { if (pans) slide(n[0] - o[0], n[1] - o[1]); else if (tool === 'pen') dragPen(tileAt(...n)); else if (tool === 'grow') dragGrow(tileAt(...n)); else { stroke ||= from; const t = tileAt(...n); if (Zoo.inside(...t)) dragPath(t); } }
   touch.set(e.pointerId, n);
 };
 cv.onpointerup = e => {
   if (!touch.delete(e.pointerId) || touch.size) return; const at = [e.clientX, e.clientY];
-  if (plan) { const p = plan, no = p.no || zoo.addPen(p.x0, p.z0, p.x1, p.z1, land); plan = null; if (no) say(no); else { use('look'); refresh(p); choose(zoo.pens.at(-1)); save(); } }
+  if (plan && growing) { const g = growing, no = zoo.growPen(g, plan.x, plan.z); plan = null; if (no) say(no); else { use('look'); refresh(g); choose(g); save(); } }
+  else if (plan) { const p = plan, no = p.no || zoo.addPen(p.x0, p.z0, p.x1, p.z1, land); plan = null; if (no) say(no); else { use('look'); refresh(p); choose(zoo.pens.at(-1)); save(); } }
   else if (moved <= 8 && tool === 'path') { stroke = from; if (Zoo.inside(...tileAt(...at))) dragPath(from); }
+  else if (moved <= 8 && tool === 'grow') say('Drag to where the pen should end');
   else if (moved <= 8 && tool === 'pen') say('Drag to draw the pen, at least 3 by 3 tiles');
   else if (moved <= 8) { let best = null, d = 1; for (const a of bodies.values()) { const p = project([a.x, a.k.eye.from[1] * .6, a.z]), q = Math.hypot(p[0] - at[0], p[1] - at[1]) / Math.max(16, a.k.eye.from[1] * cam.zoom * .7); if (q < d) { d = q; best = a.home; } } best ||= zoo.penAt(...tileAt(...at)); if (best) choose(best); else { chosen = null; info = false; card(); } }
 };

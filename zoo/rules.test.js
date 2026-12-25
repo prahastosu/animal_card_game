@@ -31,6 +31,10 @@ if (require.main === module) {
   // hunters scare prey, and visitors do not see a pen without a path
   const y = new Zoo(dice(5)); y.money = 1e6; road(y); y.addPen(8, 10, 12, 15, 'savanna'); y.addPen(14, 10, 18, 15, 'savanna'); for (let i = 0; i < 3; i++) y.buy(kind('Zebra'), y.pens[0]); const calm = y.pens[0].moods[2]; y.buy(kind('Lion'), y.pens[1]); assert(y.pens[0].moods[2] < calm); assert.notEqual(y.buy(kind('Lion'), y.pens[0]), '');
   y.addPen(0, 0, 5, 5, 'forest'); y.buy(kind('Red panda'), y.pens[2]); assert(!y.pens[2].open && y.shown.size === 2);
+  // a pen grows for the price of the new tiles, keeps its animals and pool, and never runs over a path or another pen
+  const g = new Zoo(dice(9)); g.money = 1e5; g.addPen(2, 2, 6, 7, 'savanna'); g.addPen(10, 2, 12, 6, 'snow'); g.layPath(4, 9); const pen = g.pens[0]; g.digPool(pen); for (let i = 0; i < 3; i++) g.buy(kind('Zebra'), pen); const before = g.money, mood = pen.moods[2];
+  assert.notEqual(g.growPen(pen, 10, 4), ''); assert.notEqual(g.growPen(pen, 4, 9), ''); assert.notEqual(g.growPen(pen, -1, 4), ''); assert.equal(g.money, before);
+  assert.equal(g.growPen(pen, 9, 8), ''); assert.equal(before - g.money, (8 * 7 - 30) * 6); assert(pen.pool && pen.animals.length === 3 && pen.moods[2] > mood); const full = g.money; g.money = 5; assert.equal(g.growPen(pen, 0, 0), 'Not enough money'); g.money = full; assert.deepStrictEqual(Zoo.load(JSON.parse(JSON.stringify(g.save()))).save(), g.save());
   console.log('rules ok');
 }
 module.exports = { careful, PLAN };

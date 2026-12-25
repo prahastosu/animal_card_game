@@ -36,10 +36,17 @@ class Zoo {
   }
   liftPath(x, z) { if (!this.hasPath(x, z)) return 'No path here'; if (x === GATE[0] && z === GATE[1]) return 'The gate has to stay'; this.path[z * COLS + x] = 0; this.money += PRICE.path; this.changed(); return ''; }
   static penCost(x0, z0, x1, z1, land) { return (x1 - x0 + 1) * (z1 - z0 + 1) * LANDS[land][1]; }
-  penProblem(x0, z0, x1, z1, land) {
+  /** `grown` is the pen being made bigger, if any: its own tiles are free and already paid. */
+  penProblem(x0, z0, x1, z1, land, grown) {
     if (!Zoo.inside(x0, z0) || !Zoo.inside(x1, z1)) return 'Outside the zoo'; if (x1 - x0 < 2 || z1 - z0 < 2) return 'Make it at least 3 by 3';
-    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (this.hasPath(x, z) || this.penAt(x, z)) return 'Something is in the way';
-    return this.money < Zoo.penCost(x0, z0, x1, z1, land) ? 'Not enough money' : '';
+    for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (this.hasPath(x, z) || (this.penAt(x, z) || grown) !== grown) return 'Something is in the way';
+    return this.money < Zoo.penCost(x0, z0, x1, z1, land) - (grown ? Zoo.penCost(grown.x0, grown.z0, grown.x1, grown.z1, land) : 0) ? 'Not enough money' : '';
+  }
+  /** Stretch a pen until it holds this tile too. Its pool grows along. */
+  static stretch(p, x, z) { return [Math.min(p.x0, x), Math.min(p.z0, z), Math.max(p.x1, x), Math.max(p.z1, z)]; }
+  growPen(p, x, z) {
+    const [x0, z0, x1, z1] = Zoo.stretch(p, x, z), no = this.penProblem(x0, z0, x1, z1, p.land, p); if (no) return no;
+    this.money -= Zoo.penCost(x0, z0, x1, z1, p.land) - Zoo.penCost(p.x0, p.z0, p.x1, p.z1, p.land); Object.assign(p, { x0, z0, x1, z1 }); this.changed(); return '';
   }
   addPen(x0, z0, x1, z1, land) { const no = this.penProblem(x0, z0, x1, z1, land); if (no) return no; this.money -= Zoo.penCost(x0, z0, x1, z1, land); this.pens.push({ id: this.ids++, x0, z0, x1, z1, land, pool: false, animals: [] }); this.changed(); return ''; }
   /** What you get back: buildings in full, so that moving things costs nothing; animals at half price. */
