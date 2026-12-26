@@ -72,7 +72,7 @@ const limbDist = (l, x, y, z) => {
   const qx = x - a[0] - t * e[0], qy = y - a[1] - t * e[1], qz = (z - a[2] - t * e[2]) / w, d = Math.sqrt(qx * qx + qy * qy + qz * qz), r = ra + (rb - ra) * t;
   return w === 1 ? d - r : d < 1e-6 ? -r * Math.min(1, w) : (d - r) * d / Math.sqrt(qx * qx + qy * qy + qz * qz / (w * w));
 };
-function sculpt(mesh, limbs, cell, paint, soft = .1, bump) {
+function sculpt(mesh, limbs, cell, paint, soft = .1, bump, swims) {
   for (const l of limbs) { l.e = sub(l.c, l.a); l.ee = dot(l.e, l.e); }
   const pad = cell * 4, reach = l => Math.max(l.ra, l.rb) * Math.max(1, l.w);
   const lo = [0, 1, 2].map(i => Math.min(...limbs.map(l => Math.min(l.a[i], l.c[i]) - reach(l))) - pad), hi = [0, 1, 2].map(i => Math.max(...limbs.map(l => Math.max(l.a[i], l.c[i]) + reach(l))) + pad);
@@ -86,7 +86,7 @@ function sculpt(mesh, limbs, cell, paint, soft = .1, bump) {
   }
   for (let k = 0, q = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++, q++) {
     if (bump && f[q] < 1) f[q] += bump(lo[0] + i * cell, lo[1] + j * cell, lo[2] + k * cell);
-    f[q] = Math.max(f[q], -(lo[1] + j * cell)); // flat soles
+    if (!swims) f[q] = Math.max(f[q], -(lo[1] + j * cell)); // flat soles
   }
   const field = p => {
     const g = p.map((v, i) => clamp((v - lo[i]) / cell, 0, N[i] - 1.001)), [i, j, k] = g.map(Math.floor), u = g[0] - i, v = g[1] - j, w = g[2] - k, q = i + j * sy + k * sz;
@@ -136,7 +136,7 @@ function species(o) {
   // the coarse body comes first (for far away, shadows and portraits); the fine one takes longer and is built when it is needed
   const S = o.size || 1, big = v => v.map(q => q * S); let eyes;
   const finish = (mesh, cell) => {
-    const field = sculpt(mesh, limbs, cell, o.paint, o.melt, o.bump);
+    const field = sculpt(mesh, limbs, cell, o.paint, o.melt, o.bump, !!o.wave);
     // eyes sit where a line from inside the head meets the skin
     eyes ||= [-1, 1].map(s => { const d = norm([o.eye.dir[0], o.eye.dir[1], o.eye.dir[2] * s]); let t = 0; while (field(add(o.eye.from, d, t)) < 0) t += .004; const p = add(o.eye.from, d, t - o.eye.r * .45); addBone('eye' + s, 'head', p); return { p, d, b: bone['eye' + s] }; });
     for (const { p, d, b } of eyes) mesh.ball(p, o.eye.r, n => n[1] > .35 && n[0] > .1 && dot(n, d) > .75 ? [1, 1, 1] : dot(n, d) > .82 || !o.eye.iris ? rgb('#120d0a') : rgb(o.eye.iris), b);
@@ -588,11 +588,96 @@ function roll(t, home, dt) {
   b.turn = Math.atan2(-b.vz, b.vx); b.spin -= v * dt / .22; const f = Math.max(0, 1 - dt * .9); b.vx *= f; b.vz *= f;
 }
 
+/* ===== animals of the sea and the rivers. Those with a `wave` live in a tank and never walk: y = 0 is the middle of the body. ===== */
+/** Dolphins, whales, manatee, sharks and fish: one body in eight parts, `S` times as big as the drawing (2.6 long). wave: 'up' for a tail that beats up and down, 'side' for one that beats sideways. */
+const swimmer = o => species({
+  wave: 'up', food: 'fish', cell: .021 * o.S, melt: .06 * o.S, speed: 1.3, turnRate: .8, beat: 1, amp: .2, bank: .5, mouth: 'head', view: 1.4 * o.S, spine: 4, ...o, reach: 1.15 * o.S, top: .26 * o.S * (o.fat || 1), tip: [1.1 * o.S, 0, 0],
+  eye: { from: (o.eyeAt || [.72, .02, 0]).map(v => v * o.S), dir: [.25, .12, 1], r: (o.eyeR || .018) * o.S, iris: o.iris },
+  build({ addBone, limb: put, both: pair }) {
+    const S = o.S, f = o.fat || 1, up = p => p.map(v => v * S), wide = w => ({ k: .035 * S, ...w, ...(w?.k ? { k: w.k * S } : {}) }), limb = (b, p, q, r, t, w) => put(b, up(p), up(q), r * S, t * S, wide(w)), both = (b, p, q, r, t, w) => pair(b, up(p), up(q), r * S, t * S, wide(w)), j = (n, p, at) => addBone(n, p, up(at)), T = [-.2, -.55, -.88, -1.14];
+    j('body', null, [0, 0, 0]); j('head', 'body', [.5, 0, 0]); for (let i = 0; i < 4; i++) j('tail' + i, i ? 'tail' + (i - 1) : 'body', [T[i], 0, 0]); j('finL', 'body', [.38, -.1, -.17 * f]); j('finR', 'body', [.38, -.1, .17 * f]);
+    limb('body', [.42, 0, 0], [-.15, 0, 0], .235 * f, .24 * f, { k: .03 }); limb('head', [.5, .005, 0], [.74, -.005, 0], .225 * f, (o.blunt || .15) * (o.blunt ? f : 1), { k: .03 });
+    limb('tail0', [-.18, 0, 0], [-.55, .01, 0], .235 * f, .165 * f, { k: .03, w: o.slim || 1 }); limb('tail1', [-.55, .01, 0], [-.88, .02, 0], .16 * f, .085 * f, { k: .03, w: o.slim || 1 }); limb('tail2', [-.88, .02, 0], [-1.14, .02, 0], .085 * f, .045 * f, { k: .03, w: o.slim || 1 });
+    if (o.beak) { limb('head', [.72, -.05, 0], [.86 + o.beak * .4, -.065, 0], .1, .05, { k: .05 }); limb('head', [.86, -.062, 0], [.86 + o.beak, -.07, 0], .052, .034, { k: .03 }); } if (o.brow) limb('head', [.66, .09, 0], [.72, .07, 0], .13, .11, { k: .05 });
+    if (o.snout) limb('head', [.7, -.08, 0], [.86, -.11, 0], .15, .11, { k: .06, w: 1.15 });
+    for (const [b, p, q, r, t] of o.fins || []) limb(b, p, q, r, t, { w: .34, tag: 'fin' });
+    const [len_, broad, chord] = o.paddle || [.34, .3, .085]; for (const c of [0, .55, 1]) both('fin', [.4 - c * chord * 1.3, -.12, .16 * f], [.4 - len_ * .75 - c * chord * .4, -.12 - len_ * .35, .16 * f + broad], .04, .024, { tag: 'fin', k: .03 });
+    if (o.tail === 'fluke') for (const s of [-1, 1]) for (const [x, z] of [[-1.36, .33], [-1.33, .22], [-1.29, .1]]) limb('tail3', [-1.12, .02, 0], [x, .02, z * s], .045, .02, { tag: 'fin', k: .05 });
+    if (o.tail === 'round') limb('tail3', [-1.08, .02, 0], [-1.32, .02, 0], .045, .038, { w: 6, tag: 'fin', k: .05 });
+    if (o.tail === 'shark') { for (const [x, y] of [[-1.5, .42], [-1.4, .24], [-1.36, -.2], [-1.3, .06]]) limb('tail3', [-1.1, .02, 0], [x, y, 0], .055, .022, { w: .5, tag: 'fin', k: .05 }); }
+    if (o.tail === 'fan') for (const y of [-.12, -.05, .05, .12]) limb('tail3', [-1.08, .02, 0], [-1.3, .02 + y, 0], .06, .04, { w: .4, tag: 'fin', k: .05 });
+  },
+  paint(p, n, tag) { return o.coat(p[0] / o.S, p[1] / o.S, p[2] / o.S, n, tag, noise(p[0] * 7 / o.S, p[1] * 7 / o.S, p[2] * 7 / o.S)); },
+});
+const mouthLine = (x, y, Z, from, h, bend = .3) => x > from && Math.abs(y - h - Math.max(0, from + .12 - x) * bend) < .009 && Z > .02;
+const dolphin = () => swimmer({ name: 'Dolphin', S: 1, tail: 'fluke', beak: .22, brow: true, air: true, jumps: true, speed: 1.9, turnRate: 1.1, fins: [['body', [.02, .18, 0], [-.2, .43, 0], .075, .024], ['body', [-.1, .18, 0], [-.22, .4, 0], .075, .024]],
+  coat: (x, y, z, n, tag, q) => { const Z = Math.abs(z); if (mouthLine(x, y, Z, .74, -.068)) return rgb('#3d4a58'); const top = blend(rgb('#54687d'), rgb('#6f859a'), q); return tag === 'fin' ? rgb('#4d6074') : blend(blend(rgb('#94a7b6'), top, smooth(-.02, .13, y)), rgb('#f0ece6'), smooth(-.05, -.15, y)); } });
+const orca = () => swimmer({ name: 'Orca', S: 2.25, fat: 1.12, blunt: .13, tail: 'fluke', air: true, jumps: true, speed: 1.8, turnRate: .7, paddle: [.4, .3, .17], eyeAt: [.76, .02, 0], eyeR: .011, cell: .045, fins: [['body', [.06, .2, 0], [-.1, .58, 0], .08, .025], ['body', [-.1, .2, 0], [-.13, .56, 0], .08, .025]],
+  coat: (x, y, z, n, tag) => { const black = rgb('#1c2027'), white = rgb('#f7f6f1'), Z = Math.abs(z); if (tag === 'fin') return black; if (Math.hypot((x - .63) / .13, (y - .085) / .05) < 1 && Z > .08) return white; if (x < -.08 && x > -.3 && y > .12 && Z < .2 - (x + .3) * .5) return rgb('#8c949c'); return y < -.1 + (x < -.25 && x > -.62 ? .12 * smooth(-.25, -.4, x) : 0) + (x > .5 ? .03 : 0) && x > -.85 ? white : black; } });
+const riverDolphin = () => swimmer({ name: 'River dolphin', S: .9, tail: 'fluke', beak: .36, brow: true, air: true, speed: 1.3, turnRate: 1.2, paddle: [.34, .3, .12], eyeR: .012, fins: [['body', [.1, .18, 0], [-.3, .235, 0], .06, .04]],
+  coat: (x, y, z, n, tag, q) => mouthLine(x, y, Math.abs(z), .74, -.07) ? rgb('#8d5a60') : blend(blend(rgb('#e8a3a6'), rgb('#f3bdbb'), q), rgb('#a08c96'), smooth(.02, .2, y) * .55 * (tag === 'fin' ? 1.2 : 1)) });
+const manatee = () => swimmer({ name: 'Manatee', S: 1.15, fat: 1.3, tail: 'round', snout: true, air: true, food: 'leaves', speed: .6, turnRate: .5, beat: .6, amp: .13, eyeAt: [.78, .05, 0], eyeR: .011, paddle: [.32, .22, .1],
+  bump: (x, y, z) => (noise(x * 9, y * 9, z * 9) - .5) * .02, coat: (x, y, z, n, tag, q) => { const c = blend(rgb('#7f7a75'), rgb('#a29b92'), q); return x > .84 && Math.abs(Math.abs(z) - .04) < .015 && Math.abs(y + .06) < .015 ? rgb('#3a3634') : blend(c, rgb('#d8b9ae'), smooth(-.2, -.3, y) * .6); } });
+const reefShark = () => swimmer({ name: 'Reef shark', S: .85, fat: .88, blunt: .11, wave: 'side', tail: 'shark', speed: 1.1, turnRate: 1, amp: .26, paddle: [.38, .3, .11], eyeAt: [.72, .02, 0], eyeR: .014, iris: '#c9c27a', fins: [['body', [.1, .16, 0], [-.12, .42, 0], .075, .024], ['body', [-.04, .16, 0], [-.14, .36, 0], .07, .024], ['tail1', [-.68, .08, 0], [-.78, .19, 0], .04, .022], ['tail1', [-.68, -.06, 0], [-.78, -.16, 0], .04, .022]],
+  coat: (x, y, z, n, tag, q) => { if (tag === 'fin' && (y > .33 || y < -.215 || Math.abs(z) > .36 || x < -1.38)) return rgb('#22262b'); if (x > .28 && x < .44 && Math.abs(z) > .12 && y > -.1 && y < .06 && Math.abs(Math.sin(x * 78)) < .28) return rgb('#4a4b4a'); if (y < -.07 && x > .62 && x < .74 && Math.abs(x - .7 + Math.abs(z) * .5) < .01) return rgb('#6d4a48'); return blend(blend(rgb('#8a8577'), rgb('#a39d8c'), q), rgb('#f3f0e6'), smooth(-.01, -.07, y) * (tag === 'fin' ? .3 : 1)); } });
+const arapaima = () => swimmer({ name: 'Arapaima', S: .95, fat: .8, blunt: .1, slim: .62, wave: 'side', tail: 'fan', speed: .8, turnRate: .9, amp: .24, paddle: [.16, .07, .06], eyeAt: [.72, .035, 0], eyeR: .013, iris: '#c98a3a', fins: [['tail1', [-.6, .1, 0], [-1, .16, 0], .05, .05], ['tail2', [-.8, .06, 0], [-1.06, .13, 0], .05, .04], ['tail1', [-.6, -.09, 0], [-1, -.13, 0], .05, .05], ['tail2', [-.8, -.05, 0], [-1.06, -.1, 0], .05, .04]],
+  coat: (x, y, z, n, tag, q) => { if (x > .56) return mouthLine(x, y, Math.abs(z), .74, .01, 0) ? rgb('#2b3a35') : blend(rgb('#4f6a5c'), rgb('#6d8574'), q); const [a, b] = cells(x * 15, y * 15, z * 15), red = smooth(-.1, -1, x), c = blend(blend(rgb('#6c7f74'), rgb('#8d9c8c'), q), rgb('#d9d3bd'), smooth(-.04, -.16, y) * .8); return b - a < .09 ? blend(shade(c, .72), rgb('#c43a2c'), red) : blend(c, rgb('#b8443a'), red * .55); } });
+/** Rays: a flat body whose sides beat like wings. */
+const ray = o => species({
+  wave: 'wing', food: 'fish', melt: .06, turnRate: .8, beat: .6, bank: .5, mouth: 'head', spine: 3, ...o, tip: [o.L * .5, 0, 0], top: .14,
+  build({ addBone, limb, both }) {
+    const L = o.L, W = o.W, t = o.thick, k = { k: .05 }; addBone('body', null, [0, 0, 0]); addBone('head', 'body', [L * .3, 0, 0]); addBone('wingL', 'body', [0, 0, -W * .18]); addBone('wingR', 'body', [0, 0, W * .18]); addBone('endL', 'wingL', [0, 0, -W * .33]); addBone('endR', 'wingR', [0, 0, W * .33]);
+    for (let i = 0; i < 3; i++) addBone('tail' + i, i ? 'tail' + (i - 1) : 'body', [-L * (.42 + i * .22), 0, 0]);
+    limb('body', [L * .3, 0, 0], [-L * .4, 0, 0], t, t * .55, { w: 1.7, k: .08 }); limb('head', [L * .32, 0, 0], [L * .42, 0, 0], t * .8, t * .6, { w: 1.7, k: .06 });
+    if (o.round) { for (let i = 0; i <= 16; i++) { const a = -1.56 + i * 3.12 / 16, x = Math.sin(a) * L * .46, z = Math.cos(a) * W * .3; both('wing', [x * .45, 0, W * .08], [x * .8, 0, z], t * .62, t * .3, k); both('end', [x * .8, 0, z], [x, 0, z * 1.62], t * .42, .032, k); } }
+    else { for (let i = 0; i < 9; i++) { const c = i / 8, a = mix(L * .3, -L * .34, c), b = mix(L * .1, -L * .3, c), d = mix(-L * .12, -L * .27, c); both('wing', [a, 0, W * .1], [b, 0, W * .33], t * .7, t * .34, k); both('end', [b, 0, W * .33], [d, 0, W * .5], t * .36, .028, k); } both('head', [L * .38, 0, W * .07], [L * .56, -.03, W * .085], .06, .04, { k: .04, tag: 'horn' }); }
+    for (let i = 0; i < 3; i++) limb('tail' + i, [-L * (.38 + i * .22), 0, 0], [-L * (.62 + i * .22), 0, 0], [.05, .036, .028][i] * o.rope, [.036, .028, .02][i] * o.rope, { k: .04, tag: 'tail' });
+  },
+});
+const manta = () => ray({ name: 'Manta ray', L: 1.75, W: 3.3, thick: .17, rope: 1, cell: .036, reach: 1.25, speed: 1, eye: { from: [.7, 0, 0], dir: [.15, .1, 1], r: .03 },
+  paint([x, y, z], n, tag) { const Z = Math.abs(z), dark = rgb('#22303d'); if (n[1] < -.1) return x > .05 && x < .4 && Z > .08 && Z < .26 && Math.sin(x * 60) > .55 ? rgb('#59646e') : blend(rgb('#f4f4ef'), dark, smooth(1.2, 1.6, Z)); return Math.abs(x - .32 + (Z - .3) * .5) < .1 && Z > .22 && Z < .85 ? rgb('#dfe6e8') : blend(dark, rgb('#32475a'), noise(x * 5, y * 5, z * 5)); } });
+const stingray = () => ray({ name: 'River stingray', L: .95, W: .95, thick: .1, rope: .9, round: true, low: true, cell: .021, reach: .5, speed: .6, beat: .9, eye: { from: [.25, .05, 0], dir: [.1, .9, 1], r: .02, iris: '#c98a3a' },
+  paint([x, y, z], n, tag) { if (n[1] < -.2) return rgb('#ece4d2'); const [a] = cells(x * 9, 0, z * 9), c = blend(rgb('#6a4d33'), rgb('#83623f'), noise(x * 9, y * 9, z * 9)); return tag !== 'tail' && a < .2 ? rgb('#e8a548') : a < .3 && tag !== 'tail' ? rgb('#35251a') : c; } });
+const seaTurtle = () => species({ name: 'Sea turtle', wave: 'row', food: 'leaves', cell: .02, melt: .06, speed: .7, turnRate: .7, beat: .5, bank: .35, air: true, mouth: 'head', spine: 1, reach: .65, top: .2, tip: [.75, 0, 0], eye: { from: [.6, .04, 0], dir: [.3, .15, 1], r: .02 },
+  build({ addBone, limb, both }) {
+    addBone('body', null, [0, 0, 0]); addBone('head', 'body', [.4, .02, 0]); addBone('finL', 'body', [.28, -.01, -.26]); addBone('finR', 'body', [.28, -.01, .26]); addBone('backL', 'body', [-.36, -.02, -.2]); addBone('backR', 'body', [-.36, -.02, .2]); addBone('tail0', 'body', [-.5, 0, 0]);
+    limb('body', [.2, .04, 0], [-.2, .03, 0], .2, .16, { w: 1.75, k: .05, tag: 'shell' }); limb('body', [-.2, .02, 0], [-.44, 0, 0], .14, .06, { w: 1.6, k: .06, tag: 'shell' }); limb('body', [.25, -.05, 0], [-.3, -.05, 0], .15, .1, { w: 1.9, k: .03, tag: 'plate' });
+    limb('head', [.36, .02, 0], [.56, .03, 0], .09, .085, { k: .04 }); limb('head', [.58, .035, 0], [.67, .02, 0], .088, .05, { k: .04 }); limb('tail0', [-.48, 0, 0], [-.58, -.01, 0], .04, .022);
+    for (const c of [0, 1]) { both('fin', [.32 - c * .1, -.02, .24], [.24 - c * .1, -.03, .56], .055, .045, { k: .04, tag: 'flip' }); both('fin', [.24 - c * .1, -.03, .56], [.0 - c * .02, -.04, .86], .045, .022, { k: .04, tag: 'flip' }); both('back', [-.34 - c * .06, -.02, .2], [-.56 - c * .05, -.03, .4 - c * .1], .05, .028, { k: .04, tag: 'flip' }); }
+  },
+  paint([x, y, z], n, tag) { const [a, b] = cells(x * 5.5, 0, z * 5.5); if (tag === 'shell' && n[1] > -.1) return b - a < .07 ? rgb('#d9c48a') : blend(rgb('#6d5a2c'), rgb('#4b6238'), smooth(.1, .5, a)); if (tag === 'plate' || tag === 'shell') return rgb('#ead9a0'); const [c, d] = cells(x * 14, y * 14, z * 14); return n[1] < -.4 ? rgb('#e6dcb8') : d - c < .13 ? rgb('#e3d8ae') : rgb('#5b6b44'); } });
+/** On land and in a tank. */
+const seaLion = () => species({
+  name: 'Sea lion', style: 'quad', dives: true, food: 'fish', foodSize: 1.6, swim: 1.2, float: .42, swimNeck: [-.75, -.1, .7], cell: .022, melt: .09, speed: .5, stride: .3, duty: .66, lift: .06, flex: .5, crouch: .02, turnRate: 1.1, reach: .62, bob: .03, roll: .05, lie: .13, dip: .04, bend: [.7, 0, .2], rest: [.8, 0, -.5], sway: .08, tails: 1, tailRest: [0], tailSwing: 0,
+  eye: { from: [.66, 1.03, 0], dir: [.4, .15, 1], r: .021 }, nose: { at: [.885, 1, 0], r: .024, col: '#17120f' }, mouth: 'head', tip: [.9, .97, 0],
+  build({ addBone, limb, both, leg }) {
+    addBone('body', null, [0, .4, 0]); addBone('hips', 'body', [-.25, .34, 0]); addBone('chest', 'body', [.12, .45, 0]); addBone('neck', 'chest', [.32, .6, 0]); addBone('head', 'neck', [.52, .94, 0]); addBone('tail0', 'hips', [-.8, .2, 0]); addBone('earL', 'head', [.56, 1.03, -.07]); addBone('earR', 'head', [.56, 1.03, .07]);
+    leg('hind', 'hips', 0, [-.72, .2, .07], [-.82, .16, .13], [-.95, .06, .16], [-.78, 0, .2]); leg('front', 'chest', .75, [.28, .42, .15], [.2, .26, .26], [.28, .06, .3], [.42, 0, .38]);
+    limb('hips', [-.7, .2, 0], [-.3, .32, 0], .12, .23); limb('body', [-.32, .33, 0], [.08, .43, 0], .235, .265); limb('chest', [.08, .44, 0], [.3, .58, 0], .265, .2); limb('neck', [.3, .58, 0], [.5, .9, 0], .19, .115); limb('head', [.52, .97, 0], [.66, 1.01, 0], .11, .1, { k: .05 }); limb('head', [.7, .995, 0], [.84, .98, 0], .072, .05, { k: .05, tag: 'snout' }); limb('tail0', [-.8, .2, 0], [-.9, .17, 0], .04, .025);
+    both('ear', [.555, 1.045, .1], [.52, 1.03, .13], .02, .014, { k: .015 });
+    for (const s of ['L', 'R']) { const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], K = { k: .05, tag: 'flip' }; limb('hindU' + s, p(-.7, .2, .06), p(-.82, .16, .13), .085, .06, K); limb('hindD' + s, p(-.82, .16, .13), p(-.95, .06, .16), .06, .045, K); for (const q of [-.05, .03]) limb('hindF' + s, p(-.95, .05, .16), p(-.72, .024, .22 + q), .045, .024, K);
+      limb('frontU' + s, p(.27, .42, .14), p(.2, .26, .26), .11, .075, K); limb('frontD' + s, p(.2, .26, .26), p(.28, .06, .3), .075, .055, K); for (const q of [-.06, .05]) limb('frontF' + s, p(.26, .05, .3), p(.47, .026, .4 + q), .055, .026, K); }
+  },
+  paint([x, y, z], n, tag) { if (tag === 'flip' && y < .2) return rgb('#2e221b'); const c = blend(rgb('#5a3f2c'), rgb('#7d5b40'), noise(x * 8, y * 8, z * 8)); if (tag === 'snout') return x > .7 && Math.abs(y - .965) < .007 ? rgb('#231913') : blend(c, rgb('#9a7a5a'), .4); return blend(c, rgb('#a5835f'), smooth(-.1, -.9, n[1]) * .4); },
+});
+const giantOtter = () => species({
+  name: 'Giant otter', style: 'quad', dives: true, food: 'fish', foodSize: 1.2, swim: 1.2, float: .24, swimNeck: [.1, 0, .05], cell: .0165, melt: .06, speed: .7, stride: .5, duty: .6, lift: .06, flex: .7, crouch: .015, turnRate: 1.5, reach: .5, bob: .012, roll: .04, lie: .15, dip: .05, bend: [.7, 0, .2], rest: [.5, 0, -.3], sway: .14, tails: 4, tailRest: [-.1, 0, .05, .05],
+  eye: { from: [.66, .455, 0], dir: [.5, .3, 1], r: .014 }, nose: { at: [.835, .42, 0], r: .02, col: '#2a1a14' }, mouth: 'head', tip: [.84, .38, 0],
+  build({ addBone, limb, both, leg }) {
+    addBone('body', null, [0, .3, 0]); addBone('hips', 'body', [-.15, .3, 0]); addBone('chest', 'body', [.1, .3, 0]); addBone('neck', 'chest', [.38, .33, 0]); addBone('head', 'neck', [.56, .41, 0]); const T = [[-.46, .3], [-.68, .2], [-.88, .12], [-1.06, .08], [-1.24, .06]].map(p => [...p, 0]); for (let i = 0; i < 4; i++) addBone('tail' + i, i ? 'tail' + (i - 1) : 'hips', T[i]); addBone('earL', 'head', [.6, .49, -.07]); addBone('earR', 'head', [.6, .49, .07]);
+    leg('hind', 'hips', 0, [-.36, .27, .09], [-.26, .17, .12], [-.4, .06, .12], [-.33, 0, .12]); leg('front', 'chest', .75, [.3, .26, .09], [.23, .16, .11], [.28, .05, .11], [.35, 0, .11]);
+    limb('hips', [-.4, .29, 0], [-.12, .31, 0], .12, .14); limb('body', [-.14, .31, 0], [.12, .3, 0], .14, .135); limb('chest', [.1, .3, 0], [.36, .33, 0], .135, .115); limb('neck', [.36, .33, 0], [.56, .41, 0], .11, .095); limb('head', [.58, .435, 0], [.68, .43, 0], .09, .08, { w: 1.1, k: .04 }); limb('head', [.72, .41, 0], [.79, .4, 0], .058, .046, { w: 1.3, k: .04, tag: 'snout' }); both('ear', [.6, .5, .075], [.6, .51, .09], .024, .02, { k: .015 });
+    for (let i = 0; i < 4; i++) limb('tail' + i, T[i], T[i + 1], [.085, .06, .045, .034][i], [.06, .045, .034, .02][i], { w: [1.1, 1.4, 1.8, 2][i], k: .04 });
+    for (const s of ['L', 'R']) { const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], K = { k: .035, tag: 'leg' }; for (const [n, H, N, A, F, r] of [['hind', [-.36, .27, .08], [-.26, .17, .12], [-.4, .06, .12], [-.33, 0, .12], .085], ['front', [.3, .26, .08], [.23, .16, .11], [.28, .05, .11], [.35, 0, .11], .065]]) { limb(n + 'U' + s, p(...H), p(...N), r, r * .65, K); limb(n + 'D' + s, p(...N), p(...A), r * .65, .034, K); for (const q of [-.025, .025]) limb(n + 'F' + s, p(A[0], .03, A[2]), p(F[0] + .05, .02, F[2] + q), .032, .02, { k: .02, tag: 'foot' }); } }
+  },
+  paint([x, y, z], n, tag) { const c = blend(rgb('#4a2f20'), rgb('#6b4630'), noise(x * 14, y * 14, z * 14)); if (tag === 'foot') return rgb('#33211a'); return x > .4 && y < .385 && n[1] < .1 && noise(x * 12, y * 12, z * 12 + 5) > .34 ? rgb('#efdcae') : tag === 'snout' && y < .4 ? rgb('#dcc59a') : c; },
+});
+
 /* ===== moving: feet are planted in the world, legs are solved from them ===== */
 class Animal {
   /** pen: a Home, see game.js. mates: everybody in the pen; this one may be among them. */
   constructor(kind, pen, mates = [], s = 1) { // s: how much of its full size it has; a young one keeps to `mum`
-    Object.assign(this, { s, mum: null, k: kind, pen, mates, play: 0, grip: 0, perch: 0, rise: 0, fore: 0, climb: null, toy: null, path: [], yaw: rnd(2 * PI), v: 0, w: 0, phase: 0, t: rnd(9), now: 'walk', left: 6, walk: 0, eat: 0, sleep: 0, food: null, goal: null, bend: 0, swimT: 0, deep: 0, afloat: 0, blink: 2, look: 0, lookTo: 0 });
+    Object.assign(this, { s, mum: null, k: kind, pen, mates, play: 0, grip: 0, perch: 0, rise: 0, fore: 0, climb: null, toy: null, path: [], yaw: rnd(2 * PI), v: 0, w: 0, phase: 0, t: rnd(9), now: 'walk', left: 6, walk: 0, eat: 0, sleep: 0, food: null, goal: null, bend: 0, swimT: 0, base: 0, dive: 0, tipped: 0, deep: 0, afloat: 0, blink: 2, look: 0, lookTo: 0 });
     for (let i = 0; i < 20; i++) { [this.x, this.z] = pen.spot(); if (!this.crowded([this.x, this.z])) break; }
     this.feet = kind.legs.map(l => ({ p: this.out(l.toe[0], l.toe[2]), y: 0, sw: false }));
     this.go(this.roam()); this.m = kind.bones.map(() => ONE); if (!kind.sit) this.solveReach(); this.pose();
@@ -600,10 +685,10 @@ class Animal {
   out(x, z) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw); return [this.x + (c * x + s * z) * this.s, this.z + (c * z - s * x) * this.s]; }
   into(p) { const c = Math.cos(this.yaw), s = Math.sin(this.yaw), x = p[0] - this.x, z = p[1] - this.z; return [(c * x - s * z) / this.s, (s * x + c * z) / this.s]; }
   get reach() { return this.k.reach * this.s; }
-  go(goal) { this.goal = goal; this.path = this.pen.route([this.x, this.z], goal); }
+  go(goal) { this.goal = goal; this.path = this.pen.way([this.x, this.z], goal); }
   /** Out of the pen: walk through these places too, and wait at the last one. */
   stray(points) {
-    if (!this.pen.street) { const home = this.pen; this.start('idle'); this.now = 'walk'; this.path = home.route([this.x, this.z], points[0]); this.pen = { street: true, box: [-1e3, -1e3, 1e3, 1e3], route: (a, b) => [b], depth: (x, z) => home.depth(x, z), can: () => true, toys: [], deep: [] }; points = points.slice(1); }
+    if (!this.pen.street) { const home = this.pen; this.start('idle'); this.now = 'walk'; this.path = home.way([this.x, this.z], points[0]); this.pen = { street: true, box: [-1e3, -1e3, 1e3, 1e3], route: (a, b) => [b], way: (a, b) => [b], height: (x, z) => home.height(x, z), depth: (x, z) => home.depth(x, z), can: () => true, toys: [], deep: [] }; points = points.slice(1); }
     this.path.push(...points); this.goal = this.path.at(-1);
   }
   /** On the way home and there. */
@@ -618,7 +703,7 @@ class Animal {
   water(x, z) { return this.k.float ? this.k.float * 1.3 * this.pen.depth(x, z) : 0; }
   get canSwim() { return !!(this.k.float && this.pen.canSwim); }
   start(now) {
-    this.now = now; this.there = false; this.left = now === 'walk' ? 99 : now === 'swim' ? 22 : now === 'sleep' ? 11 : now === 'eat' ? 10 : now === 'play' ? 14 : 4 + Math.random() * 3; Object.assign(this, { toy: null, climb: null, grip: 0, perch: 0, rise: 0, fore: 0 });
+    this.now = now; this.there = false; this.left = now === 'walk' ? 99 : now === 'swim' ? 22 : now === 'sleep' ? 11 : now === 'eat' ? 10 : now === 'play' ? 14 : 4 + Math.random() * 3; Object.assign(this, { trip: 0, toy: null, climb: null, grip: 0, perch: 0, rise: 0, fore: 0 });
     if (now !== 'play') return this.go(now === 'walk' ? this.roam() : now === 'swim' ? this.lane() : this.rest()); // eating, resting and looking happen on the shore
     const l = this.pen.toys, t = this.toy = l[Math.random() * l.length | 0]; if (!t) return this.start('idle'); const [x, z] = centre(t);
     if (t.type === 'ball') { const b = ballOf(t); return this.go(this.reachBall(b)); }
@@ -632,7 +717,7 @@ class Animal {
     while (this.path.length > 1 && Math.hypot(this.path[0][0] - this.x, this.path[0][1] - this.z) < Math.min(.5, this.reach * .5)) this.path.shift();
     const last = this.path.length < 2, [ax_, az_] = this.path[0] || this.goal, gx = ax_ - this.x, gz = az_ - this.z, far = Math.hypot(gx, gz), roams = this.now === 'walk' || this.now === 'swim' || !!ball, ashore = roams || (this.there ||= last && far < this.reach * (this.climb ? .15 : .3)); // once there it stays, even if it drifts on a little
     if ((roams || !ashore) && this.sleep < .15 && this.eat < .15) {
-      let dx = gx, dz = gz, slow = 1; const near = roams && !ball && !this.pen.street ? this.mates.map(o => [o, Math.hypot(this.x - o.x, this.z - o.z), (this.reach + o.reach) * 1.15]).filter(([o, d, r]) => o !== this && d < r) : [];
+      let dx = gx, dz = gz, slow = 1; const P = this.pen, narrow = P.pool && !P.can(this.x, this.z) && !P.pool.can(this.x, this.z), near = roams && !ball && !P.street && !narrow ? this.mates.map(o => [o, Math.hypot(this.x - o.x, this.z - o.z), (this.reach + o.reach) * 1.15]).filter(([o, d, r]) => o !== this && d < r) : [];
       if (near.length) { // steer around the others, but never towards the fence
         dx /= far || 1; dz /= far || 1; for (const [o, d, r] of near) { const p = 2.2 * (1 - d / r), ax = (this.x - o.x) / (d || 1), az = (this.z - o.z) / (d || 1); dx += ax * p; dz += az * p; if (ax * Math.cos(this.yaw) - az * Math.sin(this.yaw) < -.4) slow = Math.min(slow, mix(.2, 1, d / r)); }
         if (!this.pen.can(this.x + dx * this.reach * 1.5, this.z + dz * this.reach * 1.5)) { dx = gx; dz = gz; } if (Math.random() < dt * .4) this.go(this.now === 'swim' ? this.lane() : this.roam());
@@ -648,7 +733,11 @@ class Animal {
     if (!ashore || this.climb >= 0 && this.climb !== null) this.left += dt;
     if (this.left <= 0) { const toy = this.pen.toys.length ? 'play' : 'idle', swim = this.canSwim ? 'swim' : 'eat'; this.start(this.now === 'walk' ? ['idle', 'eat', toy, toy, swim, this.canSwim ? 'swim' : 'idle', 'sleep'][Math.random() * 7 | 0] : 'walk'); }
     this.v += clamp(v - this.v, -k.speed * dt * 1.8, k.speed * dt * 1.4); this.w += clamp(w - this.w, -k.turnRate * dt * 3, k.turnRate * dt * 3);
-    this.deep = this.water(this.x, this.z); this.afloat = k.float ? smooth(.55, .95, this.deep / k.float) : 0; this.swimT += dt * (.35 + .65 * Math.min(1, this.v / (k.swim || 1)));
+    this.deep = this.water(this.x, this.z); { // up and down in a tank
+      const at = this.pen.pool && this.pen.zone(this.x, this.z); if (at === 'ramp') { const { foot, dir } = this.pen.ramp, side = ((this.z - foot[1]) * dir[0] - (this.x - foot[0]) * dir[1]) * Math.min(1, dt * 3); this.x += side * dir[1]; this.z -= side * dir[0]; } // keep to the middle of the ramp
+      if (this.now === 'swim' && at && at !== 'tank' && (this.trip += dt) < 60) this.left = 40; // the way there does not count
+      const h = this.pen.height(this.x, this.z), up = this.up = this.up === undefined ? h : this.up + clamp(h - this.up, -3 * dt, 3 * dt), can = this.pen.pool && this.afloat > .95 && this.now === 'swim' && this.pen.pool.can(this.x, this.z), want = can && Math.sin(this.t * .7 + this.reach * 9) > -.2 ? 1.5 : 0, v = clamp((want - this.dive) * 1.2, -.9, .9); this.dive = Math.max(0, this.dive + v * dt); this.tipped += (clamp(-v * .5, -.5, .5) * (this.dive > .02 ? 1 : 0) - this.tipped) * Math.min(1, dt * 4); this.base = up - this.dive; this.wet = at === 'tank' && up > this.pen.level - .02; }
+    this.afloat = k.float ? smooth(.55, .95, this.deep / k.float) : 0; this.swimT += dt * (.35 + .65 * Math.min(1, this.v / (k.swim || 1)));
     const go = dt * (1 - .9 * smooth(.06, .11, Math.max(...this.feet.map(f => f.stretch || 0)) / k.reach)); // the body waits for a leg that is at full reach
     this.yaw += this.w * go; const c = Math.cos(this.yaw), s = Math.sin(this.yaw); const [x0, z0, x1, z1] = this.pen.box, rim = Math.min(.3, k.reach * .5); this.x = clamp(this.x + c * this.v * this.s * go, x0 + rim, x1 - rim); this.z = clamp(this.z - s * this.v * this.s * go, z0 + rim, z1 - rim); // whatever happens, nobody leaves the pen
 
@@ -694,7 +783,7 @@ class Animal {
     const eye = this.blink < 0 || sleep > .5 ? .12 : 1; P['eye-1'] = P['eye1'] = [0, 0, 0, eye];
     const bite = this.meal === undefined ? 0 : t - this.meal, chew = Math.sin(bite * 7);
     // in water the body sinks to its floating line and tips with the slope of the shore
-    const sink = d => -Math.min(k.float || 0, this.water(...this.out(d, 0))), fore = sink(k.reach * .6), aft = sink(-k.reach * .6), slope = clamp((fore - aft) / (k.reach * 1.2), -.35, .35), stroke = this.swimT * 2 * PI;
+    const sink = d => -Math.min(k.float || 0, this.water(...this.out(d, 0))), fore = sink(k.reach * .6), aft = sink(-k.reach * .6), climb = this.pen.pool ? (this.pen.height(...this.out(k.reach * .5, 0)) - this.pen.height(...this.out(-k.reach * .5, 0))) / (k.reach * this.s) * (1 - sea) : 0, slope = clamp((fore - aft) / (k.reach * 1.2) + climb, -.75, .75) + this.tipped, stroke = this.swimT * 2 * PI;
     let y = -k.crouch * walk + k.bob * Math.cos(ph * 2) * walk + (fore + aft) / 2, x = 0, lean = 0, tuck = 0, sit = 0, e = eat;
     if (k.style === 'elephant') {
       const c = this.meal === undefined ? 0 : bite % 4.6 / 4.6, curl = eat * smooth(.22, .5, c) * smooth(.95, .72, c), down = eat * (1 - curl);
@@ -725,7 +814,7 @@ class Animal {
     const mouth = k.sit && at(this.m[k.bone.head], k.tip); if (mouth) this.reachPoint = [mouth[0] + .06 * k.reach, mouth[1] - .04 * k.reach, 0];
     k.legs.forEach((l, i) => {
       const f = this.feet[i], [fx, fz] = this.into(f.p), s = Math.sign(l.toe[2]), hip = at(this.m[l.parent], l.hip);
-      let toe = [fx + tuck * k.reach * .33, f.y - this.water(...f.p), fz + tuck * s * (l.front ? 0 : .075) * k.reach]; const foot = sub(l.ankle, l.toe), flat = Math.atan2(foot[1], foot[0]), long = len(sub(l.ankle, l.hip));
+      let toe = [fx + tuck * k.reach * .33, f.y - this.water(...f.p) + (this.pen.pool ? (this.pen.height(...f.p) - (this.up || 0)) / this.s : 0), fz + tuck * s * (l.front ? 0 : .075) * k.reach]; const foot = sub(l.ankle, l.toe), flat = Math.atan2(foot[1], foot[0]), long = len(sub(l.ankle, l.hip));
       // heel comes up as the foot falls behind, toes hang while it swings; lying down puts the whole foot on the ground
       const back = clamp((l.toe[0] - fx) / k.reach, 0, .6), la = (f.sw ? -.75 * Math.sin(PI * f.q) * (1 - f.q * .5) : 0) * (.4 + .6 * walk) * k.flex - back * .55 * k.flex + tuck * (PI - .22 - flat);
       let a = la; const go = (to, turned, w) => { toe = toe.map((v, i) => mix(v, to[i], w)); a = mix(a, turned, w); };
@@ -739,10 +828,51 @@ class Animal {
       let pole = add(u0, rest, -dot(u0, rest)); pole = add(add(norm(pole), [0, 0, s], tuck * .7 + sit * .6), [0, l.front ? -1 : 0, 0], sit * 1.6); pole = norm(add(pole, dir, -dot(pole, dir)));
       const knee = add(add(hip, dir, along), pole, out);
       this.m[l.b] = align(u0, sub(knee, hip), l.hip, hip); this.m[l.b + 1] = align(d0, sub(ankle, knee), l.knee, knee); this.m[l.b + 2] = turn(l.toe, [0, 0, a], toe);
-      f.stretch = Math.hypot(toe[0] - fx, toe[1] - f.y, toe[2] - fz) * (1 - tuck) * (1 - sit) * (this.climb >= 0 && this.climb !== null ? 0 : 1) * (this.deep || this.water(...f.p) ? 0 : 1); // how far a foot on dry land is off its spot
+      f.stretch = Math.hypot(toe[0] - fx, toe[1] - f.y, toe[2] - fz) * (1 - tuck) * (1 - sit) * (this.climb >= 0 && this.climb !== null ? 0 : 1) * (this.deep || this.water(...f.p) || this.pen.pool && (this.base || this.pen.height(...f.p)) ? 0 : 1); // how far a foot on flat, dry land is off its spot
     });
   }
 }
-const MAKERS = [elephant, giraffe, zebra, lion, tiger, tapir, komodo, orangutan, polarBear, penguin, panda, redPanda, rhino, cheetah, gorilla, jaguar, brownBear, wolf, snowLeopard, reindeer, hippo, ostrich, tortoise, crocodile, flamingo, bison, moose, arcticFox]; // same order as KINDS in game.js
+/** Who lives in a tank. x, z and yaw as for all animals; `y` is the height of the body's middle, `base` where the model stands. */
+class Swimmer extends Animal {
+  constructor(...a) { super(...a); Object.assign(this, { pitch: 0, bankT: 0, air: 6 + Math.random() * 12, jump: null, wantY: 0, sped: 1 }); this.deepen(); this.base = this.y = this.wantY; this.start('walk'); this.pose(); }
+  solveReach() {}
+  get canSwim() { return false; }
+  get high() { return (this.pen.level || 0) - this.k.top * this.s * 1.15; }
+  get lowest() { return (this.pen.level || 0) - DEPTH + this.k.top * this.s * 1.3 + .1; }
+  deepen() { this.wantY = this.k.low && Math.random() < .8 ? this.lowest : mix(this.lowest, this.high, Math.random()); }
+  start(now) {
+    this.now = now === 'sleep' || now === 'swim' || now === 'idle' ? 'walk' : now; this.there = false; this.left = this.now === 'walk' ? 14 : 9; const t = this.now === 'play' && this.pen.toys[Math.random() * this.pen.toys.length | 0]; if (this.now === 'play' && !t) return this.start('walk');
+    this.deepen(); if (this.now === 'eat') this.wantY = this.high; if (t) { this.toy = t; if (t.type === 'hoop') this.wantY = this.high; const [x, z] = centre(t); return this.go(this.pen.near(x, z)); } this.go(this.roam());
+  }
+  step(dt) {
+    const k = this.k, P = this.pen; this.t += dt; this.left -= dt; this.blink -= dt; if (this.blink < -.14) this.blink = 2 + Math.random() * 5;
+    if (!P.cells.length) return this.pose(); // the tank is gone
+    while (this.path.length > 1 && Math.hypot(this.path[0][0] - this.x, this.path[0][1] - this.z) < .8) this.path.shift();
+    const [gx, gz] = this.path[0] || this.goal, dx = gx - this.x, dz = gz - this.z, far = Math.hypot(dx, dz);
+    if (k.air) { this.air -= dt; if (this.air < 0) this.wantY = this.high + k.top * this.s * .45; if (this.air < -3) { this.air = 12 + Math.random() * 14; this.deepen(); } } // up to breathe
+    if (this.path.length < 2 && far < this.reach * .7 + .3) { if (this.now === 'play' && this.left > 0 || this.now === 'eat' && this.left > 0) { const t = this.now === 'play' ? centre(this.toy) : this.goal, a = Math.random() * 6.3; this.path = [P.near(t[0] + Math.cos(a) * 2, t[1] + Math.sin(a) * 2)]; } else this.start(Math.random() < .3 && P.toys.length ? 'play' : 'walk'); }
+    else if (this.left < -12) this.start('walk');
+    let a = wrap(Math.atan2(-dz, dx) - this.yaw), slow = 1;
+    for (const o of this.mates) if (o !== this && o.y !== undefined) { const u = this.x - o.x, w = this.z - o.z, d = Math.hypot(u, w), r = (this.reach + o.reach) * .85, h = Math.abs(this.y - o.y); if (d > r || h > (k.top + o.k.top) * 1.6 || this.jump) continue; const side = wrap(Math.atan2(-w, u) - this.yaw), push = 1 - d / r; a = clamp(a + Math.sign(side || 1) * push * 1.6, -PI, PI); this.wantY = clamp(this.wantY + (this.y >= o.y ? 1 : -1) * push * dt * 3, this.lowest, this.high); if (Math.abs(side) > 1.9) slow = Math.min(slow, .35 + .65 * d / r); }
+    const cos = Math.cos(this.yaw), sin = Math.sin(this.yaw), run = 3 + this.reach * 1.5;
+    if (k.jumps && this.s === 1 && !this.jump && this.t > (this.nextJump ||= this.t + 6 + Math.random() * 20) && this.y > this.high - .5 && this.v > k.speed * .5 && P.clear([this.x, this.z], [this.x + cos * run, this.z - sin * run]) && P.can(this.x + cos * run, this.z - sin * run)) { this.jump = { v: 4.4 + Math.random() }; this.nextJump = 0; }
+    const speed = this.jump ? 2.6 : k.speed * (this.now === 'eat' ? .5 : this.now === 'play' ? 1.15 : .8) * smooth(2.4, .3, Math.abs(a)) * slow + .12 * k.speed; this.v += clamp(speed - this.v, -2 * dt, 1.6 * dt * (this.jump ? 4 : 1));
+    this.w += clamp((this.jump ? 0 : clamp(a * 1.5, -k.turnRate, k.turnRate)) - this.w, -k.turnRate * dt * 3, k.turnRate * dt * 3); this.yaw += this.w * dt;
+    const ok = (x, z) => P.can(x, z), x = this.x + cos * this.v * this.s ** .5 * dt, z = this.z - sin * this.v * this.s ** .5 * dt;
+    if (ok(x, z)) { this.x = x; this.z = z; } else if (!ok(this.x, this.z)) { const [u, w] = P.near(this.x, this.z), d = Math.hypot(u - this.x, w - this.z) || 1, m = Math.min(d, dt); this.x += (u - this.x) / d * m; this.z += (w - this.z) / d * m; } else { if (ok(x, this.z)) this.x = x; else if (ok(this.x, z)) this.z = z; this.v *= 1 - 2 * dt; if (Math.random() < dt) this.go(this.roam()); }
+    let vy; if (this.jump) { vy = this.jump.v; this.jump.v -= 9.8 * dt; if (this.jump.v < 0 && this.y < this.high - .3) { this.jump = null; this.wantY = this.high - .6; } } else vy = clamp((this.wantY - this.y) * .9, -.55 * k.speed, .5 * k.speed);
+    this.vy = this.jump ? vy : mix(this.vy || 0, vy, Math.min(1, dt * 3)); this.y = Math.max(this.lowest, this.y + this.vy * dt); this.base = this.y;
+    const ease = (n, to, q) => this[n] += (to - this[n]) * Math.min(1, dt * q); ease('pitch', clamp(Math.atan2(this.vy, Math.max(this.v, .6)), -1, 1), this.jump ? 9 : 3); ease('bankT', -this.w / k.turnRate * k.bank, 3); this.swimT += dt * k.beat * (.35 + .9 * this.v / k.speed); this.pose();
+  }
+  pose() {
+    const { k } = this, P = {}, s = (this.swimT || 0) * 2 * PI, eye = this.blink < 0 ? .12 : 1; P['eye-1'] = P['eye1'] = [0, 0, 0, eye]; const bend = clamp((this.w || 0) / k.turnRate, -1, 1) * .16; P.body = [this.bankT || 0, 0, this.pitch || 0];
+    if (k.wave === 'up' || k.wave === 'side') { const up = k.wave === 'up'; for (let i = 0; i < 4; i++) { const q = k.amp * (.45 + i * .3) * Math.sin(s - i * .8); P['tail' + i] = up ? [0, -bend, q] : [0, q - bend, 0]; } P.head = up ? [0, bend, -.35 * k.amp * Math.sin(s + .6)] : [0, bend - .3 * k.amp * Math.sin(s + .9), 0]; const f = .12 * Math.sin(s * .5); P.finL = [f, 0, 0]; P.finR = [-f, 0, 0]; }
+    else if (k.wave === 'wing') { const a = k.round ? .28 : .42, q = a * Math.sin(s), e = a * 1.1 * Math.sin(s - .9); P.wingL = [q, 0, 0]; P.wingR = [-q, 0, 0]; P.endL = [e, 0, 0]; P.endR = [-e, 0, 0]; for (let i = 0; i < 3; i++) P['tail' + i] = [0, -bend + .06 * Math.sin(s * .5 - i), .05 * Math.sin(s - i)]; }
+    else { const q = .55 * Math.sin(s), f = .3 * Math.cos(s); P.finL = [q, -f, .3 * Math.cos(s)]; P.finR = [-q, f, .3 * Math.cos(s)]; const b = .2 * Math.sin(s + 1); P.backL = [b, bend, 0]; P.backR = [-b, bend, 0]; P.head = [0, bend * 2, -.5 * (this.pitch || 0)]; }
+    k.bones.forEach((b, i) => { const m = turn(b.joint, P[b.n]); this.m[i] = i ? mul(this.m[b.parent], m) : m; });
+  }
+}
+const LIVE = (k, ...a) => new (k.wave ? Swimmer : Animal)(k, ...a);
+const MAKERS = [elephant, giraffe, zebra, lion, tiger, tapir, komodo, orangutan, polarBear, penguin, panda, redPanda, rhino, cheetah, gorilla, jaguar, brownBear, wolf, snowLeopard, reindeer, hippo, ostrich, tortoise, crocodile, flamingo, bison, moose, arcticFox, dolphin, seaLion, seaTurtle, orca, reefShark, manta, riverDolphin, giantOtter, arapaima, manatee, stingray]; // same order as KINDS in game.js
 /** The look of young ones, and of females where the second value is true. */
 const PLAIN = { Lion: true, Moose: true, Elephant: false, Reindeer: false }, plain = i => { bare = true; try { return MAKERS[i](); } finally { bare = false; } };

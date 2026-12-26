@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Zoo</title>
-<meta name="claude:search" content="A zoo building game in the style of the classic angled zoo tycoon games. Choose a size and a terrain, lay paths, fence and decorate pens with water, trees and toys, hire zookeepers, and keep twenty-eight kinds of land animals happy. Reach five stars.">
+<meta name="claude:search" content="A zoo building game in the style of the classic angled zoo tycoon games. Choose a size and a terrain, lay paths, fence and decorate pens with water, trees and toys, hire zookeepers, and keep thirty-nine kinds of land, sea and river animals happy. Reach five stars.">
 <style>
 @font-face{font-family:Nunito;src:url(fonts/nunito.woff2) format("woff2");font-weight:200 1000;font-display:swap}
 @font-face{font-family:Bungee;src:url(fonts/bungee.woff2) format("woff2");font-display:swap}
@@ -30,7 +30,7 @@ canvas{display:block;touch-action:none;cursor:grab;image-rendering:pixelated}
 .set[hidden],#card[hidden]{display:none}
 .set small{font-size:12px;opacity:.85}
 .set i{width:22px;height:12px;border-radius:4px;border:1px solid #0004}
-.savanna{background:#cdb868}.jungle{background:#55903d}.forest{background:#94bd58}.snow{background:#fff}.water{background:#1f6fa0}.sand{background:#e6d19a}.mud{background:#6d4d32}
+.savanna{background:#cdb868}.jungle{background:#55903d}.forest{background:#94bd58}.snow{background:#fff}.water{background:#1f6fa0}.tank{background:linear-gradient(#bfeaf5 30%,#2f9fc4 30%)}.sand{background:#e6d19a}.mud{background:#6d4d32}
 .side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
 @media (max-width:429px){#tools button,#speed button{min-width:44px;padding:5px 2px}#bottom .row{gap:6px}}
 @media (max-width:379px){.side button{min-width:44px;padding:5px 1px}.board{min-width:130px;padding:8px 10px}}
@@ -48,7 +48,7 @@ canvas{display:block;touch-action:none;cursor:grab;image-rendering:pixelated}
 #mark{position:absolute;left:0;top:0;width:0;height:0;border:11px solid transparent;border-top:14px solid var(--led);border-bottom:0;filter:drop-shadow(0 1px 1px #000)}#mark[hidden]{display:none}
 .names{display:flex;gap:6px;overflow-x:auto;align-items:center;font-size:14px}.names .act{flex:none;min-height:44px}.names b{flex:none;min-width:58px}.act.ill{color:var(--bad)}
 .stat{display:flex;gap:8px;align-items:center;font-size:13px}.stat b{width:50px}.stat .bar{flex:1}#card .stat small{width:26px;text-align:right}#card .fine{color:var(--good)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}.grid .act{padding:6px 2px}.facts{display:grid;gap:4px;font-size:14px}.facts div{display:flex;gap:8px}.facts b{flex:none;width:84px}#sub2{max-width:100%;overflow-x:auto}#sub2 button{flex:none}
+.names.all{flex-wrap:wrap}.names.all{flex-wrap:wrap}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:8px}.grid .act{padding:6px 2px}.facts{display:grid;gap:4px;font-size:14px}.facts div{display:flex;gap:8px}.facts b{flex:none;width:84px}#sub2{max-width:100%;overflow-x:auto}#sub2 button{flex:none}
 .snip{position:absolute;top:-12px;width:9px;height:13px;animation:fall 2.4s ease-in forwards}@keyframes fall{to{transform:translateY(105vh) rotate(720deg)}}
 .act.warn{background:#b3261e;color:#fff}.act.go{background:#1f7a3a;color:#fff}
 #card footer{flex-wrap:wrap}#card footer .act{flex:1;min-width:140px}

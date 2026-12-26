@@ -2,7 +2,7 @@
 'use strict';
 const LAND = [-52, -41, 52, 41], TEX = 16; // metres; texture pixels per metre
 const PAL = (o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.map(rgb)])))({ grass: ['#5f8f3a', '#7fae4a', '#94bd58'], desert: ['#cfae72', '#dcc088', '#e8d3a2'], dry: ['#b8a052', '#cdb868', '#dccb84'], dirt: ['#a97e50', '#bb9162', '#c8a374'], jungle: ['#3f7432', '#55903d', '#6da84a'], snow: ['#d3e2ee', '#e9f2f8', '#ffffff'], stone: ['#c9b48c', '#d9c6a0', '#e5d6b5'], planks: ['#8f6a42', '#a57c50', '#b98f60'], sand: ['#dcc387', '#e6d19a', '#f0deb0'], mud: ['#5b3f28', '#6d4d32', '#7d5b3d'], mortar: ['#a89168'], water: ['#3f9fc4', '#1f6fa0', '#3f8f8a', '#23605f'], shore: ['#8a7145', '#bfe3f2'] });
-/** Paint part of the ground (in metres) as texture pixels. Alpha 128 marks water. */
+/** Paint part of the ground (in metres) as texture pixels. Alpha 128 marks water, 0 the hole of a tank. */
 function ground(zoo, x0, z0, x1, z1) {
   const i0 = Math.max(0, Math.floor((x0 - LAND[0]) * TEX)), j0 = Math.max(0, Math.floor((z0 - LAND[1]) * TEX)), W = Math.min((LAND[2] - LAND[0]) * TEX, Math.ceil((x1 - LAND[0]) * TEX)) - i0, H = Math.min((LAND[3] - LAND[1]) * TEX, Math.ceil((z1 - LAND[1]) * TEX)) - j0, px = new Uint8Array(W * H * 4);
   const soil = (x, z) => x < 0 || z < 0 || x >= COLS || z >= ROWS ? 0 : zoo.wild[z * COLS + x] ? 1 : zoo.soil[z * COLS + x], wet = (x, z) => soil(x, z) === 1 ? 1 : 0; let pen, tile = -1, near = false;
@@ -17,11 +17,12 @@ function ground(zoo, x0, z0, x1, z1) {
       const land = pen ? pen.land : zoo.terrain, icy = land === 'snow';
       c = icy ? three(PAL.snow) : land === 'savanna' ? blend(three(PAL.dry), three(PAL.dirt), smooth(.45, .58, noise(x * .33 + 9, z * .33) + fine * .08)) : pen ? blend(three(land === 'forest' ? PAL.grass : PAL.jungle), three(PAL.dirt), smooth(.6, .7, noise(x * .5 + 3, z * .5) + fine * .07)) : three(PAL[land]);
       if (near) {
-        const w1 = (noise(x * 1.3, z * 1.3, 8) - .5) * .9, w2 = (noise(x * 1.3 + 40, z * 1.3, 8) - .5) * .9, s = soil(Math.floor((x + w1 - WEST) / TILE), Math.floor((z + w2 - NORTH) / TILE)); if (s > 1 && pen) c = three(s === 2 ? PAL.sand : PAL.mud);
+        const w1 = (noise(x * 1.3, z * 1.3, 8) - .5) * .9, w2 = (noise(x * 1.3 + 40, z * 1.3, 8) - .5) * .9, s = soil(Math.floor((x + w1 - WEST) / TILE), Math.floor((z + w2 - NORTH) / TILE)); if (s > 1 && s !== TANK && pen) c = three(s === 2 ? PAL.sand : PAL.mud);
         const u = (x - WEST) / TILE - .5, v = (z - NORTH) / TILE - .5, X = Math.floor(u), Z = Math.floor(v), f = u - X, g = v - Z, d = (wet(X, Z) * (1 - f) + wet(X + 1, Z) * f) * (1 - g) + (wet(X, Z + 1) * (1 - f) + wet(X + 1, Z + 1) * f) * g + (noise(x * 1.1, z * 1.1, 8) - .5) * .2, k = land === 'jungle' || land === 'forest' ? 2 : 0;
         if (d > .47) { c = blend(PAL.water[k], PAL.water[k + 1], smooth(.5, 1, d)); a = 128; } else if (d > .36) c = blend(c, PAL.shore[icy ? 1 : 0], smooth(.36, .46, d));
       }
     }
+    if (pen && soil(tx, tz) === TANK) a = 0;
     for (let k = 0; k < 3; k++) px[q + k] = clamp(c[k] * 255, 0, 255); px[q + 3] = a;
   }
   return { i: i0, j: j0, W, H, px };
@@ -55,10 +56,14 @@ function garden(g) {
   const swing = (x, z) => { for (const s of [-1, 1]) { beam([x - .55, 0, z + s * .85], [x, 2.3, z + s * .7], .07); beam([x + .55, 0, z + s * .85], [x, 2.3, z + s * .7], .07); } beam([x, 2.3, z - .85], [x, 2.3, z + .85], .08); };
   const scratch = (x, z) => { beam([x, 0, z], [x + .1, 1.55, z], .2, '#9a7148'); for (let i = 0; i < 5; i++) g.limb([x + .02, .35 + i * .22, z], [x + .025, .45 + i * .22, z], .215, .215, W('#d8c090'), 9); };
   const ice = (x, z) => { g.box(x, 0, z, .8, .62, .7, W('#bfe6f5')); g.box(x + .08, .62, z - .04, .5, .18, .44, W('#e6f7fd')); g.ball([x - .1, .35, z + .36], [.09, .05, .04], W('#7fa6bd'), 0, 6); };
-  return { bush, pine, log, shelter, frame, swing, scratch, ice, frond, acacia, tree, palm, fern, tuft, rock, wood, wire, wall, bamboo };
+  return { g, bush, pine, log, shelter, frame, swing, scratch, ice, frond, acacia, tree, palm, fern, tuft, rock, wood, wire, wall, bamboo };
 }
 /** One of everything that can be placed, standing at the origin. Two versions of each, made once. */
 const MAKE = {
+  coral: (o, v) => { const hue = ['#e8705f', '#f2a63c', '#c76bb0', '#f4d9c0']; o.g.ball([0, .2, 0], [.6, .4, .55], rgb('#8d8577'), 0, 7); o.g.ball([.35, .12, .3], [.35, .28, .32], rgb('#a0978a'), 0, 6); for (let i = 0; i < 9; i++) { const a = i * 2.4 + v, r = .12 + i * .045, x = Math.cos(a) * r, z = Math.sin(a) * r, c = rgb(hue[(i + v) % 4]); for (let k = 0; k < 3; k++) o.g.limb([x, .35, z], [x + rnd(-.22, .22), rnd(.65, 1.05), z + rnd(-.22, .22)], .06, .035, c, 5); } },
+  weed: o => { for (let i = 0; i < 11; i++) { let p = [rnd(-.6, .6), 0, rnd(-.6, .6)]; const h = rnd(.9, 1.9), c = shade(rgb(i % 2 ? '#4f8f3a' : '#7a9a35'), rnd(.85, 1.1)), a = rnd(6); for (let k = 1; k < 5; k++) { const q = [p[0] + .1 * Math.sin(k * 1.7 + a), h * k / 4, p[2] + .1 * Math.cos(k * 1.7 + a)]; o.g.limb(p, q, .06, k === 4 ? .015 : .055, c, 4); p = q; } } },
+  hoop: o => { for (let i = 0; i < 16; i++) { const p = q => [Math.cos(q / 8 * PI) * .75, 1.35 + Math.sin(q / 8 * PI) * .75, 0]; o.g.limb(p(i), p(i + 1), .06, .06, rgb(i % 4 < 2 ? '#e8443a' : '#ffffff'), 6); } for (const s of [-1, 1]) { o.g.limb([s * .75, 1.35, 0], [s * .75, 0, 0], .035, .035, rgb('#dfe7ec'), 5); o.g.ball([s * .75, .03, 0], [.24, .13, .24], rgb('#f7c531'), 0, 7); } },
+  bubbles: o => { o.g.ball([0, .1, 0], [.4, .25, .4], rgb('#9aa3a8'), 0, 7); for (let i = 0; i < 26; i++) { const y = .3 + i * .1, r = .05 + i * .008; o.g.ball([Math.sin(i * 2.4) * r * 1.8, y, Math.cos(i * 2.4) * r * 1.8], .035 + (i % 3) * .018, rgb('#e6f8ff'), 0, 5); } },
   acacia: (o, v) => o.acacia(0, 0, .8 + v * .12), thorn: o => o.bush(0, 0, .95, '#6b6a35', '#b5a857'), tallgrass: o => { for (let i = 0; i < 9; i++) o.tuft(rnd(-.7, .7), rnd(-.7, .7), rnd(.7, 1), rgb('#c2ac54')); },
   palm: (o, v) => o.palm(0, 0, 2.7 + v * .7), fig: (o, v) => o.tree(0, 0, .85 + v * .1), fern: o => { o.fern(-.2, .1, .9); o.fern(.45, -.35, .6, '#5da03c'); },
   oak: (o, v) => o.tree(0, 0, .72 + v * .1), bamboo: o => o.bamboo(0, 0), berry: o => o.bush(0, 0, .95, '#3a6e2c', '#7fb347', '#c43a4b'),
@@ -70,12 +75,43 @@ const made = new Map(), model = (type, v = 0) => { const key = type + v; if (!ma
 const stamp = (g, m, x, z, [c, d] = [1, 0]) => { const n = g.n; for (let i = 0; i < m.v.length; i += 9) g.v.push(m.v[i] * c - m.v[i + 2] * d + x, m.v[i + 1], m.v[i] * d + m.v[i + 2] * c + z, m.v[i + 3] * c - m.v[i + 5] * d, m.v[i + 4], m.v[i + 3] * d + m.v[i + 5] * c, m.v[i + 6], m.v[i + 7], m.v[i + 8]); for (const b of m.b) g.b.push(b); for (const i of m.i) g.i.push(i + n); };
 const HUNTED = new Set(['Lion', 'Tiger', 'Orangutan', 'Cheetah', 'Gorilla', 'Jaguar', 'Brown bear', 'Grey wolf', 'Snow leopard', 'Crocodile', 'Arctic fox']); // these get a high wire fence
 const wired = p => p.animals.some(a => HUNTED.has(KINDS[a.kind].name));
+const DEEP = rgb('#1f7fa3');
+/** The sides of a pen's tank, tile by tile: [x, z of the tile, a, b towards the outside], in metres from the middle of the tile. */
+const tankSides = (zoo, p) => { const wet = (x, z) => x >= p.x0 && z >= p.z0 && x <= p.x1 && z <= p.z1 && zoo.soil[z * COLS + x] === TANK, l = []; for (const [x, z] of zoo.tiles(p)) if (wet(x, z)) for (const [a, b] of SIDES) if (!wet(x + a, z + b)) l.push([x, z, a, b]); return l; };
+/** Floor, walls, posts and ramp of a tank. */
+function basin(zoo, p, g) {
+  const LEVEL = zoo.levelOf(p), FLOOR = LEVEL - DEPTH, RIM = LEVEL + .18, floor = blend(rgb('#e9d9a6'), DEEP, .5), ramp = zoo.rampOf(p), steel = rgb('#dfe7ec'), stone = rgb('#b9b2a4');
+  for (const [x, z, i] of zoo.tiles(p)) if (zoo.soil[i] === TANK) { const [cx, cz] = middle(x, z), c = shade(floor, .94 + .1 * hash(x, z, 7)); g.quad([cx - 1, FLOOR, cz - 1], [cx - 1, FLOOR, cz + 1], [cx + 1, FLOOR, cz + 1], [cx + 1, FLOOR, cz - 1], c, [0, 1, 0]); }
+  for (const [x, z, a, b] of tankSides(zoo, p)) {
+    const [cx, cz] = middle(x, z), at = (s, y, o = 1) => [cx + a * o - b * s, y, cz + b * o + a * s], wall = blend(rgb('#cfe6ea'), DEEP, .55); g.quad(at(-1, FLOOR), at(1, FLOOR), at(1, 0), at(-1, 0), wall, [-a, .4, -b]);
+    g.box(cx + a * .93, 0, cz + b * .93, a ? .14 : 2, .16, b ? .14 : 2, stone); // the stone foot under the glass
+    if (!LEVEL) continue;
+    const open = ramp && x === ramp.tile[0] + ramp.dir[0] && z === ramp.tile[1] + ramp.dir[1] && a === -ramp.dir[0] && b === -ramp.dir[1]; if (!open) g.box(cx + a * .95, RIM - .07, cz + b * .95, a ? .1 : 2, .08, b ? .1 : 2, steel);
+    for (const s of [-1, 1]) g.box(cx + a * .95 - b * s * .96, .16, cz + b * .95 + a * s * .96, .08, RIM - .2, .08, steel);
+  }
+  if (ramp && !LEVEL) { // a beach that slopes down into the water
+    const [x, z] = ramp.top, [a, b] = ramp.dir, at = (u, s, y) => [x + a * u - b * s, y, z + b * u + a * s], c = rgb('#e6d19a'); g.quad(at(-1.1, -.9, .03), at(-1.1, .9, .03), at(.05, .95, .03), at(.05, -.95, .03), c, [0, 1, 0]); g.quad(at(0, -.95, .18), at(0, .95, .18), at(.25, .95, .02), at(.25, -.95, .02), c, [0, 1, 0]); g.quad(at(.2, -.95, .02), at(.2, .95, .02), at(1.9, .8, -1.1), at(1.9, -.8, -1.1), shade(c, .95), [a * .5, .85, b * .5]);
+  } else if (ramp) {
+    const [x, z] = ramp.foot, [a, b] = ramp.dir, at = (u, s, y) => [x + a * u - b * s, y, z + b * u + a * s], c = rgb('#c9b48c');
+    for (let i = 0; i < 6; i++) { const u = i / 3, v = (i + 1) / 3, h = LEVEL * i / 6, k = LEVEL * (i + 1) / 6; g.quad(at(u, -.8, h), at(u, .8, h), at(v, .8, k), at(v, -.8, k), shade(c, i % 2 ? .93 : 1.04), norm([-a * .6, 1, -b * .6])); for (const s of [-.8, .8]) g.quad(at(u, s, 0), at(v, s, 0), at(v, s, k), at(u, s, h), shade(stone, .85), [-b * Math.sign(s), .2, a * Math.sign(s)]); }
+  }
+}
+/** The water of a tank and its glass, drawn see-through over everything else: [mesh] or nothing. */
+function waterMesh(zoo, p) {
+  const LEVEL = zoo.levelOf(p), RIM = LEVEL + .18, g = new Mesh(), c = p.animals.some(a => KINDS[a.kind].land === 'fresh') ? rgb('#4a9a86') : rgb('#3aa3cf');
+  if (LEVEL) for (const [x, z, a, b] of tankSides(zoo, p)) { const [cx, cz] = middle(x, z), at = (s, y) => [cx + a * .97 - b * s, y, cz + b * .97 + a * s]; g.quad(at(-1, 0), at(1, 0), at(1, LEVEL), at(-1, LEVEL), c, [a, 0, b]); g.quad(at(-1, LEVEL), at(1, LEVEL), at(1, RIM), at(-1, RIM), [1, 1, 1], [a, 0, b]); }
+  for (const [x, z, i] of zoo.tiles(p)) if (zoo.soil[i] === TANK) { const [cx, cz] = middle(x, z); g.quad([cx - 1, LEVEL, cz - 1], [cx - 1, LEVEL, cz + 1], [cx + 1, LEVEL, cz + 1], [cx + 1, LEVEL, cz - 1], c, [0, 1, 0]); }
+  return g.i.length ? g : null;
+}
 /** Fence, gate and everything placed in one pen. The same pen always looks the same. */
 function penMesh(zoo, p) {
   seed = 7 + p.x0 * 311 + p.z0 * 9973; const g = new Mesh(), o = garden(g), e = .1, [x0, z0, x1, z1] = boxOf(p).map((v, i) => i < 2 ? v + e : v - e), high = p.land !== 'snow' && wired(p), rail = p.land === 'snow' ? o.wall : high ? o.wire : o.wood;
-  for (const [a, b, c, d] of [[x0, z0, x1, z0], [x1, z0, x1, z1], [x1, z1, x0, z1], [x0, z1, x0, z0]]) rail(a, b, c, d);
-  if (p.door) { const [i, x, z] = p.door, [a, b] = middle(i % COLS, i / COLS | 0), [c, d] = middle(x, z), mx = (a + c) / 2, mz = (b + d) / 2, side = b === d, h = high ? 2.3 : 1.4, col = rgb('#7f3d2b'); g.box(mx, .06, mz, side ? .26 : 1.3, h, side ? 1.3 : .26, col); g.box(mx, h * .45, mz, side ? .34 : 1.1, .12, side ? 1.1 : .34, rgb('#e0b45a')); } // the keeper's gate
-  for (const t of p.things) if (t.type !== 'ball') stamp(g, model(t.type, hash(t.x, t.z, 4) > .5 ? 1 : 0), ...centre(t));
+  // the glass of a tank is the fence where it stands at the edge
+  const W = p.x1 - p.x0 + 1, H = p.z1 - p.z0 + 1, LEVEL = zoo.levelOf(p), wet = (x, z) => LEVEL > 0 && zoo.soil[z * COLS + x] === TANK, along = (n, isWet, line) => { for (let i = 0; i < n;) { let j = i; while (j < n && isWet(j) === isWet(i)) j++; if (!isWet(i)) line(i ? i * TILE - e : 0, j < n ? j * TILE - e : n * TILE - 2 * e); i = j; } };
+  along(W, i => wet(p.x0 + i, p.z0), (a, b) => rail(x0 + a, z0, x0 + b, z0)); along(H, i => wet(p.x1, p.z0 + i), (a, b) => rail(x1, z0 + a, x1, z0 + b)); along(W, i => wet(p.x0 + i, p.z1), (a, b) => rail(x0 + b, z1, x0 + a, z1)); along(H, i => wet(p.x0, p.z0 + i), (a, b) => rail(x0, z0 + b, x0, z0 + a));
+  basin(zoo, p, g);
+  if (p.door && zoo.soil[p.door[2] * COLS + p.door[1]] !== TANK) { const [i, x, z] = p.door, [a, b] = middle(i % COLS, i / COLS | 0), [c, d] = middle(x, z), mx = (a + c) / 2, mz = (b + d) / 2, side = b === d, h = high ? 2.3 : 1.4, col = rgb('#7f3d2b'); g.box(mx, .06, mz, side ? .26 : 1.3, h, side ? 1.3 : .26, col); g.box(mx, h * .45, mz, side ? .34 : 1.1, .12, side ? 1.1 : .34, rgb('#e0b45a')); } // the keeper's gate
+  for (const t of p.things) if (t.type !== 'ball') { const n = g.n; stamp(g, model(t.type, hash(t.x, t.z, 4) > .5 ? 1 : 0), ...centre(t)); const up = t.type === 'hoop' ? LEVEL + .001 : THINGS[t.type].tank ? LEVEL - DEPTH : 0; if (up) for (let i = n; i < g.n; i++) { g.v[i * 9 + 1] += up; if (up < 0) for (let k = 0; k < 3; k++) g.v[i * 9 + 6 + k] = mix(g.v[i * 9 + 6 + k], DEEP[k], .4); } }
   if (p.land !== 'snow') { const c = rgb({ savanna: '#c9b560', jungle: '#5a9c3a', forest: '#86b54c' }[p.land]); for (const [x, z, i] of zoo.tiles(p)) { const a = rnd(.3, 1.7), b = rnd(.3, 1.7); if (rnd() < .45 && !zoo.soil[i] && !zoo.thingAt(p, x, z)) o.tuft(WEST + x * TILE + a, NORTH + z * TILE + b, p.land === 'savanna' ? .42 : .3, c); } }
   return g;
 }
@@ -164,19 +200,21 @@ const FOOD = { // hay, meat and so on; `pole` lifts the giraffe's leaves
 /* ===== shaders ===== */
 const VS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 c; layout(location=3) in uvec4 j; layout(location=4) in vec4 w;
-uniform mat4 cam, world, bones[36]; uniform vec3 sun; uniform highp int mode; out vec3 vn, vc, vr;
+uniform mat4 cam, world, bones[36]; uniform vec3 sun; uniform highp int mode; out vec3 vn, vc, vr, vw;
 void main(){ mat4 m = world * (bones[j.x]*w.x + bones[j.y]*w.y + bones[j.z]*w.z + bones[j.w]*w.w); vec4 q = m * vec4(p,1.); q /= q.w;
- if(mode==1){ q.xyz -= sun * (max(q.y,0.)/sun.y); q.y = .02; } vn = mat3(m)*n; vc = c; vr = p; gl_Position = cam*q; }`;
+ if(mode==1){ q.xyz -= sun * (max(q.y,0.)/sun.y); q.y = .02; } vn = mat3(m)*n; vc = c; vr = p; vw = q.xyz; gl_Position = cam*q; }`;
 const FS = `#version 300 es
-precision highp float; in vec3 vn, vc, vr; uniform vec3 sun; uniform highp int mode; uniform float grain; out vec4 o;
+precision highp float; in vec3 vn, vc, vr, vw; uniform vec3 sun; uniform highp int mode; uniform float grain, pool, t; out vec4 o;
 float h(vec3 p){ p = fract(p*.3183+.1); p *= 17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-void main(){ if(mode==1){ o = vec4(.08,.1,.2,.34); return; } vec3 n = normalize(vn); float d = dot(n,sun), l = smoothstep(-.35,1.,d);
- vec3 light = mix(vec3(.42,.45,.6), vec3(1.2,1.13,.98), l) + vec3(.06,.05,.02)*max(n.y,0.); o = vec4(vc*light*(1.+(h(floor(vr*grain))-.5)*.13),1.); if(mode==2) o = vec4(mix(o.rgb,vec3(.1,.36,.44),.55),.5); }`;
+void main(){ if(mode==1){ o = vec4(.08,.1,.2,.34); return; }
+ if(mode==3){ if(vn.y>.5){ float w = sin(vw.x*1.1+vw.z*3.4+sin(vw.x*.9-t*.5)*1.7+t*.6)*sin(vw.z*.8-vw.x*.6+sin(vw.z*1.3+t*.35)*1.5); o = vec4(vc+smoothstep(.75,1.,w)*.45+w*.04, .17+smoothstep(.75,1.,w)*.2); } // the surface of a tank
+  else { float s = fract((vw.x+vw.z)*.5+vw.y*.35); o = vec4(mix(vc,vec3(1.),vc.r>.95?0.:.15+.5*step(s,.07)), vc.r>.95 ? .2 : .15+.16*step(s,.07)); } return; } vec3 n = normalize(vn); float d = dot(n,sun), l = smoothstep(-.35,1.,d);
+ vec3 light = mix(vec3(.42,.45,.6), vec3(1.2,1.13,.98), l) + vec3(.06,.05,.02)*max(n.y,0.); o = vec4(vc*light*(1.+(h(floor(vr*grain))-.5)*.13),1.); if(vw.y<pool) o.rgb = mix(o.rgb, vec3(.12,.5,.64), clamp(.04+(pool-vw.y)*.1,0.,.36)); if(mode==2) o = vec4(mix(o.rgb,vec3(.1,.36,.44),.55),.5); }`;
 const GVS = `#version 300 es
 layout(location=0) in vec3 p; uniform mat4 cam; uniform vec4 land; out vec2 uv, xz; void main(){ xz=p.xz; uv=(p.xz-land.xy)/(land.zw-land.xy); gl_Position=cam*vec4(p,1.); }`;
 const GFS = `#version 300 es
 precision highp float; in vec2 uv, xz; uniform sampler2D tex; uniform float t, grid; uniform vec4 wet[16], box, tint; uniform vec4 area; out vec4 o;
-void main(){ vec4 c = texture(tex,uv); if(c.a<.75){ float w = sin(xz.x*1.1+xz.y*3.4+sin(xz.x*.9-t*.5)*1.7+t*.6)*sin(xz.y*.8-xz.x*.6+sin(xz.y*1.3+t*.35)*1.5); c.rgb += smoothstep(.8,1.,w)*.16 + w*.035;
+void main(){ vec4 c = texture(tex,uv); if(c.a<.25) discard; if(c.a<.75){ float w = sin(xz.x*1.1+xz.y*3.4+sin(xz.x*.9-t*.5)*1.7+t*.6)*sin(xz.y*.8-xz.x*.6+sin(xz.y*1.3+t*.35)*1.5); c.rgb += smoothstep(.8,1.,w)*.16 + w*.035;
  for(int i=0;i<16;i++) if(wet[i].w>0.){ vec2 q = xz-wet[i].xy; float c1=cos(wet[i].z), s1=sin(wet[i].z), L=wet[i].w; q = vec2(c1*q.x-s1*q.y, s1*q.x+c1*q.y)/vec2(L,L*.5); // ripples around a swimmer
   float d = length(q); c.rgb += .3*smoothstep(1.9,.9,d)*smoothstep(.55,.95,sin(d*9.-t*4.+sin(q.x*5.)*.5)); } }
  if(grid>0. && xz.x>area.x && xz.y>area.y && xz.x<area.z && xz.y<area.w){ vec2 g = abs(fract((xz-area.xy)/2.+.5)-.5)*2.; c.rgb = mix(c.rgb, vec3(1.), .38*step(min(g.x,g.y),grid)); } // tile lines while building
