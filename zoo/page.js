@@ -57,7 +57,7 @@ function refresh(area) {
     for (let i = mates.length; i--;) if (!p.animals.some(a => a.id === mates[i].id)) mates.splice(i, 1);
   }
   for (const id of bodies.keys()) if (!alive.has(id)) bodies.delete(id);
-  if (chosen && !zoo.pens.includes(chosen)) chosen = null; if (picked && !zoo.find(picked.id)) picked = null; card(); board();
+  if (chosen && !zoo.pens.includes(chosen)) chosen = null; if (picked && !zoo.find(picked.id)) picked = null; if (info === 'shop' && !zoo.extras.includes(shop)) info = ''; card(); board();
 }
 const plains = [], shape = w => { const i = w.kind, f = PLAIN[KINDS[i].name]; return f !== undefined && (w.age < ADULT || f && w.sex === 'f') ? plains[i] ||= fit(plain(i)) : kinds[i]; }; // built when the first one lives here
 const sizeOfAge = w => w.age >= ADULT ? 1 : .45 + .55 * w.age / ADULT;
@@ -88,8 +88,12 @@ function draw(now, only) {
     for (const [x, z] of p.dung) thing(bits.dung, turn([0, 0, 0], [0, x * 9], [x, 0, z]), 40);
     for (const t of p.things) if (t.type === 'ball') { const o = ballOf(t), k = p.animals.length ? 1 + (kinds[p.animals[0].kind].reach > .8 ? .5 : 0) : 1; thing(bits.ball, turn([0, 0, 0], [0, o.turn, o.spin], [o.x, .24 * k, o.z]).map((v, i) => i < 12 ? v * k : v), 20); } else if (t.type === 'tyre') { const [x, z] = centre(t); thing(bits.tyre, turn([0, 0, 0], [0, 0, (t.sway || 0) * .5 * Math.sin(now * 2.6)], [x, 2.25, z]), 30); } }
   if (!only && zoo.dirt) for (let i = 0; i < zoo.litter.length; i++) for (let k = 0; k < zoo.litter[i]; k++) { const [x, z] = middle(i % COLS, i / COLS | 0); if (seen(x, z, 2)) thing(bits.litter, turn([0, 0, 0], [0, i + k * 2], [x + Math.sin(i * 7 + k * 3) * .6, .01, z + Math.cos(i * 5 + k * 4) * .6]), 40); }
+  if (!only) for (const e of zoo.extras) if (e.type === 'carousel' || e.type === 'wheel') {
+    const [x, z] = middleOf(e), [u, v] = SIDES[e.side], yaw = -Math.atan2(v, u); if (!seen(x, z, 5)) continue; if (e.type === 'wheel') thing(bits.rim, turn([0, 0, 0], [-spin * .22, yaw], [x, 3.5, z]), 30); else thing(bits.roof, turn([0, 0, 0], [0, yaw + spin * .5], [x, 0, z]), 30);
+    for (let i = 0; i < 6; i++) { const [a, y, b, turned] = seatOf(e.type, i, spin); thing(e.type === 'wheel' ? bits.cabin : bits.horse, turn([0, 0, 0], [0, yaw + turned], [x + a * u - b * v, y, z + a * v + b * u]), 30); }
+  }
   if (!only) for (const o of zoo.staff) if (seen(o.x, o.z, 2)) all.push({ g: staff[o.job], low: staff[o.job], w: turn([0, 0, 0], [0, o.yaw || 0], [o.x, 0, o.z]), b: o, grain: 40 });
-  if (!only) for (const g of zoo.guests) { if (!g.at || !seen(g.at[0], g.at[1], 2)) continue; const s = g.id % 5 ? 1 : .68, w = turn([0, 0, 0], [0, g.yaw], [g.at[0], g.sat ? .5 - .84 * s : 0, g.at[1]]).map((v, i) => i < 12 ? v * s : v), b = people[g.id % people.length]; all.push({ g: b, low: b, w, b: g, grain: 40 }); if (g.gift === 'bought') thing(bits.balloon, w, 40); }
+  if (!only) for (const g of zoo.guests) { if (!g.at || !seen(g.at[0], g.at[1], 2)) continue; const s = g.id % 5 ? 1 : .68, w = turn([0, 0, 0], [0, g.yaw], [g.at[0], g.sat ? (g.up || .5) - .84 * s : g.up || 0, g.at[1]]).map((v, i) => i < 12 ? v * s : v), b = people[g.id % people.length]; all.push({ g: b, low: b, w, b: g, grain: 40 }); if (g.balloon) thing(bits.balloon, w, 40); }
   if (!only) {
     const u = groundProg.u, building = tool !== 'look', b = plan ? boxOf(plan) : site || chosen ? boxOf(site || chosen) : [9e3, 9e3, 9e3, 9e3]; gl.useProgram(groundProg.p); gl.uniformMatrix4fv(u.cam, false, m); gl.uniform4fv(u.land, LAND); gl.uniform1f(u.t, now); gl.uniform4fv(u.wet, wet);
     gl.uniform1f(u.grid, building ? 1.2 / px : 0); gl.uniform4fv(u.area, boxOf(zoo.area)); gl.uniform4fv(u.box, b); gl.uniform4fv(u.tint, plan ? plan.no ? [.9, .2, .15, .5] : [.2, .55, 1, .45] : [1, .76, .24, 0]); gl.bindVertexArray(groundVao); gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -107,20 +111,20 @@ function draw(now, only) {
 function place(dt) {
   for (const g of zoo.guests) {
     const c = [WEST + (g.x + .5) * TILE, NORTH + (g.z + .5) * TILE], f = g.sit ? SIDES[g.sit.side] : g.face && [WEST + (g.face[0] + .5) * TILE - c[0], NORTH + (g.face[1] + .5) * TILE - c[1]], dx = g.tx - g.fx, dz = g.tz - g.fz, to = f ? Math.atan2(-f[1], f[0]) : dx || dz ? Math.atan2(-dz, dx) : g.yaw ?? PI / 2;
-    g.yaw = g.yaw === undefined ? to : g.yaw + wrap(to - g.yaw) * Math.min(1, dt * 7); let p = [c[0] + g.side * 1.9, c[1] + (g.id * .37 % 1 - .5) * 1.1]; const e = g.sit; if (e) { const [a, b] = middleOf(e), [u, v] = SIDES[e.side], w = g.seat ? .38 : -.38; p = [a + u * .02 - v * w, b + v * .02 + u * w]; }
-    if (g.at) { const far = Math.hypot(p[0] - g.at[0], p[1] - g.at[1]), most = 7 * dt; if (far > most && far < 4) p = p.map((q, i) => g.at[i] + (q - g.at[i]) * most / far); g.sat = !!e && far < .1; } // a quick step to the bench and back
+    g.yaw = g.yaw === undefined ? to : g.yaw + wrap(to - g.yaw) * Math.min(1, dt * 7); let p = [c[0] + g.side * 1.9, c[1] + (g.id * .37 % 1 - .5) * 1.1]; const e = g.sit, ride = e && EXTRAS[e.type].group === 'ride'; if (ride) { const [x, y, z, turned] = seatOf(e.type, g.seat, spin), [a, b] = middleOf(e), [u, v] = SIDES[e.side]; p = [a + x * u - z * v, b + x * v + z * u]; g.up = y; g.yaw = turned - Math.atan2(v, u); } else g.up = 0; if (e && !ride) { const [a, b] = middleOf(e), [u, v] = SIDES[e.side], w = g.seat ? .38 : -.38; p = [a + u * .02 - v * w, b + v * .02 + u * w]; }
+    if (g.at) { const far = Math.hypot(p[0] - g.at[0], p[1] - g.at[1]), most = 7 * dt; if (far > most && far < 4) p = p.map((q, i) => g.at[i] + (q - g.at[i]) * most / far); g.sat = !!e && far < .1 && e.type !== 'play'; } // a quick step to the bench and back
     const d = g.at ? Math.hypot(p[0] - g.at[0], p[1] - g.at[1]) : 0; g.at = p; g.phase = (g.phase || 0) + d * 4.6; g.go = mix(g.go || 0, d > 1e-4 ? 1 : 0, Math.min(1, dt * 9));
   }
   for (const w of zoo.staff) { const dx = w.x - (w.px ?? w.x), dz = w.z - (w.pz ?? w.z), d = Math.hypot(dx, dz); w.px = w.x; w.pz = w.z; if (d > 1e-4) w.yaw = (w.yaw || 0) + wrap(Math.atan2(-dz, dx) - (w.yaw || 0)) * Math.min(1, dt * 9); w.phase = (w.phase || 0) + d * 4.2; w.go = mix(w.go || 0, d > 1e-4 ? 1 : w.wait > 0 && w.task ? .35 : 0, Math.min(1, dt * 9)); if (d <= 1e-4 && w.wait > 0 && w.task) w.phase += dt * 7; }
 }
 
 /* ===== loop ===== */
-let last = 0, frames = 0, since = 0, fps = 0, newsUntil = 0, built = 0, saveOk = true;
+let spin = 0, last = 0, frames = 0, since = 0, fps = 0, newsUntil = 0, built = 0, saveOk = true;
 const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(zoo.save())); saveOk = true; } catch { saveOk = false; } };
 const say = (text, ms = 3500) => { $('hint').textContent = text; newsUntil = performance.now() + ms; };
 function tick(ms) {
   const dt = clamp((ms - last) / 1000, 0, .05), day = zoo.day; last = ms;
-  if (speed) { zoo.step(dt * speed); for (const p of zoo.pens) for (const t of p.things) { if (t.type === 'ball' && p.animals.length) roll(t, zoo.home(p, p.animals[0].kind), dt); t.sway = mix(t.sway || 0, t.busy ? 1 : 0, Math.min(1, dt * 1.5)); t.busy = 0; } for (const a of bodies.values()) { follow(a); for (let i = a.pen.street ? speed : 1; i > 0; i--) a.step(dt); } if (zoo.fresh) { zoo.fresh = false; refresh(); save(); } } place(dt); if (zoo.day !== day) card();
+  if (speed) { spin += dt; zoo.step(dt * speed); if (zoo.won) { zoo.won = false; party(); board(); save(); if (info === 'goals') card(); } for (const p of zoo.pens) for (const t of p.things) { if (t.type === 'ball' && p.animals.length) roll(t, zoo.home(p, p.animals[0].kind), dt); t.sway = mix(t.sway || 0, t.busy ? 1 : 0, Math.min(1, dt * 1.5)); t.busy = 0; } for (const a of bodies.values()) { follow(a); for (let i = a.pen.street ? speed : 1; i > 0; i--) a.step(dt); } if (zoo.fresh) { zoo.fresh = false; refresh(); save(); } } place(dt); if (zoo.day !== day) card();
   const k = calm.matches ? 1 : Math.min(1, dt * 7); cam.a += (PI / 4 + cam.turn * PI / 2 - cam.a) * k; cam.zoom += (cam.z2 - cam.zoom) * k; if (cam.to) { cam.x += (cam.to[0] - cam.x) * k; cam.z += (cam.to[1] - cam.z) * k; }
   if (stale && !touch.size) { stale = false; if (grass) drop(grass); grass = upload(grassMesh(zoo)); }
   frames++; if (ms - since > 1000) { fps = Math.round(frames * 1000 / (ms - since)); frames = 0; since = ms; board(); if (ambience?.ctx.state === 'running') ambience.update(heard()); if (Math.floor(ms / 5000) !== built) { built = Math.floor(ms / 5000); save(); if (chosen && !$('card').contains(document.activeElement)) card(); } }
@@ -147,7 +151,7 @@ function sound() {
 }
 
 /* ===== faces that pop up when something makes an animal or a visitor happy or sad ===== */
-const pops = new Map(), headOf = o => o.k ? [o.x, o.k.eye.from[1] * o.s + .35 + o.rise, o.z] : [o.at[0], 2, o.at[1]];
+const pops = new Map(), headOf = o => o.k ? [o.x, o.k.eye.from[1] * o.s + .35 + o.rise, o.z] : [o.at[0], 2 + (o.up || 0), o.at[1]];
 const pop = (who, joy, look = joy > 0 ? 'happy' : 'sad') => { pops.get(who)?.e.remove(); pops.delete(who); if (pops.size > 15) return; const e = el('i', { class: 'pop ' + look }); $('pops').append(e); pops.set(who, { e, until: performance.now() + 2600 }); };
 let nag = 0;
 const float = () => {
@@ -163,7 +167,7 @@ const react = was => {
   let best = null;
   for (const [p, old] of was.pens) for (const [k, m] of Object.entries(p.moods)) { const d = m - old[k]; if (!d || !(k in old)) continue; for (const a of bodies.values()) if (a.home === p && a.who.kind === +k) pop(a, d); if (!best || Math.abs(d) > Math.abs(best.d)) best = { d, text: `${KINDS[k].name} ${d > 0 ? 'likes this' : 'does not like this'}: mood ${old[k]} to ${m}` }; }
   const more = zoo.extras.length - was.extras; if (more) {
-    const e = zoo.extras.at(-1), plain = more > 0 && EXTRAS[e.type].pretty && zoo.pretty <= was.pretty; best = { text: plain ? 'It is pretty enough here already. Try another part of the path' : more > 0 ? 'Visitors like this' : 'Visitors will miss it' };
+    const e = zoo.extras.at(-1), plain = more > 0 && EXTRAS[e.type].group === 'pretty' && zoo.pretty <= was.pretty; best = { text: plain ? 'It is pretty enough here already. Try another part of the path' : more > 0 ? 'Visitors like this' : 'Visitors will miss it' };
     if (!plain) { const [x, z] = more > 0 ? middle(e.x, e.z) : middle(...stroke); for (const g of zoo.guests) if (g.at && Math.hypot(g.at[0] - x, g.at[1] - z) < 14) pop(g, more); }
   }
   if (best) say(best.text); return !!best;
@@ -183,21 +187,22 @@ const next = () => { // what to do now, for somebody who has never played
   if (w && !zoo.staff.some(o => o.job === 'vet')) return `${called} is sick: tap your money, then hire a vet`;
   if (zoo.pens.some(p => p.animals.length && !p.things.length)) return 'Tap a pen, then Decorate it';
   if (zoo.shown.size > 2 && !zoo.extras.length) return 'Tap Extras: visitors want benches and food';
+  const goal = zoo.wanted[0]; if (goal && zoo.day % 2) return `Goal: ${goal[1]} (${Math.min(goal[2], goal[4](zoo))} of ${goal[2]})`;
   const s = zoo.rate(); if (s === 5) return 'Five stars! Keep everybody happy'; const [k, m] = STARS[s]; return `Next star: ${k} kind${k > 1 ? 's' : ''} on show (${zoo.shown.size}), mood ${m} (${zoo.happy})`;
 };
 function board() {
   const set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; }; set('money', cash(zoo.money)); set('day', 'Day ' + zoo.day); set('stars', '★'.repeat(zoo.stars) + '☆'.repeat(5 - zoo.stars)); $('stars').setAttribute('aria-label', zoo.stars + ' of 5 stars'); set('crowd', `${zoo.guests.length} visitors`);
-  const n = zoo.news.pop(); zoo.news.length = 0; if (n) say(n, 6000); else if (performance.now() > newsUntil) set('hint', tool === 'clear' ? wipe === 'water' ? 'Drag over water to remove it, in a pen or outside' : 'Drag over anything to remove it. Pens: open the pen' : tool === 'extra' ? extra === 'clear' ? 'Tap what you want to remove, money back' : EXTRA_TIP[extra] : tool === 'path' ? lift ? 'Drag over paths to remove them' : 'Drag to lay a path. Two fingers move the view' : tool === 'deco' ? wish() : tool === 'grow' ? 'Drag to where the pen should end' : tool === 'pen' ? 'Drag a box for the pen. Two fingers move the view' : next());
+  const n = zoo.news.pop(); zoo.news.length = 0; if (n) say(n, 6000); else if (performance.now() > newsUntil) set('hint', tool === 'clear' ? wipe === 'water' ? 'Drag over water to remove it, in a pen or outside' : 'Drag over anything to remove it. Pens: open the pen' : tool === 'extra' ? extra === 'clear' ? 'Tap what you want to remove, money back' : TIP[EXTRAS[extra].group] : tool === 'path' ? lift ? 'Drag over paths to remove them' : 'Drag to lay a path. Two fingers move the view' : tool === 'deco' ? wish() : tool === 'grow' ? 'Drag to where the pen should end' : tool === 'pen' ? 'Drag a box for the pen. Two fingers move the view' : next());
 }
-const EXTRA_TIP = { bench: 'Tired visitors rest on benches. Tap beside a path', flowers: 'Flowers near paths help your good name', lamp: 'Lamps near paths help your good name. Tap beside a path', food: 'Hungry visitors buy food and drop more litter. Tap beside a path', gift: 'Happy visitors buy a gift before they leave. Tap beside a path' };
-let extra = 'bench', wipe = 'water';
+const TIP = { rest: 'Tired visitors rest on benches; bins keep the paths clean', food: 'Hungry visitors buy food, each has a favourite. Tap beside a path', gift: 'Happy visitors buy souvenirs, one from each kind of shop. Tap beside a path', ride: 'Rides draw more visitors. Tap beside a path', pretty: 'Pretty things near paths help your good name' };
+let extra = 'bench', group = 'rest', wipe = 'water';
 const pressed = () => { for (const b of $('tools').children) b.setAttribute('aria-pressed', b.dataset.v === tool); for (const b of $('speed').children) b.setAttribute('aria-pressed', +b.dataset.v === speed); };
 function use(t) {
-  tool = t; plan = null; if (t !== 'grow' && t !== 'deco') site = null; offer = null; if (t !== 'look') { chosen = picked = null; info = ''; } pressed(); newsUntil = 0; const box = $('sub'), side = t === 'extra' ? box.scrollLeft : 0, at = t === 'deco' ? box.scrollLeft : 0; box.replaceChildren(); box.hidden = t === 'look'; $('sub2').replaceChildren(); $('sub2').hidden = t !== 'deco';
+  tool = t; plan = null; if (t !== 'grow' && t !== 'deco') site = null; offer = null; if (t !== 'look') { chosen = picked = null; info = ''; } pressed(); newsUntil = 0; const box = $('sub'), side = t === 'extra' ? box.scrollLeft : 0, at = t === 'deco' ? box.scrollLeft : 0; box.replaceChildren(); box.hidden = t === 'look'; $('sub2').replaceChildren(); $('sub2').hidden = t !== 'deco' && t !== 'extra';
   const chip = (on, fn, ...kids) => box.append(el('button', { type: 'button', 'aria-pressed': on, onclick: () => { fn(); use(t); } }, ...kids));
   if (t === 'path') { chip(!lift, () => lift = false, 'Lay', el('small', {}, cash(PRICE.path))); chip(lift, () => lift = true, 'Remove', el('small', {}, 'money back')); }
   if (t === 'clear') { chip(wipe === 'water', () => wipe = 'water', 'Water', el('small', {}, `lake ${cash(PRICE.fill)}, pen money back`)); chip(wipe === 'all', () => wipe = 'all', 'Everything', el('small', {}, 'money back')); }
-  if (t === 'extra') { for (const [id, e] of Object.entries(EXTRAS)) chip(extra === id, () => extra = id, pictures[id].cloneNode(), e.name, el('small', {}, cash(e.price) + (e.cost ? `, ${cash(e.cost)} a day` : ''))); chip(extra === 'clear', () => extra = 'clear', 'Remove', el('small', {}, 'money back')); box.scrollLeft = side; }
+  if (t === 'extra') { const g = EXTRAS[extra]?.group || group; group = g; for (const [id, name] of Object.entries(GROUPS)) $('sub2').append(el('button', { type: 'button', 'aria-pressed': g === id, onclick: () => { extra = Object.keys(EXTRAS).find(t => EXTRAS[t].group === id); box.scrollLeft = 0; use('extra'); } }, name)); for (const [id, e] of Object.entries(EXTRAS)) if (e.group === g) chip(extra === id, () => extra = id, pictures[id].cloneNode(), e.name, el('small', {}, cash(e.price) + (e.cost ? `, ${cash(e.cost)} a day` : ''))); chip(extra === 'clear', () => extra = 'clear', 'Remove', el('small', {}, 'money back')); box.scrollLeft = side; }
   if (t === 'grow') box.append(el('button', { type: 'button', onclick: () => { const p = site; use('look'); choose(p); } }, 'Cancel'));
   if (t === 'deco') { const pick = (id, name, price, pic) => chip(brush === id, () => brush = id, pic, name, el('small', {}, price)), ids = Object.keys(THINGS), mine = ids.filter(i => THINGS[i].land === site.land), other = ids.filter(i => THINGS[i].land && THINGS[i].land !== site.land), stuff = ids.filter(i => !THINGS[i].land), many = l => l.forEach(i => pick(i, THINGS[i].name, cash(THINGS[i].price), pictures[i].cloneNode()));
     pick('water', 'Water', cash(15), el('i', { class: 'water' })); many(mine); many(stuff); pick('sand', 'Sand', cash(4), el('i', { class: 'sand' })); pick('mud', 'Mud', cash(4), el('i', { class: 'mud' })); many(other); box.scrollLeft = at;
@@ -213,6 +218,7 @@ function card() {
   const c = $('card'), focus = c.contains(document.activeElement) && document.activeElement.dataset.v, top = c.scrollTop, side = c.querySelector('.shop')?.scrollLeft || 0; c.replaceChildren(); c.hidden = !(chosen || info); if (c.hidden) { sure = ''; return; }
   const act = (id, label, fn, o = {}) => el('button', { type: 'button', class: 'act', 'data-v': id, onclick: fn, ...o }, label), did = (no, area) => { if (no) say(no); sure = ''; refresh(area); save(); };
   const head = (title, sub, start) => c.append(el('header', {}, el('div', {}, el('h2', {}, title), el('p', {}, sub)), start, !(start && !zoo.pens.length) && act('close', 'Close', () => { chosen = picked = null; info = ''; card(); $('view').focus(); })));
+  if (!chosen && info === 'book') return bookCard(c, head, act); if (!chosen && info === 'goals') return goalsCard(c, head, act, did); if (!chosen && info === 'shop') return shopCard(c, head, act, did);
   if (chosen && picked) return animalCard(c, head, act, did);
   if (chosen) {
     const p = chosen, here = [...new Set(p.animals.map(a => a.kind))]; head(`${LANDS[p.land][0]} pen`, `${p.x1 - p.x0 + 1} by ${p.z1 - p.z0 + 1} tiles${p.animals.length ? `. Food ${Math.round(p.food * 100)}%, dung ${p.dung.length}` : ''}`);
@@ -239,10 +245,44 @@ function card() {
     head('Your zoo', `Yesterday ${zoo.yesterday < 0 ? 'you lost' : 'you made'} ${cash(Math.abs(zoo.yesterday))}. Food costs ${cash(zoo.food)} and workers ${cash(zoo.wages)} a day.${zoo.upkeep ? ` Shops cost ${cash(zoo.upkeep)} a day and sold ${cash(zoo.soldYesterday)} yesterday.` : ''}`); const r = zoo.rate();
     for (const [job, [name, wage]] of Object.entries(JOBS)) { const n = zoo.staff.filter(w => w.job === job).length; c.append(el('div', { class: 'kind' }, pictures[job].cloneNode(), el('div', { class: 'mood' }, el('b', {}, `${name} × ${n}`), el('small', {}, `${cash(wage)} a day. ${job === 'keeper' ? 'Feeds and cleans, about 3 pens each' : job === 'vet' ? `Cures sick animals, now ${zoo.pens.reduce((n, p) => n + p.animals.filter(a => a.sick).length, 0)}` : `Sweeps the paths, now ${Math.round(zoo.clean * 100)}% clean`}`)), n > 0 && act('fire' + job, 'Dismiss', () => { zoo.fire(job); did(); }, { 'aria-label': `Dismiss a ${name}` }), act('hire' + job, 'Hire', () => did(zoo.hire(job)), { 'aria-label': `Hire a ${name}` }))); }
     const land_ = side => { const no = zoo.buyLand(side); if (no) return say(no); if (edge) drop(edge); edge = upload(edgeMesh(zoo)); stale = true; did(); }; c.append(el('div', { class: 'pick', role: 'group', 'aria-label': 'Buy land' }, el('b', {}, `Buy land, ${cash(zoo.landPrice)} for four rows`), el('div', {}, ...[['west', 'West', zoo.area.x0 > 0], ['north', 'North', zoo.area.z0 > 0], ['east', 'East', zoo.area.x1 < COLS - 1]].map(([s, n, ok]) => act('land' + s, n, () => land_(s), { disabled: !ok })))));
+    const shops = zoo.extras.filter(e => EXTRAS[e.type].cost); if (shops.length) c.append(el('div', { class: 'names', role: 'group', 'aria-label': 'Shops and rides' }, ...shops.map((e, i) => { const left = e.before - EXTRAS[e.type].cost; return act('shop' + i, EXTRAS[e.type].name, () => { shop = e; info = 'shop'; card(); c.scrollTop = 0; const [x, z] = middleOf(e); cam.to = [x, z]; }).appendChild(el('small', { class: left < 0 ? 'bad' : 'fine' }, `${left < 0 ? '' : '+'}${cash(left)}`)).parentNode; })));
     c.append(el('ol', {}, ...STARS.map(([k, m], i) => el('li', { class: i < r ? 'done' : '' }, `${i + 1} star${i ? 's' : ''}: ${k} kind${k > 1 ? 's' : ''} on show, mood ${m} or more`))), el('p', {}, `Now: ${zoo.shown.size} on show, average mood ${zoo.happy}, good name ${Math.round(zoo.fame * 100)} of 100, flowers or lamps along ${Math.round(zoo.pretty * 100)}% of the paths. Stars change when a new day starts.`), el('p', {}, `${fps} frames/s with ${bodies.size} animals. ${saveOk ? 'Your zoo saves by itself.' : 'This device is not saving your zoo.'}`), el('footer', {}, twice('new', 'Start a new zoo', 'Lose this zoo? Tap again', () => { sure = ''; info = 'new'; card(); })));
   }
   c.scrollTop = top; if (focus) c.querySelector(`[data-v="${focus}"]`)?.focus({ preventScroll: true });
 }
+/** Every kind of animal, by land; tap one to read what it needs. */
+let book = { land: '', kind: -1 };
+function bookCard(c, head, act) {
+  const count = k => zoo.pens.reduce((n, p) => n + p.animals.filter(a => a.kind === k).length, 0), go = o => { Object.assign(book, o); card(); c.scrollTop = 0; }, k = book.kind, K = KINDS[k];
+  if (K) {
+    const n = count(k), pens = zoo.pens.filter(p => p.animals.some(a => a.kind === k)), low = l => l.map(t => THINGS[t].name.toLowerCase()).join(' or '), friends = K.with ? KINDS.filter(q => q !== K && q.with === K.with).map(q => q.name) : [], [lo, hi] = K.trees.map(v => Math.round(v * 100));
+    head(K.name, `${LANDS[K.land][0]}. ${cash(K.price)}. ${n ? `You have ${n}` : 'Not in your zoo yet'}`); const row = (a, b) => el('div', {}, el('b', {}, a), el('span', {}, b));
+    c.append(el('div', { class: 'kind' }, kinds[k].picture.cloneNode(), el('p', { class: 'mood' }, `Visitors: ${'★'.repeat(Math.ceil(K.appeal / 2))}${'☆'.repeat(5 - Math.ceil(K.appeal / 2))}`)), el('div', { class: 'facts' },
+      row('Group', K.herd[1] === 1 ? 'lives alone' : `${K.herd[0]} to ${K.herd[1]}`), row('Space', `${K.space} tiles each`), row('Water', K.swim ? `pond of ${K.swim[0]} by ${K.swim[1]} tiles, it swims` : 'a little to drink'), row('Plants', `on ${lo} to ${hi}% of the pen`), row('Plays with', low(K.toys)), K.den && row('Sleeps in', 'a shelter'), K.mud && row('Likes', 'mud'), row('Lives with', friends.join(', ') || 'only its own kind'), K.hunter && row('Careful', 'breaks out when starving or very unhappy; scares prey close by'), K.prey && row('Afraid of', 'hunters closer than 3 tiles')));
+    c.append(el('footer', {}, act('all', 'All animals', () => go({ kind: -1 })), ...pens.slice(0, 3).map((p, i) => act('to' + i, pens.length > 1 ? `Show pen ${i + 1}` : 'Show me', () => choose(p))))); return;
+  }
+  const own = KINDS.filter((_, i) => count(i)).length; head('Animals', `You keep ${own} of ${KINDS.length} kinds`);
+  c.append(el('div', { class: 'names', role: 'group', 'aria-label': 'Land' }, ...[['', 'All'], ...Object.entries(LANDS).map(([l, [n]]) => [l, n])].map(([l, n]) => act('land' + l, n, () => go({ land: l }), { 'aria-pressed': book.land === l }))));
+  c.append(el('div', { class: 'grid' }, ...KINDS.map((K, i) => (!book.land || K.land === book.land) && el('button', { type: 'button', class: 'act', 'data-v': 'kind' + i, onclick: () => go({ kind: i }) }, kinds[i].picture.cloneNode(), el('b', {}, K.name), el('small', {}, count(i) ? `${count(i)} here` : cash(K.price))))));
+}
+/** Three goals to choose from, and those already reached. */
+function goalsCard(c, head, act, did) {
+  head('Goals', `${zoo.goals.length} of ${GOALS.length} reached. No hurry, nothing is lost`);
+  for (const [id, title, n, reward, count, how] of zoo.wanted) { const v = Math.min(n, count(zoo)), saved = id === 'rescue' && zoo.pens.flatMap(p => p.animals).find(a => a.saved);
+    c.append(el('div', { class: 'kind' }, el('div', { class: 'mood' }, el('b', {}, title), el('div', { class: 'bar' }, el('span', { class: 'high', style: `width:${v / n * 100}%` })), el('small', {}, `${v} of ${n}. ${how}`)), id === 'rescue' ? saved ? act('see', 'See', () => pick(saved)) : act('take', 'Take in', () => did(zoo.rescue())) : false, el('b', { class: 'fine' }, '+' + cash(reward)))); }
+  const done = GOALS.filter(g => zoo.goals.includes(g[0])); if (done.length) c.append(el('ol', {}, ...done.map(g => el('li', { class: 'done' }, g[1])))); if (!zoo.wanted.length) c.append(el('p', {}, 'You reached them all.'));
+}
+/** One shop or ride: what it earns, and what it asks. */
+let shop = null;
+function shopCard(c, head, act, did) {
+  const E = EXTRAS[shop.type], open = zoo.ways[shop.type] && zoo.doors(shop.type, shop.x, shop.z).some(([i]) => zoo.toGate[i] >= 0), left = shop.before - E.cost; head(E.name, `${GROUPS[E.group]}. Costs ${cash(E.cost)} a day`);
+  c.append(el('div', { class: 'kind' }, pictures[shop.type].cloneNode(), el('p', { class: 'mood' }, `Sold today: ${cash(shop.sold)}. ${shop.before ? `Yesterday: ${cash(shop.before)}, ${left < 0 ? `a loss of ${cash(-left)}` : `${cash(left)} after costs`}.` : 'Nothing sold yesterday.'}`)));
+  if (!open) c.append(el('p', { class: 'bad' }, 'No path leads from the gate to this place.'));
+  if (E.sale) c.append(el('div', { class: 'pick', role: 'group', 'aria-label': 'Price' }, el('b', {}, 'Price'), el('div', {}, ...FEES.map(([n, m], i) => act('fee' + i, el('span', {}, n + ' ', el('small', {}, cash(E.sale * m))), () => { shop.fee = i; did(); }, { 'aria-pressed': shop.fee === i })))), el('p', {}, ['Visitors are pleased and speak well of your zoo.', 'Everybody who wants it buys.', 'More money, but one in four walks away annoyed.'][shop.fee])); else c.append(el('p', {}, 'Free for everybody. It draws visitors and makes them happy.'));
+  c.append(el('footer', {}, twice('drop', `Remove +${cash(E.price)}`, 'Tap again to remove', () => { const e = shop; info = ''; shop = null; zoo.dropExtra(e.x, e.z); did(); })));
+}
+/** Paper snippets for a goal. */
+const party = () => { if (calm.matches) return; for (let i = 0; i < 40; i++) { const e = el('i', { class: 'snip', style: `left:${Math.random() * 100}%;background:${['#ffc23d', '#e8443a', '#2f9fc4', '#6bab3a'][i % 4]};animation-delay:${Math.random() * .5}s` }); e.onanimationend = () => e.remove(); $('pops').append(e); } };
 /** Everything about one animal. */
 function animalCard(c, head, act, did) {
   const a = picked, p = chosen, K = KINDS[a.kind], low = K.name.toLowerCase(), days = Math.floor(a.age), bars = {}, bar = (n, get) => { const s = el('span'), v = el('small'); bars[n] = [s, v, get]; return el('div', { class: 'stat' }, el('b', {}, n), el('div', { class: 'bar' }, s), v); };
@@ -262,6 +302,8 @@ const choose = p => { chosen = p; picked = null; offer = null; info = ''; sure =
 /* ===== fingers and mouse. One finger builds or moves the view, two always move it. ===== */
 const touch = new Map(); let moved = 0, from = null, stroke = null, pans = false;
 const slide = (dx, dy) => { cam.to = null; const { R } = axes, f = [-R[2], R[0]]; dx /= cam.zoom; dy /= cam.zoom * .5; cam.x -= R[0] * dx + f[0] * dy; cam.z -= R[2] * dx + f[1] * dy; stay(); }; // the view leans, so up and down cover twice the ground
+/** The shop or ride under a finger. */
+const shopAt = at => { let best = null, d = 1; for (const e of zoo.extras) if (EXTRAS[e.type].cost) { const [x, z] = middleOf(e), s = EXTRAS[e.type].size || 1, p = project([x, s * .8, z]), q = Math.hypot(p[0] - at[0], p[1] - at[1]) / Math.max(20, s * 1.1 * cam.zoom); if (q < d) { d = q; best = e; } } return best; };
 const inZoo = t => { const a = zoo.area; return [clamp(t[0], a.x0, a.x1), clamp(t[1], a.z0, a.z1)]; };
 const dragPen = to => { const [a, b] = [from, inZoo(to)], p = { x0: Math.min(a[0], b[0]), z0: Math.min(a[1], b[1]), x1: Math.max(a[0], b[0]), z1: Math.max(a[1], b[1]) }; p.no = zoo.penProblem(p.x0, p.z0, p.x1, p.z1, land); plan = p; say(`${p.x1 - p.x0 + 1} by ${p.z1 - p.z0 + 1} tiles, ${cash(zoo.penCost(p.x0, p.z0, p.x1, p.z1, land))}${p.no ? '. ' + p.no : ''}`); };
 const dragGrow = to => { const p = site, [x, z] = inZoo(to), [x0, z0, x1, z1] = Zoo.stretch(p, x, z); plan = { x0, z0, x1, z1, x, z, no: zoo.penProblem(x0, z0, x1, z1, p.land, p) }; say(`${x1 - x0 + 1} by ${z1 - z0 + 1} tiles, ${cash(zoo.penCost(x0, z0, x1, z1, p.land) - zoo.penCost(p.x0, p.z0, p.x1, p.z1, p.land))}${plan.no ? '. ' + plan.no : ''}`); };
@@ -296,17 +338,18 @@ cv.onpointerup = e => {
   else if (tool === 'deco' || tool === 'extra' || tool === 'clear') save();
   else if (moved <= 8 && tool === 'grow') say('Drag to where the pen should end');
   else if (moved <= 8 && tool === 'pen') say('Drag to draw the pen, at least 3 by 3 tiles');
-  else if (moved <= 8) { let best = null, d = 1; for (const a of bodies.values()) { const p = project([a.x, a.k.eye.from[1] * a.s * .6, a.z]), q = Math.hypot(p[0] - at[0], p[1] - at[1]) / Math.max(16, a.k.eye.from[1] * a.s * cam.zoom * .7); if (q < d) { d = q; best = a.who; } } const pen = zoo.penAt(...tileAt(...at)); if (best) pick(best); else if (pen) choose(pen); else { chosen = picked = null; if (info !== 'new') info = ''; card(); } }
+  else if (moved <= 8) { let best = null, d = 1; for (const a of bodies.values()) { const p = project([a.x, a.k.eye.from[1] * a.s * .6, a.z]), q = Math.hypot(p[0] - at[0], p[1] - at[1]) / Math.max(16, a.k.eye.from[1] * a.s * cam.zoom * .7); if (q < d) { d = q; best = a.who; } } const pen = zoo.penAt(...tileAt(...at)); if (best) pick(best); else if (pen) choose(pen); else if (shop = shopAt(at)) { chosen = picked = null; info = 'shop'; card(); } else { chosen = picked = null; if (info !== 'new') info = ''; card(); } }
 };
 cv.onpointercancel = e => { touch.delete(e.pointerId); plan = null; }; cv.oncontextmenu = e => e.preventDefault();
 cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015)); }, { passive: false });
 addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey) return; const f = { q: 'left', e: 'right', '+': 'in', '=': 'in', '-': 'out' }[e.key], d = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (f) $(f).click(); else if (d && axes && !$('card').contains(document.activeElement)) slide(...d); else if (e.key === 'Escape') goBack(); });
 /** One step back: from an offer or an animal to the pen, from a tool or card to the zoo. False when there is nothing left to close; the Android Back button then leaves the game. */
-function goBack() { if (chosen && (offer || picked)) { offer = picked = null; card(); return true; } if (tool === 'look' && !chosen && !info || info === 'new' && !zoo.pens.length) return false; use('look'); chosen = picked = null; info = ''; card(); return true; }
+function goBack() { if (chosen && (offer || picked)) { offer = picked = null; card(); return true; } if (!chosen && info === 'book' && book.kind >= 0) { book.kind = -1; card(); return true; } if (tool === 'look' && !chosen && !info || info === 'new' && !zoo.pens.length) return false; use('look'); chosen = picked = null; info = ''; card(); return true; }
 addEventListener('resize', () => size()); addEventListener('pagehide', () => zoo && save()); document.addEventListener('visibilitychange', () => { if (document.hidden && zoo) save(); sound(); });
 for (const e of ['pointerup', 'keydown']) addEventListener(e, sound);
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (zoo) save(); if (performance.now() < 20000) return fail('The picture was lost. Reload the page to go on.'); // so a broken graphics chip cannot reload for ever
   const again = () => { if (!document.hidden) location.reload(); }; again(); document.addEventListener('visibilitychange', again); }); // phones take the graphics away while another app is open
+for (const id of ['book', 'goals']) $(id).onclick = () => { const on = info !== id || !!chosen; chosen = picked = null; use('look'); info = on ? id : ''; book.kind = -1; card(); $('card').scrollTop = 0; };
 $('left').onclick = () => cam.turn--; $('right').onclick = () => cam.turn++; $('in').onclick = () => zoom(1.35); $('out').onclick = () => zoom(1 / 1.35);
 $('sound').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('zoo-sound', soundOn ? 'on' : 'off'); } catch { /* not saved on this device */ } sound(); }; sound();
 $('board').onclick = () => { const on = !info; chosen = picked = null; use('look'); info = on ? 'zoo' : ''; card(); };
