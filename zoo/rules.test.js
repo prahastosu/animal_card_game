@@ -1,5 +1,5 @@
 // Automatic players: node zoo/rules.test.js. A careful zoo must reach five stars; buying as much as possible must not.
-const assert = require('assert'), { Zoo, KINDS, COLS, ROWS, GATE, DAY, LANDS, TERRAINS, SIZES } = require('./game.js');
+const assert = require('assert'), { Zoo, KINDS, COLS, ROWS, GATE, DAY, LANDS, TERRAINS, SIZES, EXTRAS } = require('./game.js');
 const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, kind = n => KINDS.findIndex(k => k.name === n), X = 8, Z = 12; // the corner of a medium zoo
 const road = z => { for (let y = 9; y < 21; y++) z.layPath(X + 13, Z + y); };
 
@@ -13,6 +13,8 @@ const careful = (z, staff = true) => {
     const s = PLAN[i]; if (!s) return; if (z.money < z.penCost(...s.slice(1, 6)) + KINDS[kind(s[0])].price * s[6] + 900) return; const p = build(z, s); assert(z.mood(p, kind(s[0])) >= 90, `${s[0]} ${z.mood(p, kind(s[0]))}: ${z.wishes(p, kind(s[0]))}`); i++;
   };
 };
+/** The careful player, who also builds for the visitors along the main road once there is money. */
+const host = z => { const act = careful(z), spots = [['bench', 20, 29], ['bench', 22, 29], ['food', 22, 31], ['flowers', 20, 30], ['lamp', 20, 31], ['bench', 20, 32], ['gift', 16, 30], ['lamp', 18, 29], ['flowers', 15, 29]]; let n = 0; return () => { act(); const s = spots[n]; if (s && z.pens.length > 2 && z.money > EXTRAS[s[0]].price + 900) { if (!z.addExtra(...s)) n++; } }; };
 /** Always the dearest animal it can pay for, in any pen that takes it. */
 const greedy = z => { road(z); let n = 0; return () => { if (z.pens.length < 12 && z.money > 700) { const x = X + (n % 2 ? 14 : 8), y = Z + 9 + (n >> 1) * 4; if (y + 3 < ROWS) z.addPen(x, y, x + 4, y + 3, Object.keys(LANDS)[n % 4]); n++; } for (const k of KINDS.map((_, i) => i).sort((a, b) => KINDS[b].price - KINDS[a].price)) for (const p of z.pens) if (z.money >= KINDS[k].price && !z.buy(k, p)) return; }; };
 const play = (make, days, seed) => { const z = new Zoo(dice(seed)), act = make(z), log = []; let empty = 0, all = 0; for (let t = 0; t < days * DAY * 5; t++) { z.step(.2); if (t % 25 === 0) act(); assert(Number.isFinite(z.money) && z.money >= 0, 'money ' + z.money); if (z.stars > log.length) log.push(z.day); for (const p of z.pens) { all++; if (!p.food) empty++; } } return { z, log, hungry: empty / all }; };
@@ -24,8 +26,13 @@ if (require.main === module) {
   for (const { z, log, hungry } of good) { assert.equal(z.stars, 5); assert(log[4] >= 20 && log[4] <= 70, 'five stars on day ' + log[4]); assert(z.dirt < 15 && hungry < .002, 'pens without food ' + hungry); }
   assert(alone.z.stars < 3, 'a zoo without workers must not do well'); for (const { z } of bad) assert(z.stars < 2); assert(idle.z.money >= 4000 && idle.z.stars === 0);
 
+  // benches, flowers, lamps and shops: worth it, used, and never the only thing that counts
+  const nice = [1, 2].map(s => play(host, 90, s)); for (const g of nice) { tell('with shops', g); console.log('  extras', g.z.extras.map(e => e.type).join(' '), '| sold', g.z.soldYesterday, 'a day for', g.z.upkeep, '| pretty', g.z.pretty.toFixed(2)); assert.equal(g.z.stars, 5); assert(g.z.soldYesterday > g.z.upkeep && g.log[4] >= 20 && g.z.dirt < 20); }
+  { const t = new Zoo(dice(4)); for (let y = 25; y < ROWS; y++) t.layPath(21, y); const m = t.money; assert.equal(t.addExtra('bench', 24, 28), 'Place it right beside a path'); assert.equal(t.addExtra('bench', 21, 28), 'Something is in the way'); assert.equal(t.addExtra('food', 23, 28), ''); assert.deepStrictEqual([t.extras[0].x, t.extras[0].side], [22, 1]);
+    assert(t.penProblem(23, 29, 26, 32, 'snow') && t.layPath(23, 29) && t.addExtra('lamp', 23, 28)); assert.equal(t.dropExtra(23, 29), ''); assert.equal(t.money, m); t.addExtra('gift', 22, 28); t.addExtra('bench', 20, 28); for (let y = 25; y < 32; y++) t.liftPath(21, y); assert.equal(Zoo.load(JSON.parse(JSON.stringify(t.save()))).extras.length, 2, 'a shop without a path must survive a reload'); }
+
   // a saved zoo comes back the same, though dung may lie elsewhere; a broken one does no harm; the first pilot's zoos still open, with everybody happy
-  const z = good[0].z, copy = Zoo.load(JSON.parse(JSON.stringify(z.save())), dice(3)); assert.deepStrictEqual(copy.save(), z.save());
+  const z = nice[0].z, copy = Zoo.load(JSON.parse(JSON.stringify(z.save())), dice(3)); assert.deepStrictEqual(copy.save(), z.save());
   for (const d of [null, {}, { v: 2, path: 'x', pens: [] }, { ...z.save(), pens: 7 }, { ...z.save(), v: 1 }]) assert.equal(Zoo.load(d), null);
   const at = [X, Z, X + 4, Z + 4], odd = Zoo.load({ ...z.save(), money: 'lots', fame: 1 / 0, area: 'x', terrain: 'constructor', staff: ['toString', 5], soil: 7, pens: [[0, 0, 99, 99, 'snow', []], [...at, 'constructor', []], [...at, 'snow', ['x', 99, -1, 9], [['ball', X, Z], ['toString', X, Z], 5, ['rock', 'a', Z]], 'much', 1e9, 'q'], 5] }); assert.equal(odd.pens.length, 1); assert.deepStrictEqual(odd.pens[0].animals.map(a => a.kind), [9]); assert.equal(odd.pens[0].things.length, 1); assert.equal(odd.money, 4200); assert.equal(odd.staff.length, 0);
   const v1 = { v: 1, money: 777, day: 9, fame: .8, path: Array.from({ length: 588 }, (_, i) => i % 28 === 13 && i >= 9 * 28 || (i / 28 | 0) === 9 ? 1 : 0).join(''), pens: [[0, 0, 8, 8, 'savanna', true, [0, 0, 0]], [0, 10, 5, 15, 'savanna', false, [2, 2, 2]]] }, up = Zoo.load(v1); assert.deepStrictEqual([up.pens.length, up.money, up.day, up.staff.length], [2, 777, 9, 2]); assert(up.happy > 85 && up.pens.every(p => p.open), 'old zoo ' + up.happy);

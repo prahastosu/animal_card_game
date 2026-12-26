@@ -1,6 +1,6 @@
-// Browser check: node zoo/test.js [screenshot folder] [phone, desktop or small]. Needs playwright. Plays with a real pointer on three screens.
+// Browser check: node zoo/test.js [screenshot folder] [phone, desktop, small or sound] [hand or full]. Needs playwright. The parts can run side by side. Plays with a real pointer on three screens.
 const assert = require('assert'), { chromium } = require('playwright'), { PLAN } = require('./rules.test.js');
-const URL = 'file://' + __dirname + '/index.html', SHOTS = process.argv[2];
+const URL = 'file://' + __dirname + '/index.html', SHOTS = process.argv[2], part = process.argv[4];
 
 (async () => {
   const b = await chromium.launch();
@@ -9,7 +9,7 @@ const URL = 'file://' + __dirname + '/index.html', SHOTS = process.argv[2];
     await pg.goto(URL); await pg.waitForFunction(() => window.ready, null, { timeout: 40000 }); return pg;
   };
   /** The twelve pens of the careful test player, decorated, with workers, all at once. */
-  const fill = pg => pg.evaluate(plan => { const z = new Zoo(); z.money = 1e6; for (let y = 21; y < ROWS; y++) z.layPath(21, y); for (let x = 8; x < 36; x++) z.layPath(x, 21); for (let x = 8; x < 21; x++) z.layPath(x, 28); for (const [n, a, b, c, d, land, count] of plan) { z.addPen(a, b, c, d, land); const p = z.pens.at(-1); for (let i = 0; i < count; i++) { const no = z.buy(KINDS.findIndex(k => k.name === n), p); if (no) throw Error(n + no); } z.decorate(p); } for (const j of ['keeper', 'keeper', 'keeper', 'keeper', 'cleaner']) z.hire(j); z.money = 5000; z.fame = .9; for (let i = 0; i < 600; i++) z.step(.2); begin(z); }, PLAN);
+  const fill = pg => pg.evaluate(plan => { const z = new Zoo(); z.money = 1e6; for (let y = 21; y < ROWS; y++) z.layPath(21, y); for (let x = 8; x < 36; x++) z.layPath(x, 21); for (let x = 8; x < 21; x++) z.layPath(x, 28); for (const [n, a, b, c, d, land, count] of plan) { z.addPen(a, b, c, d, land); const p = z.pens.at(-1); for (let i = 0; i < count; i++) { const no = z.buy(KINDS.findIndex(k => k.name === n), p); if (no) throw Error(n + no); } z.decorate(p); } for (const j of ['keeper', 'keeper', 'keeper', 'keeper', 'cleaner']) z.hire(j); for (const e of [['bench', 20, 29], ['bench', 22, 29], ['bench', 20, 32], ['food', 22, 30], ['gift', 19, 30], ['lamp', 22, 32], ['flowers', 18, 29], ['flowers', 16, 29], ['lamp', 17, 29]]) { const no = z.addExtra(...e); if (no) throw Error(e + no); } z.money = 5000; z.fame = .9; for (let i = 0; i < 1650; i++) z.step(.2); info = ''; begin(z); }, PLAN);
 
   const play = async ([name, width, height, colorScheme, scale]) => {
     const pg = await open(width, height, colorScheme, scale), shot = n => SHOTS && pg.screenshot({ path: `${SHOTS}/${name}-${n}.png` });
@@ -21,6 +21,14 @@ const URL = 'file://' + __dirname + '/index.html', SHOTS = process.argv[2];
     const to = (x, z) => pg.evaluate(([x, z]) => { size(); look(); return project([WEST + (x + .5) * TILE, 0, NORTH + (z + .5) * TILE]); }, [x, z]);
     const drag = async (a, b) => { const p = await to(...a), q = await to(...b); await pg.mouse.move(...p); await pg.mouse.down(); await pg.mouse.move((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, { steps: 3 }); await pg.mouse.move(...q, { steps: 3 }); await pg.mouse.up(); };
     const aim = (x, z, s) => pg.evaluate(([x, z, s]) => { cam.to = null; cam.x = WEST + x * TILE; cam.z = NORTH + z * TILE; cam.zoom = cam.z2 = s; }, [x, z, s]);
+    if (part !== 'hand') {
+    // a full zoo
+    await fill(pg); await aim(22, 22, width < 500 ? 9 : 16); await pg.waitForTimeout(1500); await shot('full'); const near = await pg.evaluate(() => heard()); assert(near.crowd > .2 && near.water > 0, JSON.stringify(near)); await pg.click('#board'); await tidy('goals'); await shot('goals'); await pg.click('[data-v=close]');
+    for (const [n, i] of [['elephants', 11], ['lions', 4]]) { await pg.evaluate(i => { cam.z2 = 26; choose(zoo.pens[i]); }, i); await pg.waitForTimeout(1500); await shot(n); await tidy(n); }
+    await pg.evaluate(() => { chosen = null; use('look'); }); await aim(20, 28, 34); await pg.waitForFunction(() => zoo.guests.some(g => g.sat) && zoo.sold > 0, null, { timeout: 30000 }); await pg.evaluate(() => { for (const g of zoo.guests) if (g.id % 6 === 0) g.gift = 'bought'; }); await pg.waitForTimeout(300); await shot('shops'); await pg.click('#board'); await tidy('shops card');
+    }
+    if (part === 'full') { assert.deepStrictEqual(pg.errs, []); console.log(name, 'full ok'); await pg.context().close(); return; }
+    if (part !== 'hand') { await pg.evaluate(() => { begin(new Zoo()); use('look'); info = 'new'; card(); }); }
     // choose the land: a medium grassland without water, after a look at another one
     await tidy('choose'); await shot('choose'); await pg.click('[data-v=sizesmall]'); await pg.click('[data-v=terrainsnow]'); await pg.click('[data-v=waterriver]'); await pg.click('[data-v=start]'); assert.deepStrictEqual(await pg.evaluate(() => [zoo.area.x1 - zoo.area.x0 + 1, zoo.terrain, zoo.wild.some(Boolean), $('card').hidden]), [20, 'snow', true, true]); await pg.waitForTimeout(500); await shot('river');
     const again = async () => { await pg.click('#board'); await tidy('zoo'); await pg.click('[data-v=new]'); await pg.click('[data-v=new]'); }; await again(); await pg.click('[data-v=sizemedium]'); await pg.click('[data-v=terraingrass]'); await pg.click('[data-v=waternone]'); await pg.click('[data-v=start]'); await tidy('start'); await shot('start');
@@ -50,9 +58,9 @@ const URL = 'file://' + __dirname + '/index.html', SHOTS = process.argv[2];
     // sound: starts by itself after a touch, stops with the button, and the choice is remembered
     const plays = () => pg.waitForTimeout(400).then(() => pg.evaluate(() => ambience?.ctx.state)); await pg.click('[data-v=look]'); assert.equal(await plays(), 'running'); await pg.click('#sound'); assert.equal(await plays(), 'suspended'); await pg.click('[data-v=look]'); assert.equal(await plays(), 'suspended');
     await pg.reload(); await pg.waitForFunction(() => window.ready, null, { timeout: 40000 }); await pg.click('[data-v=look]'); assert.deepStrictEqual([await plays(), await pg.getAttribute('#sound', 'aria-pressed')], [undefined, 'false']); await pg.click('#sound'); assert.equal(await plays(), 'running');
-    // a full zoo
-    await fill(pg); await aim(22, 22, width < 500 ? 9 : 16); await pg.waitForTimeout(1500); await shot('full'); const near = await pg.evaluate(() => heard()); assert(near.crowd > .2 && near.water > 0, JSON.stringify(near)); await pg.click('#board'); await tidy('goals'); await shot('goals'); await pg.click('[data-v=close]');
-    for (const [n, i] of [['elephants', 11], ['lions', 4]]) { await pg.evaluate(i => { cam.z2 = 26; choose(zoo.pens[i]); }, i); await pg.waitForTimeout(1500); await shot(n); await tidy(n); }
+    // extras: a bench and a food shop beside the path by tapping, flowers by dragging, Remove
+    await pg.click('#tools [data-v=extra]'); await aim(20, 29, 12); await tidy('extras'); await pg.click('#sub button:has-text("Bench")'); await pg.mouse.click(...await to(18, 29)); assert.equal(await pg.evaluate(() => zoo.extras.length), 0, 'a bench needs a path'); await pg.mouse.click(...await to(20, 27)); await pg.evaluate(() => zoo.money = 3000); await pg.click('#sub button:has-text("Food")'); await pg.mouse.click(...await to(20, 30)); await pg.click('#sub button:has-text("Flowers")'); await drag([19, 26], [15, 26]);
+    assert.deepStrictEqual(await pg.evaluate(() => zoo.extras.map(e => [e.type, e.x, e.z])), [['bench', 20, 27], ['food', 19, 30], ['flowers', 19, 26], ['flowers', 17, 26], ['flowers', 15, 26]]); await pg.click('#sub button:has-text("Remove")'); await pg.mouse.click(...await to(15, 26)); assert.equal(await pg.evaluate(() => zoo.extras.length), 4); await pg.waitForTimeout(400); await shot('extras'); await pg.click('#tools [data-v=look]');
     assert.deepStrictEqual(pg.errs, []); console.log(name, 'ok');
   };
 
@@ -63,5 +71,5 @@ const URL = 'file://' + __dirname + '/index.html', SHOTS = process.argv[2];
     await pg.close();
   };
 
-  try { if (!process.argv[3] || process.argv[3] === 'desktop') await listen(); await Promise.all([['phone', 390, 844, 'light', 3], ['desktop', 1280, 800, 'dark', 1], ['small', 360, 640, 'light', 2]].filter(v => !process.argv[3] || v[0] === process.argv[3]).map(play)); } finally { await b.close(); }
+  try { if (!process.argv[3] || process.argv[3] === 'sound') await listen(); await Promise.all([['phone', 390, 844, 'light', 3], ['desktop', 1280, 800, 'dark', 1], ['small', 360, 640, 'light', 2]].filter(v => !process.argv[3] || v[0] === process.argv[3]).map(play)); } finally { await b.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

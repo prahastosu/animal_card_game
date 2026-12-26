@@ -33,6 +33,7 @@ canvas{display:block;touch-action:none;cursor:grab;image-rendering:pixelated}
 .set i{width:22px;height:12px;border-radius:4px;border:1px solid #0004}
 .savanna{background:#cdb868}.jungle{background:#55903d}.forest{background:#94bd58}.snow{background:#fff}.water{background:#1f6fa0}.sand{background:#e6d19a}.mud{background:#6d4d32}
 .side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+@media (max-width:429px){#tools button,#speed button{min-width:44px;padding:5px 2px}#bottom .row{gap:6px}}
 @media (max-width:379px){.side{flex-direction:row}}
 #sub{max-width:100%;overflow-x:auto}#sub button{flex:none;white-space:nowrap}
 .pick>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.pick .act{flex:1}
@@ -84,6 +85,7 @@ button[aria-pressed="true"]{background:var(--accent);color:#fff}
     <button type="button" data-v="look"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 9a3 3 0 1 0 .1 0"/></svg>Look</button>
     <button type="button" data-v="path"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21c0-5 9-4 9-9S9 8 9 3M13 21c1-3 8-4 8-9s-6-5-6-9"/></svg>Path</button>
     <button type="button" data-v="pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V6l2-2 2 2v15M16 21V6l2-2 2 2v15M2 10h20M2 16h20"/></svg>Pen</button>
+    <button type="button" data-v="extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v11h16V10M2 9l3-6h14l3 6zM9 21v-6h6v6"/></svg>Extras</button>
    </div>
    <div class="set" role="group" aria-label="Speed" id="speed">
     <button type="button" data-v="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Pause</button>

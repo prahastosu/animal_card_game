@@ -10,7 +10,7 @@ function ground(zoo, x0, z0, x1, z1) {
     const x = LAND[0] + (i0 + i) / TEX, z = LAND[1] + (j0 + j) / TEX, tx = Math.floor((x - WEST) / TILE), tz = Math.floor((z - NORTH) / TILE), fine = hash(i0 + i, j0 + j, 3), t = noise(x * .45, z * .45) * .35 + noise(x * 1.9, z * 1.9, 5) * .35 + fine * .3;
     const three = p => t < .5 ? blend(p[0], p[1], t * 2) : blend(p[1], p[2], t * 2 - 1); let c, a = 255;
     if (tile !== tz * 99 + tx) { tile = tz * 99 + tx; pen = zoo.penAt(tx, tz); near = false; for (let b = -1; b < 2; b++) for (let d = -1; d < 2; d++) if (soil(tx + d, tz + b)) near = true; }
-    if (zoo.hasPath(tx, tz) || tz >= ROWS && Math.abs(tx - GATE[0]) < 2) {
+    if (zoo.hasPath(tx, tz) || tx >= 0 && tx < COLS && zoo.built[tz * COLS + tx] === 1 || tz >= ROWS && Math.abs(tx - GATE[0]) < 2) {
       if (soil(tx, tz) === 1) { const v = (x * 1.6 % 1 + 1) % 1; c = v < .09 ? shade(PAL.planks[0], .6) : shade(three(PAL.planks), .94 + .1 * hash(Math.floor(x * 1.6), 4, 2)); } // a bridge
       else { const row = Math.floor(z * 2), u = x * 1.4 + (row % 2) * .5, joint = (z * 2 % 1 + 1) % 1 < .1 || (u % 1 + 1) % 1 < .07; c = joint ? PAL.mortar[0] : shade(three(PAL.stone), .93 + .12 * hash(Math.floor(u), row, 9)); } // stone slabs
     } else {
@@ -66,8 +66,8 @@ const MAKE = {
   rock: (o, v) => o.rock(0, 0, .75 + v * .15), log: o => o.log(0, 0), shelter: o => o.shelter(0, 0), ball: o => {}, tyre: o => o.swing(0, 0), scratch: o => o.scratch(0, 0), frame: o => o.frame(0, 0), ice: o => o.ice(0, 0),
 };
 const made = new Map(), model = (type, v = 0) => { const key = type + v; if (!made.has(key)) { const keep = seed; seed = 77 + v * 13; const g = new Mesh(); MAKE[type](garden(g), v); made.set(key, g); seed = keep; } return made.get(key); };
-/** Copy a model into a mesh at a place. */
-const stamp = (g, m, x, z) => { const n = g.n; for (let i = 0; i < m.v.length; i += 9) g.v.push(m.v[i] + x, m.v[i + 1], m.v[i + 2] + z, m.v[i + 3], m.v[i + 4], m.v[i + 5], m.v[i + 6], m.v[i + 7], m.v[i + 8]); for (const b of m.b) g.b.push(b); for (const i of m.i) g.i.push(i + n); };
+/** Copy a model into a mesh at a place; the last part turns its front to one of SIDES. */
+const stamp = (g, m, x, z, [c, d] = [1, 0]) => { const n = g.n; for (let i = 0; i < m.v.length; i += 9) g.v.push(m.v[i] * c - m.v[i + 2] * d + x, m.v[i + 1], m.v[i] * d + m.v[i + 2] * c + z, m.v[i + 3] * c - m.v[i + 5] * d, m.v[i + 4], m.v[i + 3] * d + m.v[i + 5] * c, m.v[i + 6], m.v[i + 7], m.v[i + 8]); for (const b of m.b) g.b.push(b); for (const i of m.i) g.i.push(i + n); };
 const HUNTED = new Set(['Lion', 'Tiger', 'Orangutan', 'Cheetah', 'Gorilla', 'Jaguar', 'Brown bear', 'Grey wolf', 'Snow leopard']); // these get a high wire fence
 const wired = p => p.animals.some(a => HUNTED.has(KINDS[a.kind].name));
 /** Fence, gate and everything placed in one pen. The same pen always looks the same. */
@@ -80,7 +80,7 @@ function penMesh(zoo, p) {
   return g;
 }
 /** Grass on tiles that hold nothing. */
-function grassMesh(zoo) { const g = new Mesh(), o = garden(g), c = rgb({ grass: '#86b54c', desert: '#b7a45c', jungle: '#5a9c3a', snow: '#b9c9b4' }[zoo.terrain]), much = { grass: .6, desert: .15, jungle: .6, snow: .08 }[zoo.terrain]; seed = 11; for (let z = 0; z < ROWS; z++) for (let x = 0; x < COLS; x++) { const a = rnd(.2, 1.8), b = rnd(.2, 1.8); if (rnd() < much && zoo.inside(x, z) && !zoo.hasPath(x, z) && !zoo.wild[z * COLS + x] && !zoo.penAt(x, z)) o.tuft(WEST + x * TILE + a, NORTH + z * TILE + b, .3, c); } return g; }
+function grassMesh(zoo) { const g = new Mesh(), o = garden(g), c = rgb({ grass: '#86b54c', desert: '#b7a45c', jungle: '#5a9c3a', snow: '#b9c9b4' }[zoo.terrain]), much = { grass: .6, desert: .15, jungle: .6, snow: .08 }[zoo.terrain]; seed = 11; for (let z = 0; z < ROWS; z++) for (let x = 0; x < COLS; x++) { const a = rnd(.2, 1.8), b = rnd(.2, 1.8); if (rnd() < much && zoo.inside(x, z) && !zoo.hasPath(x, z) && !zoo.wild[z * COLS + x] && !zoo.built[z * COLS + x] && !zoo.penAt(x, z)) o.tuft(WEST + x * TILE + a, NORTH + z * TILE + b, .3, c); } return g; }
 /** Trees around the land, the outer fence and the gate. */
 function edgeMesh(zoo) {
   seed = 5; const g = new Mesh(), o = garden(g), box = boxOf(zoo.area), [a, b, c, d] = box.map((v, i) => i < 2 ? v - .3 : v + .3), gx = WEST + GATE[0] * TILE + 1, wild = { grass: ['oak', 'fig'], desert: ['acacia', 'rock', 'thorn'], jungle: ['palm', 'fig', 'fig'], snow: ['pine', 'pine', 'rock'] }[zoo.terrain];
@@ -89,8 +89,25 @@ function edgeMesh(zoo) {
   for (let i = 0, n = 0; i < 400 && n < 60; i++) { const x = rnd(LAND[0] + 1.5, LAND[2] - 1.5), z = rnd(LAND[1] + 1.5, LAND[3] - 1.5), gap = Math.max(a - x, x - c, b - z, z - d), t = zoo.wild[Math.floor((z - NORTH) / TILE) * COLS + Math.floor((x - WEST) / TILE)]; if (gap < 1.6 || gap > 9 || t || Math.abs(x - gx) < 5 && z > d) continue; n++; stamp(g, model(wild[n % wild.length], n % 2), x, z); }
   return g;
 }
+/** What is built for visitors, standing at the origin with its front to the east. */
+const EXTRA = {
+  bench(g) { for (let i = 0; i < 3; i++) g.box(-.12 + i * .17, .45, 0, .14, .05, 1.6, shade(rgb('#b07a45'), .92 + i * .06)); for (let i = 0; i < 2; i++) g.box(-.26, .62 + i * .19, 0, .05, .14, 1.6, rgb('#b07a45')); for (const z of [-.65, .65]) { g.box(.18, 0, z, .07, .45, .07, rgb('#2f3438')); g.box(-.26, 0, z, .07, .95, .07, rgb('#2f3438')); g.box(-.04, .4, z, .45, .05, .07, rgb('#2f3438')); } },
+  lamp(g) { const c = rgb('#27433a'); g.limb([.6, 0, 0], [.6, .3, 0], .16, .1, c, 8); g.limb([.6, .3, 0], [.6, 2.9, 0], .055, .045, c, 7); g.box(.6, 2.9, 0, .3, .05, .3, c); g.box(.6, 2.95, 0, .24, .36, .24, rgb('#ffe9a3')); g.limb([.6, 3.31, 0], [.6, 3.52, 0], .24, .03, c, 8); g.limb([.6, 2.45, -.4], [.6, 2.45, .4], .025, .025, c, 5); for (const z of [-.4, .4]) { g.ball([.6, 2.3, z], [.17, .14, .17], rgb('#5a9c3a'), 0, 6); for (let i = 0; i < 6; i++) g.ball([.6 + Math.cos(i) * .15, 2.36, z + Math.sin(i) * .15], .05, rgb(i % 2 ? '#e5487a' : '#f7e6ee'), 0, 4); } },
+  flowers(g) { for (const [x, z, w, d] of [[0, -.8, 1.75, .15], [0, .8, 1.75, .15], [-.8, 0, .15, 1.45], [.8, 0, .15, 1.45]]) g.box(x, 0, z, w, .22, d, rgb('#cbb893')); g.box(0, 0, 0, 1.5, .15, 1.5, rgb('#5f4128')); g.ball([0, .42, 0], [.36, .4, .36], rgb('#4c8a35'), 0, 8); const hue = ['#e8443a', '#f7c531', '#f4f1ff', '#c04fb8']; for (let i = 0; i < 40; i++) { const x = -.62 + (i % 7) * .207, z = -.62 + (i / 7 | 0) * .24, h = .3 + rnd(.12); if (Math.hypot(x, z) < .34) continue; g.limb([x, .14, z], [x, h, z], .06, .03, rgb('#5f9e3c'), 4); g.ball([x, h + .03, z], [.095, .07, .095], rgb(hue[Math.min(3, Math.hypot(x, z) * 4.6 - 1.2 | 0)]), 0, 5); } },
+  shop(g, wall, a, b) {
+    g.box(-.35, 0, 0, 2.6, .12, 3.5, rgb('#a89a86')); g.box(-1.5, .12, 0, .14, 2.4, 3.3, rgb(wall)); for (const z of [-1.58, 1.58]) g.box(-.35, .12, z, 2.4, 2.4, .14, rgb(wall)); g.box(.78, .12, 0, .14, .95, 3.3, shade(rgb(wall), .92)); g.box(.8, 1.07, 0, .5, .08, 3.4, rgb('#7a5636')); for (const z of [-1.5, 1.5]) g.box(.78, 1.1, z, .14, 1.42, .18, rgb(wall));
+    g.box(-.35, .13, 0, 2.3, .02, 3.1, rgb('#4b3a2e')); g.box(-1.38, 1.1, 0, .16, .08, 2.9, rgb('#7a5636')); g.box(-.4, 2.52, 0, 2.7, .14, 3.6, shade(rgb(a), .8));
+    for (let i = 0; i < 8; i++) { const z = -1.8 + i * .45, c = rgb(i % 2 ? b : a); g.quad([.7, 2.66, z], [.7, 2.66, z + .45], [1.72, 2.12, z + .45], [1.72, 2.12, z], c, [.4, .9, 0]); g.quad([1.72, 2.12, z], [1.72, 2.12, z + .45], [1.72, 1.92, z + .45], [1.72, 1.92, z], shade(c, .92), [1, 0, 0]); }
+  },
+  food(g) { EXTRA.shop(g, '#f3e3c3', '#d8443a', '#fff6e8'); for (let i = 0; i < 6; i++) g.limb([.85, 1.15, -1.2 + i * .28], [.85, 1.33, -1.2 + i * .28], .06, .08, rgb(i % 2 ? '#d8443a' : '#f7c531'), 6); g.limb([-.4, 2.66, 0], [-.4, 3.75, 0], .05, .42, rgb('#d9a050'), 10); g.ball([-.4, 3.95, 0], .46, rgb('#f6b7c8'), 0, 10); g.ball([-.4, 4.4, 0], .36, rgb('#fff3dc'), 0, 9); g.ball([-.4, 4.78, 0], .1, rgb('#c8202c'), 0, 6); },
+  gift(g) { EXTRA.shop(g, '#dbe8ef', '#2f7fb5', '#ffffff'); for (let i = 0; i < 5; i++) { const z = -1.2 + i * .42, c = rgb(['#9a6a3c', '#e8a23a', '#77736d'][i % 3]); g.ball([.85, 1.27, z], [.1, .13, .1], c, 0, 6); g.ball([.87, 1.46, z], .085, c, 0, 6); } g.box(-.4, 2.66, 0, .95, .85, .95, rgb('#e5487a')); g.box(-.4, 2.67, 0, .97, .86, .2, rgb('#fbe28a')); g.box(-.4, 2.67, 0, .2, .86, .97, rgb('#fbe28a')); for (const s of [-1, 1]) g.ball([-.4, 3.62, s * .2], [.09, .13, .22], rgb('#fbe28a'), 0, 7); },
+};
+const extraModel = type => { const key = 'x' + type; if (!made.has(key)) { const keep = seed; seed = 31; const g = new Mesh(); EXTRA[type](g); made.set(key, g); seed = keep; } return made.get(key); };
+const middleOf = e => { const s = EXTRAS[e.type].size || 1; return [WEST + (e.x + s / 2) * TILE, NORTH + (e.z + s / 2) * TILE]; };
+function extrasMesh(zoo) { const g = new Mesh(); for (const e of zoo.extras) stamp(g, extraModel(e.type), ...middleOf(e), SIDES[e.side]); return g; }
 /** Small things that move or come and go. */
 const BITS = {
+  balloon() { const g = new Mesh(); g.limb([.1, .9, .25], [0, 2, .3], .012, .012, rgb('#f4f1e6'), 4); g.ball([0, 2.2, .3], [.19, .24, .19], rgb('#e8443a'), 0, 8); return g; },
   ball() { const g = new Mesh(); g.ball([0, 0, 0], .24, n => (Math.atan2(n[2], n[0]) / PI * 3 + 6) % 2 < 1 ? rgb('#d8452f') : rgb('#f6efe0'), 0, 14); return g; },
   tyre() { const g = new Mesh(); g.limb([0, 0, 0], [0, -.95, 0], .025, .025, rgb('#d9c08a'), 5); for (let i = 0; i < 12; i++) { const p = q => [Math.cos(q / 12 * 2 * PI) * .3, -1.25 + Math.sin(q / 12 * 2 * PI) * .3, 0]; g.limb(p(i), p(i + 1), .1, .1, rgb('#2a2a2e'), 6); } return g; },
   dung() { const g = new Mesh(); for (const [x, y, z, r] of [[0, .05, 0, .13], [.1, .04, .08, .1], [-.08, .04, .09, .09], [.01, .13, .03, .08]]) g.ball([x, y, z], [r, r * .7, r], rgb('#5a4025'), 0, 6); return g; },
@@ -107,7 +124,9 @@ function person([shirt, legs, hair, skin, hat]) {
 }
 const UNIFORM = { keeper: ['#7d8a4e', '#5d5638', '#4a2f1c', '#e8b48c', '#b79a5b'], cleaner: ['#ef8a2e', '#3a4a66', '#1f1a18', '#8d5a3a', '#ef8a2e'] };
 /** Bones of a walking visitor; `go` is 0 when standing. */
-const stride = (out, phase, go) => { const s = Math.sin(phase) * .55 * go; out.set(ONE); [[0, .84, 0, s], [0, .84, 0, -s], [0, 1.33, 0, -s * .8], [0, 1.33, 0, s * .8]].forEach(([x, y, z, a], i) => out.set(turn([x, y, z], [0, 0, a]), 16 * i + 16)); return out; };
+const limbs = (out, ...bend) => { out.set(ONE); bend.forEach((a, i) => out.set(turn([0, i < 2 ? .84 : 1.33, 0], [0, 0, a]), 16 * i + 16)); return out; };
+const stride = (out, phase, go) => { const s = Math.sin(phase) * .55 * go; return limbs(out, s, -s, -s * .8, s * .8); };
+const sitting = out => limbs(out, 1.05, 1.05, .55, .55);
 
 const FOOD = { // hay, meat and so on; `pole` lifts the giraffe's leaves
   pole() { const g = new Mesh(); g.limb([0, 0, 0], [0, 2.95, 0], .07, .06, rgb('#7a5634')); g.limb([0, 2.9, 0], [0, 3.02, 0], .1, .4, rgb('#8d6540'), 10); return g; },

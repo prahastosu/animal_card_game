@@ -40,6 +40,7 @@ const zoom = s => cam.z2 = clamp(cam.z2 * s, 6, 150), stay = () => { const a = b
 
 /* ===== the zoo on screen ===== */
 let zoo, prog, groundProg, groundVao, groundTex, edge, grass, stale = true, speed = 1, tool = 'look', land = 'savanna', lift = false, chosen = null, plan = null, site = null, brush = 'water';
+let town = { key: '', g: null }; // everything built for visitors, in one mesh
 const kinds = [], foods = {}, people = [], staff = {}, bits = {}, pictures = {}, bodies = new Map(), yards = new Map(), ONLY = new Float32Array(ONE), STEP = new Float32Array(80);
 const repaint = (x0, z0, x1, z1) => { const g = ground(zoo, x0, z0, x1, z1); gl.bindTexture(gl.TEXTURE_2D, groundTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, g.i, g.j, g.W, g.H, gl.RGBA, gl.UNSIGNED_BYTE, g.px); gl.generateMipmap(gl.TEXTURE_2D); };
 /** Bring the picture in line with the rules after anything was built, bought or sold. `area` is in tiles. */
@@ -47,6 +48,7 @@ function refresh(area) {
   if (area) { const b = boxOf(area); repaint(b[0] - TILE, b[1] - TILE, b[2] + TILE, b[3] + TILE); stale = true; }
   for (const p of zoo.pens) { const key = [wired(p), p.door, p.x0, p.z0, p.x1, p.z1, ...p.things.map(t => t.type + t.x + ' ' + t.z), ...zoo.tiles(p).map(t => zoo.soil[t[2]])].join(), y = yards.get(p); if (y?.key !== key) { if (y) drop(y.g); yards.set(p, { key, g: upload(penMesh(zoo, p)) }); } }
   for (const [p, y] of yards) if (!zoo.pens.includes(p)) { drop(y.g); yards.delete(p); }
+  const layout = zoo.extras.map(e => [e.type, e.x, e.z, e.side]).join(); if (layout !== town.key) { if (town.g) drop(town.g); town = { key: layout, g: layout ? upload(extrasMesh(zoo)) : null }; }
   const alive = new Set();
   for (const p of zoo.pens) { const mates = p.mates ||= [];
     for (const { id, kind } of p.animals) { alive.add(id); let a = bodies.get(id); const home = zoo.home(p, kind);
@@ -60,7 +62,7 @@ function refresh(area) {
 function draw(now, only) {
   const m = look(), sun = norm(add(add([0, 1.15, 0], axes.R, -.75), axes.back, .45)), px = cam.zoom * dense, W = cv.width / dense, H = cv.height / dense, seen = (x, z, r) => { const p = project([x, 1, z]); r *= cam.zoom; return p[0] > -r && p[0] < W + r && p[1] > -r && p[1] < H + r; };
   gl.viewport(0, 0, cv.width, cv.height); gl.clearColor(...(only ? [.93, .95, .9] : PAL[zoo.terrain][1].map(v => v * .96)), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.enable(gl.DEPTH_TEST);
-  const all = only ? [] : [edge, grass].map(g => ({ g, low: g, w: ONE, b: ONLY, grain: 14 })), wet = new Float32Array(64), thing = (g, w, grain) => all.push({ g, low: g, w, b: ONLY, grain }); let n = 0, wish = null;
+  const all = only ? [] : [edge, grass, town.g].filter(Boolean).map(g => ({ g, low: g, w: ONE, b: ONLY, grain: 14 })), wet = new Float32Array(64), thing = (g, w, grain) => all.push({ g, low: g, w, b: ONLY, grain }); let n = 0, wish = null;
   if (!only) for (const [p, { g }] of yards) { const b = boxOf(p); if (seen((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.hypot(b[2] - b[0], b[3] - b[1]) / 2 + 4)) thing(g, ONE, 14); }
   for (const a of only || bodies.values()) {
     if (!only && !seen(a.x, a.z, a.k.view)) continue;
@@ -74,7 +76,7 @@ function draw(now, only) {
     for (const t of p.things) if (t.type === 'ball') { const o = ballOf(t), k = p.animals.length ? 1 + (kinds[p.animals[0].kind].reach > .8 ? .5 : 0) : 1; thing(bits.ball, turn([0, 0, 0], [0, o.turn, o.spin], [o.x, .24 * k, o.z]).map((v, i) => i < 12 ? v * k : v), 20); } else if (t.type === 'tyre') { const [x, z] = centre(t); thing(bits.tyre, turn([0, 0, 0], [0, 0, (t.sway || 0) * .5 * Math.sin(now * 2.6)], [x, 2.25, z]), 30); } }
   if (!only && zoo.dirt) for (let i = 0; i < zoo.litter.length; i++) for (let k = 0; k < zoo.litter[i]; k++) { const [x, z] = middle(i % COLS, i / COLS | 0); if (seen(x, z, 2)) thing(bits.litter, turn([0, 0, 0], [0, i + k * 2], [x + Math.sin(i * 7 + k * 3) * .6, .01, z + Math.cos(i * 5 + k * 4) * .6]), 40); }
   if (!only) for (const o of zoo.staff) if (seen(o.x, o.z, 2)) all.push({ g: staff[o.job], low: staff[o.job], w: turn([0, 0, 0], [0, o.yaw || 0], [o.x, 0, o.z]), b: o, grain: 40 });
-  if (!only) for (const g of zoo.guests) { if (!g.at || !seen(g.at[0], g.at[1], 2)) continue; const s = g.id % 5 ? 1 : .68, w = turn([0, 0, 0], [0, g.yaw], [g.at[0], 0, g.at[1]]).map((v, i) => i < 12 ? v * s : v), b = people[g.id % people.length]; all.push({ g: b, low: b, w, b: g, grain: 40 }); }
+  if (!only) for (const g of zoo.guests) { if (!g.at || !seen(g.at[0], g.at[1], 2)) continue; const s = g.id % 5 ? 1 : .68, w = turn([0, 0, 0], [0, g.yaw], [g.at[0], g.sat ? .5 - .84 * s : 0, g.at[1]]).map((v, i) => i < 12 ? v * s : v), b = people[g.id % people.length]; all.push({ g: b, low: b, w, b: g, grain: 40 }); if (g.gift === 'bought') thing(bits.balloon, w, 40); }
   if (!only) {
     const u = groundProg.u, building = tool !== 'look', b = plan ? boxOf(plan) : site || chosen ? boxOf(site || chosen) : [9e3, 9e3, 9e3, 9e3]; gl.useProgram(groundProg.p); gl.uniformMatrix4fv(u.cam, false, m); gl.uniform4fv(u.land, LAND); gl.uniform1f(u.t, now); gl.uniform4fv(u.wet, wet);
     gl.uniform1f(u.grid, building ? 1.2 / px : 0); gl.uniform4fv(u.area, boxOf(zoo.area)); gl.uniform4fv(u.box, b); gl.uniform4fv(u.tint, plan ? plan.no ? [.9, .2, .15, .5] : [.2, .55, 1, .45] : [1, .76, .24, 0]); gl.bindVertexArray(groundVao); gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -84,15 +86,17 @@ function draw(now, only) {
   for (const mode of only ? [0] : [2, 1, 0]) {
     gl.uniform1i(prog.u.mode, mode); gl.depthFunc(mode === 2 ? gl.GREATER : gl.LESS); gl.depthMask(!mode);
     if (mode) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); } else { gl.disable(gl.BLEND); gl.disable(gl.STENCIL_TEST); }
-    for (const o of all) { if (mode === 2 && !(o.deep > .05)) continue; const g = mode ? o.low : o.g; gl.uniformMatrix4fv(prog.u.world, false, o.w); gl.uniformMatrix4fv(prog.u.bones, false, o.b.go !== undefined ? stride(STEP, o.b.phase, o.b.go) : o.b); gl.uniform1f(prog.u.grain, o.grain); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
+    for (const o of all) { if (mode === 2 && !(o.deep > .05)) continue; const g = mode ? o.low : o.g; gl.uniformMatrix4fv(prog.u.world, false, o.w); gl.uniformMatrix4fv(prog.u.bones, false, o.b.sat ? sitting(STEP) : o.b.go !== undefined ? stride(STEP, o.b.phase, o.b.go) : o.b); gl.uniform1f(prog.u.grain, o.grain); gl.bindVertexArray(g.vao); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0); }
   }
   gl.depthMask(true); gl.depthFunc(gl.LESS); return wish;
 }
 /** Place the visitors: they keep to their own side of the path and turn towards what they look at. */
 function place(dt) {
   for (const g of zoo.guests) {
-    const c = [WEST + (g.x + .5) * TILE, NORTH + (g.z + .5) * TILE], f = g.face && [WEST + (g.face[0] + .5) * TILE - c[0], NORTH + (g.face[1] + .5) * TILE - c[1]], dx = g.tx - g.fx, dz = g.tz - g.fz, to = f ? Math.atan2(-f[1], f[0]) : dx || dz ? Math.atan2(-dz, dx) : g.yaw ?? PI / 2;
-    g.yaw = g.yaw === undefined ? to : g.yaw + wrap(to - g.yaw) * Math.min(1, dt * 7); const p = [c[0] + g.side * 1.9, c[1] + (g.id * .37 % 1 - .5) * 1.1], d = g.at ? Math.hypot(p[0] - g.at[0], p[1] - g.at[1]) : 0; g.at = p; g.phase = (g.phase || 0) + d * 4.6; g.go = mix(g.go || 0, d > 1e-4 ? 1 : 0, Math.min(1, dt * 9));
+    const c = [WEST + (g.x + .5) * TILE, NORTH + (g.z + .5) * TILE], f = g.sit ? SIDES[g.sit.side] : g.face && [WEST + (g.face[0] + .5) * TILE - c[0], NORTH + (g.face[1] + .5) * TILE - c[1]], dx = g.tx - g.fx, dz = g.tz - g.fz, to = f ? Math.atan2(-f[1], f[0]) : dx || dz ? Math.atan2(-dz, dx) : g.yaw ?? PI / 2;
+    g.yaw = g.yaw === undefined ? to : g.yaw + wrap(to - g.yaw) * Math.min(1, dt * 7); let p = [c[0] + g.side * 1.9, c[1] + (g.id * .37 % 1 - .5) * 1.1]; const e = g.sit; if (e) { const [a, b] = middleOf(e), [u, v] = SIDES[e.side], w = g.seat ? .38 : -.38; p = [a + u * .02 - v * w, b + v * .02 + u * w]; }
+    if (g.at) { const far = Math.hypot(p[0] - g.at[0], p[1] - g.at[1]), most = 7 * dt; if (far > most && far < 4) p = p.map((q, i) => g.at[i] + (q - g.at[i]) * most / far); g.sat = !!e && far < .1; } // a quick step to the bench and back
+    const d = g.at ? Math.hypot(p[0] - g.at[0], p[1] - g.at[1]) : 0; g.at = p; g.phase = (g.phase || 0) + d * 4.6; g.go = mix(g.go || 0, d > 1e-4 ? 1 : 0, Math.min(1, dt * 9));
   }
   for (const w of zoo.staff) { const dx = w.x - (w.px ?? w.x), dz = w.z - (w.pz ?? w.z), d = Math.hypot(dx, dz); w.px = w.x; w.pz = w.z; if (d > 1e-4) w.yaw = (w.yaw || 0) + wrap(Math.atan2(-dz, dx) - (w.yaw || 0)) * Math.min(1, dt * 9); w.phase = (w.phase || 0) + d * 4.2; w.go = mix(w.go || 0, d > 1e-4 ? 1 : w.wait > 0 && w.task ? .35 : 0, Math.min(1, dt * 9)); if (d <= 1e-4 && w.wait > 0 && w.task) w.phase += dt * 7; }
 }
@@ -139,17 +143,21 @@ const next = () => { // what to do now, for somebody who has never played
   if (!zoo.staff.some(w => w.job === 'keeper')) return 'Tap your money, then hire a zookeeper to feed them';
   if (zoo.pens.some(p => p.animals.length && !p.things.length)) return 'Tap a pen, then Decorate it';
   if (!zoo.shown.size) return 'Visitors need a path that touches the pen';
+  if (zoo.shown.size > 2 && !zoo.extras.length) return 'Tap Extras: visitors want benches and food';
   const s = zoo.rate(); if (s === 5) return 'Five stars! Keep everybody happy'; const [k, m] = STARS[s]; return `Next star: ${k} kind${k > 1 ? 's' : ''} on show (${zoo.shown.size}), mood ${m} (${zoo.happy})`;
 };
 function board() {
   const set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; }; set('money', cash(zoo.money)); set('day', 'Day ' + zoo.day); set('stars', '★'.repeat(zoo.stars) + '☆'.repeat(5 - zoo.stars)); $('stars').setAttribute('aria-label', zoo.stars + ' of 5 stars'); set('crowd', `${zoo.guests.length} visitors`);
-  const n = zoo.news.pop(); zoo.news.length = 0; if (n) say(n, 6000); else if (performance.now() > newsUntil) set('hint', tool === 'path' ? lift ? 'Drag over paths to remove them' : 'Drag to lay a path. Two fingers move the view' : tool === 'deco' ? wish() : tool === 'grow' ? 'Drag to where the pen should end' : tool === 'pen' ? 'Drag a box for the pen. Two fingers move the view' : next());
+  const n = zoo.news.pop(); zoo.news.length = 0; if (n) say(n, 6000); else if (performance.now() > newsUntil) set('hint', tool === 'extra' ? extra === 'clear' ? 'Tap what you want to remove, money back' : EXTRA_TIP[extra] : tool === 'path' ? lift ? 'Drag over paths to remove them' : 'Drag to lay a path. Two fingers move the view' : tool === 'deco' ? wish() : tool === 'grow' ? 'Drag to where the pen should end' : tool === 'pen' ? 'Drag a box for the pen. Two fingers move the view' : next());
 }
+const EXTRA_TIP = { bench: 'Tired visitors rest on benches. Tap beside a path', flowers: 'Flowers near paths help your good name', lamp: 'Lamps near paths help your good name. Tap beside a path', food: 'Hungry visitors buy food and drop more litter. Tap beside a path', gift: 'Happy visitors buy a gift before they leave. Tap beside a path' };
+let extra = 'bench';
 const pressed = () => { for (const b of $('tools').children) b.setAttribute('aria-pressed', b.dataset.v === tool); for (const b of $('speed').children) b.setAttribute('aria-pressed', +b.dataset.v === speed); };
 function use(t) {
-  tool = t; plan = null; if (t !== 'grow' && t !== 'deco') site = null; if (t !== 'look') { chosen = null; info = ''; } pressed(); newsUntil = 0; const box = $('sub'), at = t === 'deco' ? box.scrollLeft : 0; box.replaceChildren(); box.hidden = t === 'look'; $('sub2').replaceChildren(); $('sub2').hidden = t !== 'deco';
+  tool = t; plan = null; if (t !== 'grow' && t !== 'deco') site = null; if (t !== 'look') { chosen = null; info = ''; } pressed(); newsUntil = 0; const box = $('sub'), side = t === 'extra' ? box.scrollLeft : 0, at = t === 'deco' ? box.scrollLeft : 0; box.replaceChildren(); box.hidden = t === 'look'; $('sub2').replaceChildren(); $('sub2').hidden = t !== 'deco';
   const chip = (on, fn, ...kids) => box.append(el('button', { type: 'button', 'aria-pressed': on, onclick: () => { fn(); use(t); } }, ...kids));
   if (t === 'path') { chip(!lift, () => lift = false, 'Lay', el('small', {}, cash(PRICE.path))); chip(lift, () => lift = true, 'Remove', el('small', {}, 'money back')); }
+  if (t === 'extra') { for (const [id, e] of Object.entries(EXTRAS)) chip(extra === id, () => extra = id, pictures[id].cloneNode(), e.name, el('small', {}, cash(e.price) + (e.cost ? `, ${cash(e.cost)} a day` : ''))); chip(extra === 'clear', () => extra = 'clear', 'Remove', el('small', {}, 'money back')); box.scrollLeft = side; }
   if (t === 'grow') box.append(el('button', { type: 'button', onclick: () => { const p = site; use('look'); choose(p); } }, 'Cancel'));
   if (t === 'deco') { const pick = (id, name, price, pic) => chip(brush === id, () => brush = id, pic, name, el('small', {}, price)), ids = Object.keys(THINGS), mine = ids.filter(i => THINGS[i].land === site.land), other = ids.filter(i => THINGS[i].land && THINGS[i].land !== site.land), stuff = ids.filter(i => !THINGS[i].land), many = l => l.forEach(i => pick(i, THINGS[i].name, cash(THINGS[i].price), pictures[i].cloneNode()));
     pick('water', 'Water', cash(15), el('i', { class: 'water' })); many(mine); many(stuff); pick('sand', 'Sand', cash(4), el('i', { class: 'sand' })); pick('mud', 'Mud', cash(4), el('i', { class: 'mud' })); many(other); box.scrollLeft = at;
@@ -178,10 +186,10 @@ function card() {
     row('Size', 'size', Object.entries(SIZES).map(([id, [n, , w, h]]) => [id, n, `${w} by ${h}`])); row('Terrain', 'terrain', Object.entries(TERRAINS).map(([id, [n, o]]) => [id, n])); row('Water', 'water', Object.entries(WATERS));
     const cost = TERRAINS[fresh.terrain][1], say_ = f => Object.keys(LANDS).filter(l => f(cost[l])).map(l => LANDS[l][0].toLowerCase()).join(' and '); c.append(el('p', {}, `Cheap here: ${say_(v => v < 1)} pens. Expensive: ${say_(v => v > 1)} pens.${fresh.size === 'large' ? ' A large zoo needs a fast phone.' : ''}`));
   } else {
-    head('Your zoo', `Yesterday ${zoo.yesterday < 0 ? 'you lost' : 'you made'} ${cash(Math.abs(zoo.yesterday))}. Food costs ${cash(zoo.food)} and workers ${cash(zoo.wages)} a day.`); const r = zoo.rate();
+    head('Your zoo', `Yesterday ${zoo.yesterday < 0 ? 'you lost' : 'you made'} ${cash(Math.abs(zoo.yesterday))}. Food costs ${cash(zoo.food)} and workers ${cash(zoo.wages)} a day.${zoo.upkeep ? ` Shops cost ${cash(zoo.upkeep)} a day and sold ${cash(zoo.soldYesterday)} yesterday.` : ''}`); const r = zoo.rate();
     for (const [job, [name, wage]] of Object.entries(JOBS)) { const n = zoo.staff.filter(w => w.job === job).length; c.append(el('div', { class: 'kind' }, pictures[job].cloneNode(), el('div', { class: 'mood' }, el('b', {}, `${name} × ${n}`), el('small', {}, `${cash(wage)} a day. ${job === 'keeper' ? 'Feeds and cleans, about 3 pens each' : `Sweeps the paths, now ${Math.round(zoo.clean * 100)}% clean`}`)), n > 0 && act('fire' + job, 'Dismiss', () => { zoo.fire(job); did(); }, { 'aria-label': `Dismiss a ${name}` }), act('hire' + job, 'Hire', () => did(zoo.hire(job)), { 'aria-label': `Hire a ${name}` }))); }
     const land_ = side => { const no = zoo.buyLand(side); if (no) return say(no); if (edge) drop(edge); edge = upload(edgeMesh(zoo)); stale = true; did(); }; c.append(el('div', { class: 'pick', role: 'group', 'aria-label': 'Buy land' }, el('b', {}, `Buy land, ${cash(zoo.landPrice)} for four rows`), el('div', {}, ...[['west', 'West', zoo.area.x0 > 0], ['north', 'North', zoo.area.z0 > 0], ['east', 'East', zoo.area.x1 < COLS - 1]].map(([s, n, ok]) => act('land' + s, n, () => land_(s), { disabled: !ok })))));
-    c.append(el('ol', {}, ...STARS.map(([k, m], i) => el('li', { class: i < r ? 'done' : '' }, `${i + 1} star${i ? 's' : ''}: ${k} kind${k > 1 ? 's' : ''} on show, mood ${m} or more`))), el('p', {}, `Now: ${zoo.shown.size} on show, average mood ${zoo.happy}, good name ${Math.round(zoo.fame * 100)} of 100. Stars change when a new day starts.`), el('p', {}, `${fps} frames/s with ${bodies.size} animals. ${saveOk ? 'Your zoo saves by itself.' : 'This device is not saving your zoo.'}`), el('footer', {}, twice('new', 'Start a new zoo', 'Lose this zoo? Tap again', () => { sure = ''; info = 'new'; card(); })));
+    c.append(el('ol', {}, ...STARS.map(([k, m], i) => el('li', { class: i < r ? 'done' : '' }, `${i + 1} star${i ? 's' : ''}: ${k} kind${k > 1 ? 's' : ''} on show, mood ${m} or more`))), el('p', {}, `Now: ${zoo.shown.size} on show, average mood ${zoo.happy}, good name ${Math.round(zoo.fame * 100)} of 100, flowers or lamps along ${Math.round(zoo.pretty * 100)}% of the paths. Stars change when a new day starts.`), el('p', {}, `${fps} frames/s with ${bodies.size} animals. ${saveOk ? 'Your zoo saves by itself.' : 'This device is not saving your zoo.'}`), el('footer', {}, twice('new', 'Start a new zoo', 'Lose this zoo? Tap again', () => { sure = ''; info = 'new'; card(); })));
   }
   c.scrollTop = top; if (focus) c.querySelector(`[data-v="${focus}"]`)?.focus({ preventScroll: true });
 }
@@ -195,12 +203,14 @@ const dragPen = to => { const [a, b] = [from, inZoo(to)], p = { x0: Math.min(a[0
 const dragGrow = to => { const p = site, [x, z] = inZoo(to), [x0, z0, x1, z1] = Zoo.stretch(p, x, z); plan = { x0, z0, x1, z1, x, z, no: zoo.penProblem(x0, z0, x1, z1, p.land, p) }; say(`${x1 - x0 + 1} by ${z1 - z0 + 1} tiles, ${cash(zoo.penCost(x0, z0, x1, z1, p.land) - zoo.penCost(p.x0, p.z0, p.x1, p.z1, p.land))}${plan.no ? '. ' + plan.no : ''}`); };
 /** What the brush does on one tile. A drag plants on every second tile only. */
 const dab = (x, z) => { const s = ['', 'water', 'sand', 'mud'].indexOf(brush); return s > 0 ? zoo.paint(x, z, s) : brush === 'clear' ? zoo.clear(x, z) : moved > 8 && (x + z - from[0] - from[1]) % 2 ? 'same' : zoo.place(brush, x, z); };
+/** Shops are placed by a tap only; a drag sets flowers, lamps and benches on every second tile. */
+const put = (x, z) => extra === 'clear' ? zoo.dropExtra(x, z) : moved > 8 && (EXTRAS[extra].size || (x + z - from[0] - from[1]) % 2) ? 'same' : zoo.addExtra(extra, x, z);
 const dragPath = to => {
   let done = null;
   for (let i = 0; i < 90; i++) {
-    const [x, z] = stroke, no = tool === 'deco' ? dab(x, z) : lift ? zoo.liftPath(x, z) : zoo.layPath(x, z);
-    if (!no) done = done ? { x0: Math.min(done.x0, x), z0: Math.min(done.z0, z), x1: Math.max(done.x1, x + 1), z1: Math.max(done.z1, z + 1) } : { x0: x, z0: z, x1: x + 1, z1: z + 1 };
-    else if (/money|pen|gate|fit|there/.test(no) && (tool === 'deco' || !/already/.test(no))) say(no);
+    const [x, z] = stroke, no = tool === 'deco' ? dab(x, z) : tool === 'extra' ? put(x, z) : lift ? zoo.liftPath(x, z) : zoo.layPath(x, z);
+    if (!no) done = done ? { x0: Math.min(done.x0, x - 1), z0: Math.min(done.z0, z - 1), x1: Math.max(done.x1, x + 1), z1: Math.max(done.z1, z + 1) } : { x0: x - 1, z0: z - 1, x1: x + 1, z1: z + 1 };
+    else if (/money|pen|gate|fit|there|way|beside/.test(no) && (tool === 'deco' || !/already/.test(no))) say(no);
     if (x === to[0] && z === to[1]) break; stroke = Math.abs(to[0] - x) > Math.abs(to[1] - z) ? [x + Math.sign(to[0] - x), z] : [x, z + Math.sign(to[1] - z)];
   }
   if (done) refresh(done); // once for the whole movement: drawing a pen again is slow on a phone
@@ -216,8 +226,8 @@ cv.onpointerup = e => {
   if (!touch.delete(e.pointerId) || touch.size) return; const at = [e.clientX, e.clientY];
   if (plan && site) { const g = site, no = zoo.growPen(g, plan.x, plan.z); plan = null; if (no) say(no); else { use('look'); refresh(g); choose(g); save(); } }
   else if (plan) { const p = plan, no = p.no || zoo.addPen(p.x0, p.z0, p.x1, p.z1, land); plan = null; if (no) say(no); else { use('look'); refresh(p); choose(zoo.pens.at(-1)); save(); } }
-  else if (moved <= 8 && (tool === 'path' || tool === 'deco')) { stroke = from; if (zoo.inside(...tileAt(...at))) dragPath(from); if (tool === 'deco') save(); }
-  else if (tool === 'deco') save();
+  else if (moved <= 8 && (tool === 'path' || tool === 'deco' || tool === 'extra')) { stroke = from; if (zoo.inside(...tileAt(...at))) dragPath(from); if (tool !== 'path') save(); }
+  else if (tool === 'deco' || tool === 'extra') save();
   else if (moved <= 8 && tool === 'grow') say('Drag to where the pen should end');
   else if (moved <= 8 && tool === 'pen') say('Drag to draw the pen, at least 3 by 3 tiles');
   else if (moved <= 8) { let best = null, d = 1; for (const a of bodies.values()) { const p = project([a.x, a.k.eye.from[1] * .6, a.z]), q = Math.hypot(p[0] - at[0], p[1] - at[1]) / Math.max(16, a.k.eye.from[1] * cam.zoom * .7); if (q < d) { d = q; best = a.home; } } best ||= zoo.penAt(...tileAt(...at)); if (best) choose(best); else { chosen = null; if (info !== 'new') info = ''; card(); } }
@@ -255,7 +265,7 @@ function begin(z) { zoo = z; for (const y of yards.values()) drop(y.g); yards.cl
       await breathe(`Waking the ${KINDS[i].name.toLowerCase()} (${i + 1} of ${MAKERS.length})`); const k = make(); k.gpuLow = upload(k.low); let far = 0; for (let q = 0; q < k.low.v.length; q += 9) far = Math.max(far, Math.hypot(k.low.v[q], k.low.v[q + 1], k.low.v[q + 2]));
       k.view = far; k.grain = clamp(60 / far, 14, 60); k.low = null; k.picture = portrait(k); kinds.push(k);
     }
-    await breathe('Planting the trees'); for (const t in THINGS) { let g = model(t); if (t === 'ball') g = BITS.ball(); if (t === 'tyre') { g = new Mesh(); stamp(g, model(t), 0, 0); const n = g.v.length; stamp(g, BITS.tyre(), 0, 0); for (let i = n + 1; i < g.v.length; i += 9) g.v[i] += 2.25; } pictures[t] = snap(g); } for (const j in UNIFORM) pictures[j] = snap(person(UNIFORM[j]));
+    await breathe('Planting the trees'); for (const t in THINGS) { let g = model(t); if (t === 'ball') g = BITS.ball(); if (t === 'tyre') { g = new Mesh(); stamp(g, model(t), 0, 0); const n = g.v.length; stamp(g, BITS.tyre(), 0, 0); for (let i = n + 1; i < g.v.length; i += 9) g.v[i] += 2.25; } pictures[t] = snap(g); } for (const e in EXTRAS) pictures[e] = snap(extraModel(e)); for (const j in UNIFORM) pictures[j] = snap(person(UNIFORM[j]));
     if (window.AudioContext) prepare();
     let old = null; try { old = Zoo.load(JSON.parse(localStorage.getItem(SAVE))); } catch { /* nothing saved, or not readable */ }
     begin(old || new Zoo()); if (!old) { info = 'new'; card(); } $('load').hidden = true; window.ready = true; requestAnimationFrame(t => { last = since = t; tick(t); });
