@@ -197,20 +197,25 @@ class Zoo {
     return null;
   }
   connect(p) { const l = this.link(p); if (!l) return 'No free way from the gate to this pen'; if (this.money < l.cost) return 'Not enough money'; this.money -= l.cost; for (const i of l.tiles) this.path[i] = 1; this.changed(); return ''; }
-  tilePrice(land) { return LANDS[land][1] * TERRAINS[this.terrain][1][land]; }
+  /** 'tank' is no ground of its own: a pen on the cheapest ground here, all of it painted as tank. */
+  get cheapest() { return Object.keys(LANDS).reduce((a, b) => this.tilePrice(b) < this.tilePrice(a) ? b : a); }
+  tilePrice(land) { return land === 'tank' ? this.tilePrice(this.cheapest) + SOILS[TANK][1] : LANDS[land][1] * TERRAINS[this.terrain][1][land]; }
   penCost(x0, z0, x1, z1, land) { return Math.round((x1 - x0 + 1) * (z1 - z0 + 1) * this.tilePrice(land)); }
+  isTank(p) { return this.tiles(p).every(t => this.soil[t[2]] === TANK); }
+  /** Making a pen bigger; one that is all tank stays all tank. */
+  growCost(p, x0, z0, x1, z1) { const n = (x1 - x0 + 1) * (z1 - z0 + 1) - (p.x1 - p.x0 + 1) * (p.z1 - p.z0 + 1); return this.penCost(x0, z0, x1, z1, p.land) - this.penCost(p.x0, p.z0, p.x1, p.z1, p.land) + (this.isTank(p) ? n * SOILS[TANK][1] : 0); }
   /** `grown` is the pen being made bigger, if any: its own tiles are free and already paid. */
   penProblem(x0, z0, x1, z1, land, grown) {
     if (!this.inside(x0, z0) || !this.inside(x1, z1)) return 'Outside the zoo'; if (x1 - x0 < 2 || z1 - z0 < 2) return 'Make it at least 3 by 3';
     for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) if (this.hasPath(x, z) || this.wild[z * COLS + x] || this.built[z * COLS + x] || (this.penAt(x, z) || grown) !== grown) return 'Something is in the way';
-    return this.money < this.penCost(x0, z0, x1, z1, land) - (grown ? this.penCost(grown.x0, grown.z0, grown.x1, grown.z1, land) : 0) ? 'Not enough money' : '';
+    return this.money < (grown ? this.growCost(grown, x0, z0, x1, z1) : this.penCost(x0, z0, x1, z1, land)) ? 'Not enough money' : '';
   }
   static stretch(p, x, z) { return [Math.min(p.x0, x), Math.min(p.z0, z), Math.max(p.x1, x), Math.max(p.z1, z)]; }
   growPen(p, x, z) {
     const [x0, z0, x1, z1] = Zoo.stretch(p, x, z), no = this.penProblem(x0, z0, x1, z1, p.land, p); if (no) return no;
-    this.money -= this.penCost(x0, z0, x1, z1, p.land) - this.penCost(p.x0, p.z0, p.x1, p.z1, p.land); Object.assign(p, { x0, z0, x1, z1 }); this.changed(p); return '';
+    const tank = this.isTank(p); this.money -= this.growCost(p, x0, z0, x1, z1); Object.assign(p, { x0, z0, x1, z1 }); if (tank) for (const t of this.tiles(p)) this.soil[t[2]] = TANK; this.changed(p); return '';
   }
-  addPen(x0, z0, x1, z1, land) { const no = this.penProblem(x0, z0, x1, z1, land); if (no) return no; this.money -= this.penCost(x0, z0, x1, z1, land); this.pens.push({ id: this.ids++, x0, z0, x1, z1, land, things: [], animals: [], food: 1, dung: [], nextDung: 40, keeper: 0 }); this.changed(); return ''; }
+  addPen(x0, z0, x1, z1, land) { const no = this.penProblem(x0, z0, x1, z1, land); if (no) return no; this.money -= this.penCost(x0, z0, x1, z1, land); this.pens.push({ id: this.ids++, x0, z0, x1, z1, land: land === 'tank' ? this.cheapest : land, things: [], animals: [], food: 1, dung: [], nextDung: 40, keeper: 0 }); if (land === 'tank') for (const t of this.tiles(this.pens.at(-1))) this.soil[t[2]] = TANK; this.changed(); return ''; }
   extraAt(x, z) { return this.extras.find(e => { const s = EXTRAS[e.type].size || 1; return x >= e.x && z >= e.z && x < e.x + s && z < e.z + s; }); }
   /** The path tiles beside an extra, each with the side it lies on. */
   doors(type, x, z) { const s = EXTRAS[type].size || 1, l = []; for (let i = 0; i < s; i++) SIDES.forEach(([a, b], side) => { const tx = a ? (a > 0 ? x + s : x - 1) : x + i, tz = b ? (b > 0 ? z + s : z - 1) : z + i; if (this.hasPath(tx, tz)) l.push([tz * COLS + tx, side]); }); return l; }
@@ -231,7 +236,7 @@ class Zoo {
   worth(p) { return this.penCost(p.x0, p.z0, p.x1, p.z1, p.land) + this.tiles(p).reduce((n, t) => n + (SOILS[this.soil[t[2]]]?.[1] || 0), 0) + p.things.reduce((n, t) => n + THINGS[t.type].price, 0) + p.animals.reduce((n, a) => n + this.price(a), 0); }
   removePen(p) { this.money += this.worth(p); for (const t of this.tiles(p)) this.soil[t[2]] = 0; this.pens.splice(this.pens.indexOf(p), 1); this.changed(); }
   /** How high the water of a pen's tank stands: as the player chose, or else at ground level where there is land to walk in from, and behind high glass where all is water. */
-  levelOf(p) { return HEIGHTS[p.tall ?? (this.tiles(p).every(t => this.soil[t[2]] === TANK) ? 2 : 0)][1]; }
+  levelOf(p) { return HEIGHTS[p.tall ?? (this.isTank(p) ? 2 : 0)][1]; }
   /** The one ramp into a pen's tank, or the beach when the water is at ground level: a tile of land between the tank and more land, as near to the middle as can be. foot and top: where it begins and ends, in metres. */
   rampOf(p) {
     const at = (x, z) => x < p.x0 || z < p.z0 || x > p.x1 || z > p.z1 ? -1 : this.soil[z * COLS + x], land = (x, z) => { const s = at(x, z); return s >= 0 && s !== 1 && s !== TANK && !this.thingAt(p, x, z); }, cx = (p.x0 + p.x1) / 2, cz = (p.z0 + p.z1) / 2; let best = null, low = 1e9;

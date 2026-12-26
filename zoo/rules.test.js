@@ -88,6 +88,10 @@ if (require.main === module) {
   // water height: at the ground where there is land, high where all is tank, or as chosen; and nobody loses the last land
   { const c = new Zoo(dice(3)); c.money = 1e5; road(c); c.addPen(22, 23, 28, 29, 'savanna'); const p = c.pens[0]; for (const [x, z] of c.tiles(p)) if (z < 26) c.paint(x, z, TANK); assert.equal(c.levelOf(p), 0); c.buy(2, p, 3); for (const [x, z] of c.tiles(p)) c.paint(x, z, TANK); assert(c.home(p, 2).cells.length >= 8, 'zebras keep some land'); p.tall = 1; assert.equal(c.levelOf(p), .8); const s = c.save(); assert.equal(Zoo.load(JSON.parse(JSON.stringify(s)), dice(1)).levelOf(p), .8); s.pens[0][10] = 'length'; assert.equal(Zoo.load(JSON.parse(JSON.stringify(s)), dice(1)).pens[0].tall, undefined);
     delete p.tall; p.animals = []; for (const [x, z] of c.tiles(p)) c.paint(x, z, TANK); assert.equal(c.levelOf(p), 1.6); }
+  // a pen drawn as a tank costs, refunds, grows and loads like one painted by hand
+  { const c = new Zoo(dice(3)); c.money = 1e5; road(c); const full = c.money, cost = c.penCost(22, 23, 26, 27, 'tank'); assert.equal(c.addPen(22, 23, 26, 27, 'tank'), ''); const p = c.pens[0]; assert.equal(full - c.money, cost); assert.equal(c.worth(p), cost); assert(c.isTank(p) && LANDS[p.land] && c.levelOf(p) === 1.6);
+    assert.equal(c.growPen(p, 28, 27), ''); assert(c.isTank(p)); assert.equal(c.money + c.worth(p), full); assert.equal(c.buy(KINDS.findIndex(k => k.name === 'Dolphin'), p, 2), ''); const back = Zoo.load(JSON.parse(JSON.stringify(c.save())), dice(1)); assert(back.isTank(back.pens[0])); assert.equal(back.pens[0].animals.length, 2); c.pens[0].animals = []; c.removePen(p); assert(!c.soil.some(Boolean));
+    c.money = cost - 1; assert.equal(c.addPen(22, 23, 26, 27, 'tank'), 'Not enough money'); assert(!c.soil.some(Boolean)); }
   console.log('rules ok');
 }
 module.exports = { careful, PLAN, build, road };
