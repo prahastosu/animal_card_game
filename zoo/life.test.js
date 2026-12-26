@@ -24,5 +24,11 @@ if (process.argv[2] === undefined) {
     const steps = 36000 * n * 3, pct = v => (v / steps * 100).toFixed(1) + '%', wants = ['walk', 'idle', 'eat', 'sleep', 'play', ...(K.swim ? ['swim'] : [])], wrong = [slide && 'feet slide', off > .12 && `foot ${off.toFixed(2)} ${where}`, out / steps > .001 && 'out of the pen ' + pct(out), bump / steps > .005 && 'inside a thing ' + pct(bump), inside / steps > .05 && 'inside a friend ' + pct(inside), soggy && 'eats in water ' + soggy, bad && 'broken pose', still / steps > .04 && 'stuck ' + pct(still), wants.some(w => !seen.has(w)) && 'never does ' + wants.filter(w => !seen.has(w)), K.swim && afloat < .99 && 'does not float', K.climbs && top < 2 && 'does not climb', K.toys.includes('ball') && home.toys.some(t => t.type === 'ball') && !kicked && 'never kicks'].filter(Boolean);
     console.log(`${K.name} x ${n} on ${size} by ${size}: foot ${(off * 100).toFixed(1)}%, friend ${pct(inside)}, thing ${pct(bump)}, out ${pct(out)}${wrong.length ? '  WRONG: ' + wrong.join('; ') : ''}`); failed += wrong.length;
   }
+  // small pens, as full as the shop allows, at a slow phone's pace: still one place each, and all inside
+  for (const [i, K] of KINDS.entries()) if (i % 4 === +process.argv[2]) for (const size of [3, 4, 5, 7]) {
+    Math.random = dice(i * 7 + size); const zoo = new Zoo(dice(3)), k = MAKERS[i](), all = []; zoo.money = 1e7; zoo.addPen(12, 16, 11 + size, 15 + size, K.land); const p = zoo.pens[0], home = zoo.home(p, i), [x0, z0, x1, z1] = home.box; while (p.animals.length < 8 && !zoo.buy(i, p)); for (const _ of p.animals) all.push(new Animal(k, home, all));
+    let inside = 0, out = 0; const steps = 1800 * all.length; for (let t = 0; t < 1800; t++) for (const x of all) { x.step(.05); if (!(x.x > x0 && x.x < x1 && x.z > z0 && x.z < z1)) out++; if (all.some(o => o !== x && Math.hypot(x.x - o.x, x.z - o.z) < k.reach * .5)) inside++; }
+    if (out || inside > steps * .05) { failed++; console.log(`WRONG: ${all.length} × ${K.name} on ${size} by ${size}: out ${out}, inside a friend ${(inside / steps * 100).toFixed(1)}%`); }
+  }
   process.exit(failed ? 1 : 0);
 }

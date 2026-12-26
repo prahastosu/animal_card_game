@@ -68,7 +68,7 @@ const MAKE = {
 const made = new Map(), model = (type, v = 0) => { const key = type + v; if (!made.has(key)) { const keep = seed; seed = 77 + v * 13; const g = new Mesh(); MAKE[type](garden(g), v); made.set(key, g); seed = keep; } return made.get(key); };
 /** Copy a model into a mesh at a place; the last part turns its front to one of SIDES. */
 const stamp = (g, m, x, z, [c, d] = [1, 0]) => { const n = g.n; for (let i = 0; i < m.v.length; i += 9) g.v.push(m.v[i] * c - m.v[i + 2] * d + x, m.v[i + 1], m.v[i] * d + m.v[i + 2] * c + z, m.v[i + 3] * c - m.v[i + 5] * d, m.v[i + 4], m.v[i + 3] * d + m.v[i + 5] * c, m.v[i + 6], m.v[i + 7], m.v[i + 8]); for (const b of m.b) g.b.push(b); for (const i of m.i) g.i.push(i + n); };
-const HUNTED = new Set(['Lion', 'Tiger', 'Orangutan', 'Cheetah', 'Gorilla', 'Jaguar', 'Brown bear', 'Grey wolf', 'Snow leopard']); // these get a high wire fence
+const HUNTED = new Set(['Lion', 'Tiger', 'Orangutan', 'Cheetah', 'Gorilla', 'Jaguar', 'Brown bear', 'Grey wolf', 'Snow leopard', 'Crocodile', 'Arctic fox']); // these get a high wire fence
 const wired = p => p.animals.some(a => HUNTED.has(KINDS[a.kind].name));
 /** Fence, gate and everything placed in one pen. The same pen always looks the same. */
 function penMesh(zoo, p) {

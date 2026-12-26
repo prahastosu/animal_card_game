@@ -45,6 +45,14 @@ const KINDS = [
   { name: 'Grey wolf', price: 600, land: 'forest', space: 12, herd: [3, 8], appeal: 6, room: 1.7, wide: .25, hunter: true, trees: [.1, .4], toys: ['ball'], den: true },
   { name: 'Snow leopard', price: 1100, land: 'snow', space: 18, herd: [1, 2], appeal: 9, room: 1.8, wide: .3, hunter: true, trees: [.04, .3], toys: ['scratch', 'ball'], den: true },
   { name: 'Reindeer', price: 350, land: 'snow', space: 12, herd: [3, 10], appeal: 4, room: 1.8, wide: .35, prey: true, trees: [.03, .25], toys: ['scratch', 'ball'] },
+  { name: 'Hippopotamus', price: 1200, land: 'savanna', space: 24, herd: [2, 6], swim: [4, 3], appeal: 9, room: 2.3, wide: .7, trees: [0, .15], toys: ['ball'], mud: true },
+  { name: 'Ostrich', price: 350, land: 'savanna', space: 12, herd: [2, 8], appeal: 4, room: 1.4, wide: .35, prey: true, with: 'grazers', trees: [0, .15], toys: ['ball'] },
+  { name: 'Giant tortoise', price: 450, land: 'savanna', space: 8, herd: [2, 6], appeal: 5, room: 1.3, wide: .45, with: 'grazers', trees: [.03, .25], toys: ['ball'] },
+  { name: 'Crocodile', price: 800, land: 'jungle', space: 16, herd: [2, 5], swim: [4, 3], appeal: 8, room: 2.4, wide: .5, hunter: true, trees: [.03, .3], toys: ['ice'] },
+  { name: 'Flamingo', price: 180, land: 'jungle', space: 5, herd: [6, 16], appeal: 4, room: .8, wide: .2, prey: true, with: 'forest', trees: [.03, .3], toys: ['ball'] },
+  { name: 'Bison', price: 700, land: 'forest', space: 20, herd: [2, 7], appeal: 6, room: 2.2, wide: .6, with: 'browsers', trees: [0, .2], toys: ['scratch', 'ball'] },
+  { name: 'Moose', price: 650, land: 'forest', space: 20, herd: [1, 4], appeal: 6, room: 2.2, wide: .45, prey: true, with: 'browsers', trees: [.08, .4], toys: ['scratch', 'ball'] },
+  { name: 'Arctic fox', price: 300, land: 'snow', space: 8, herd: [2, 5], appeal: 4, room: 1.1, wide: .2, hunter: true, trees: [.03, .25], toys: ['ball', 'ice'], den: true },
 ];
 const HUMAN = { room: .5, wide: .3, trees: [0, 1], toys: [] };
 const STARS = [[1, 60], [3, 65], [5, 70], [8, 75], [12, 80]]; // kinds on show, average mood
@@ -156,11 +164,17 @@ class Zoo {
   /** Take one thing away, or else the painted ground under it. */
   clear(x, z) { const p = this.penAt(x, z), i = z * COLS + x; if (!p) return 'Only inside a pen'; const t = this.thingAt(p, x, z); if (t) { p.things.splice(p.things.indexOf(t), 1); this.money += THINGS[t.type].price; } else if (this.soil[i]) { this.money += SOILS[this.soil[i]][1]; this.soil[i] = 0; } else return 'Nothing to remove'; this.changed(p); return ''; }
   home(p, kind) { const h = p.homes ||= new Map(); if (!h.has(kind)) h.set(kind, new Home(this, p, kind < 0 ? HUMAN : KINDS[kind])); return h.get(kind); }
-  buy(kind, p) {
-    const k = KINDS[kind]; if (this.money < k.price) return 'Not enough money'; if (this.home(p, kind).cells.length < 3) return `No room to walk for a ${k.name.toLowerCase()}`;
+  /** Why n of these animals cannot move in, or ''. */
+  buyProblem(kind, p, n = 1) {
+    const k = KINDS[kind], used = p.animals.reduce((n, a) => n + KINDS[a.kind].space, 0); if (this.home(p, kind).cells.length < 3) return `No room to walk for a ${k.name.toLowerCase()}`;
     const other = p.animals.find(a => a.kind !== kind && !(k.with && k.with === KINDS[a.kind].with)); if (other) return `${k.name} and ${KINDS[other.kind].name.toLowerCase()} cannot live together`;
-    if (this.pens.reduce((n, q) => n + q.animals.length, 0) >= 60) return 'The zoo is full: 60 animals';
-    this.money -= k.price; if (!p.animals.length) p.food = 1; p.animals.push({ kind, id: this.ids++ }); this.changed(); return '';
+    if (this.pens.reduce((n, q) => n + q.animals.length, n) > 90) return 'The zoo has room for 90 animals';
+    if (this.tiles(p).length < (used + n * k.space) * .35) return 'Too full: make the pen bigger first'; // they would stand inside each other
+    return this.money < n * k.price ? 'Not enough money' : '';
+  }
+  buy(kind, p, n = 1) {
+    const no = this.buyProblem(kind, p, n); if (no) return no;
+    this.money -= n * KINDS[kind].price; if (!p.animals.length) p.food = 1; while (n--) p.animals.push({ kind, id: this.ids++ }); this.changed(); return '';
   }
   sell(p, kind) { const i = p.animals.findLastIndex(a => a.kind === kind); if (i < 0) return; p.animals.splice(i, 1); this.money += KINDS[kind].price / 2; this.changed(); }
   /** Add whatever the animals in this pen miss, as far as the money goes. An empty pen is made ready for the cheapest kind of its land. */
@@ -319,7 +333,8 @@ class Zoo {
     for (const q of d.pens.slice(0, 80)) {
       if (!Array.isArray(q) || !own(LANDS, q[4]) || z.addPen(int(q[0]) + dx, int(q[1]) + dz, int(q[2]) + dx, int(q[3]) + dz, q[4])) continue; const p = z.pens.at(-1), animals = list(q[old ? 6 : 5], 60).map(int).filter(k => k >= 0 && k < KINDS.length);
       if (!old) { if (typeof d.soil === 'string' && d.soil.length === COLS * ROWS) for (const [, , i] of z.tiles(p)) z.soil[i] = limit(+d.soil[i] || 0, 0, 3) | 0; for (const t of list(q[6], 400)) if (Array.isArray(t) && own(THINGS, t[0])) z.place(t[0], int(t[1]), int(t[2])); }
-      z.changed(p); for (const k of animals) z.buy(k, p); if (old) z.decorate(p); p.food = old ? 1 : num(q[7], 0, 1, 1); if (!old) { for (let i = num(q[8], 0, 12, 0); i >= 1; i--) p.dung.push(z.home(p, -1).spot(z.random)); p.keeper = z.staff[int(q[9])]?.id || 0; }
+      // no buying rules here: an animal you own never gets lost
+      z.changed(p); for (const k of animals) if (z.pens.reduce((n, q) => n + q.animals.length, 0) < 90) p.animals.push({ kind: k, id: z.ids++ }); z.changed(p); if (old) z.decorate(p); p.food = old ? 1 : num(q[7], 0, 1, 1); if (!old) { for (let i = num(q[8], 0, 12, 0); i >= 1; i--) p.dung.push(z.home(p, -1).spot(z.random)); p.keeper = z.staff[int(q[9])]?.id || 0; }
     }
     for (const q of list(d.extras, 600)) if (Array.isArray(q) && own(EXTRAS, q[0])) z.addExtra(q[0], int(q[1]), int(q[2]), true);
     if (old && z.pens.length) { for (let i = 0; i < z.pens.length / 4; i++) z.hire('keeper'); z.hire('cleaner'); }

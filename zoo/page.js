@@ -154,7 +154,7 @@ const EXTRA_TIP = { bench: 'Tired visitors rest on benches. Tap beside a path', 
 let extra = 'bench';
 const pressed = () => { for (const b of $('tools').children) b.setAttribute('aria-pressed', b.dataset.v === tool); for (const b of $('speed').children) b.setAttribute('aria-pressed', +b.dataset.v === speed); };
 function use(t) {
-  tool = t; plan = null; if (t !== 'grow' && t !== 'deco') site = null; if (t !== 'look') { chosen = null; info = ''; } pressed(); newsUntil = 0; const box = $('sub'), side = t === 'extra' ? box.scrollLeft : 0, at = t === 'deco' ? box.scrollLeft : 0; box.replaceChildren(); box.hidden = t === 'look'; $('sub2').replaceChildren(); $('sub2').hidden = t !== 'deco';
+  tool = t; plan = null; if (t !== 'grow' && t !== 'deco') site = null; offer = null; if (t !== 'look') { chosen = null; info = ''; } pressed(); newsUntil = 0; const box = $('sub'), side = t === 'extra' ? box.scrollLeft : 0, at = t === 'deco' ? box.scrollLeft : 0; box.replaceChildren(); box.hidden = t === 'look'; $('sub2').replaceChildren(); $('sub2').hidden = t !== 'deco';
   const chip = (on, fn, ...kids) => box.append(el('button', { type: 'button', 'aria-pressed': on, onclick: () => { fn(); use(t); } }, ...kids));
   if (t === 'path') { chip(!lift, () => lift = false, 'Lay', el('small', {}, cash(PRICE.path))); chip(lift, () => lift = true, 'Remove', el('small', {}, 'money back')); }
   if (t === 'extra') { for (const [id, e] of Object.entries(EXTRAS)) chip(extra === id, () => extra = id, pictures[id].cloneNode(), e.name, el('small', {}, cash(e.price) + (e.cost ? `, ${cash(e.cost)} a day` : ''))); chip(extra === 'clear', () => extra = 'clear', 'Remove', el('small', {}, 'money back')); box.scrollLeft = side; }
@@ -165,19 +165,27 @@ function use(t) {
   if (t === 'pen') for (const [id, [name]] of Object.entries(LANDS)) chip(land === id, () => land = id, el('i', { class: id }), name, el('small', {}, `$${+zoo.tilePrice(id).toFixed(1)} a tile`));
   card(); board();
 }
-let info = '', sure = '', fresh = { size: 'medium', terrain: 'grass', water: 'lake' };
-const twice = (id, label, ask, fn) => el('button', { type: 'button', class: 'act' + (sure === id ? ' warn' : ''), 'data-v': id, onclick: () => { if (sure === id) { sure = ''; fn(); } else { sure = id; card(); } } }, sure === id ? ask : label);
+let info = '', sure = '', offer = null, // offer: the animal somebody wants to buy, before it is paid
+  fresh = { size: 'medium', terrain: 'grass', water: 'lake' };
+const twice = (id, label, ask, fn, o = {}) => el('button', { type: 'button', class: 'act' + (sure === id ? ' warn' : ''), 'data-v': id, ...(sure !== id && o), onclick: () => { if (sure === id) { sure = ''; fn(); } else { sure = id; card(); } } }, sure === id ? ask : label);
 function card() {
   const c = $('card'), focus = c.contains(document.activeElement) && document.activeElement.dataset.v, top = c.scrollTop, side = c.querySelector('.shop')?.scrollLeft || 0; c.replaceChildren(); c.hidden = !(chosen || info); if (c.hidden) { sure = ''; return; }
   const act = (id, label, fn, o = {}) => el('button', { type: 'button', class: 'act', 'data-v': id, onclick: fn, ...o }, label), did = (no, area) => { if (no) say(no); sure = ''; refresh(area); save(); };
   const head = (title, sub, start) => c.append(el('header', {}, el('div', {}, el('h2', {}, title), el('p', {}, sub)), start, !(start && !zoo.pens.length) && act('close', 'Close', () => { chosen = null; info = ''; card(); $('view').focus(); })));
   if (chosen) {
     const p = chosen, here = [...new Set(p.animals.map(a => a.kind))]; head(`${LANDS[p.land][0]} pen`, `${p.x1 - p.x0 + 1} by ${p.z1 - p.z0 + 1} tiles${p.animals.length ? `. Food ${Math.round(p.food * 100)}%, dung ${p.dung.length}` : ''}`);
+    const ask = (k, n) => { while (n > 1 && zoo.buyProblem(k, p, n)) n--; offer = { k, n }; sure = ''; card(); c.scrollTop = 0; $('card').querySelector('[data-v=buy]').focus(); };
+    if (offer) { const { k, n } = offer, K = KINDS[k], no = zoo.buyProblem(k, p, n), have = p.animals.filter(a => a.kind === k).length + n, need = p.animals.reduce((s, a) => s + KINDS[a.kind].space, n * K.space), size = zoo.tiles(p).length, back = () => { offer = null; card(); }, set = d => { offer.n += d; card(); };
+      const notes = [no, K.land !== p.land && `Lives in ${LANDS[K.land][0].toLowerCase()}, not in ${LANDS[p.land][0].toLowerCase()}`, have < K.herd[0] && `Lonely with fewer than ${K.herd[0]}`, have > K.herd[1] && `More than ${K.herd[1]} is a crowd`, size < need && !no && `Tight: they like ${need} tiles, this pen has ${size}`].filter(Boolean);
+      c.append(el('div', { class: 'kind' }, kinds[k].picture.cloneNode(), el('div', { class: 'mood' }, el('b', {}, K.name), el('small', {}, `${cash(K.price)} each. ${K.herd[0] === K.herd[1] ? 'Lives alone' : `Group of ${K.herd[0]} to ${K.herd[1]}`}, ${K.space} tiles each${K.swim ? `, swims in a pond of ${K.swim[0]} by ${K.swim[1]}` : ''}`)),
+        act('less', '−', () => set(-1), { 'aria-label': 'One fewer', disabled: n < 2 }), el('b', { 'aria-live': 'polite' }, n), act('plus', '+', () => set(1), { 'aria-label': 'One more', disabled: !!zoo.buyProblem(k, p, n + 1) })), ...notes.map(t => el('p', { class: 'bad' }, t)),
+        el('footer', {}, act('back', 'Cancel', back), act('buy', `Buy ${n} for ${cash(n * K.price)}`, () => { offer = null; did(zoo.buy(k, p, n)); }, { class: 'act go', disabled: !!no })));
+      if (focus) (c.querySelector(`[data-v="${focus}"]:not(:disabled)`) || c.querySelector('[data-v=back]')).focus(); return; }
     if (!p.open) c.append(el('p', { class: 'bad' }, 'No path from the gate touches this pen, so nobody can see it.'));
     for (const k of here) { const K = KINDS[k], m = p.moods[k], n = p.animals.filter(a => a.kind === k).length, no = zoo.wishes(p, k);
       c.append(el('div', { class: 'kind' }, kinds[k].picture.cloneNode(), el('div', { class: 'mood' }, el('b', {}, `${K.name} × ${n}`), el('div', { class: 'bar' }, el('span', { style: `width:${m}%`, class: m < 45 ? 'low' : m < 70 ? 'mid' : 'high' })), el('small', {}, `Mood ${m}. ${no.length ? no.slice(0, 2).join('; ').replace(/^./, s => s.toUpperCase()) : 'Feels at home'}`)),
-        act('sell' + k, el('span', {}, 'Sell ', el('small', {}, cash(K.price / 2))), () => { zoo.sell(p, k); did(); }, { 'aria-label': `Sell a ${K.name}` }), act('more' + k, el('span', {}, 'Buy ', el('small', {}, cash(K.price))), () => did(zoo.buy(k, p)), { 'aria-label': `Buy another ${K.name}` }))); }
-    const shop = el('div', { class: 'shop', role: 'group', 'aria-label': 'Buy an animal' }); for (const k of KINDS.map((_, i) => i).filter(i => !here.includes(i)).sort((a, b) => (KINDS[b].land === p.land) - (KINDS[a].land === p.land) || KINDS[a].price - KINDS[b].price)) { const K = KINDS[k]; shop.append(el('button', { type: 'button', 'data-v': 'buy' + k, class: K.land === p.land ? '' : 'wrong', onclick: () => did(zoo.buy(k, p)) }, kinds[k].picture.cloneNode(), el('b', {}, K.name), el('span', {}, cash(K.price)), el('small', {}, `${K.herd[0] === K.herd[1] ? 'alone' : `${K.herd[0]} to ${K.herd[1]}`}${K.swim ? ', swims' : ''}`), el('small', {}, `${K.space} tiles each`), el('small', {}, LANDS[K.land][0]))); } c.append(shop);
+        twice('sell' + k, el('span', {}, 'Sell ', el('small', {}, cash(K.price / 2))), 'Sell one?', () => { zoo.sell(p, k); did(); }, { 'aria-label': `Sell a ${K.name}` }), act('more' + k, el('span', {}, 'Buy ', el('small', {}, cash(K.price))), () => ask(k, 1), { 'aria-label': `Buy another ${K.name}` }))); }
+    const shop = el('div', { class: 'shop', role: 'group', 'aria-label': 'Buy an animal' }); for (const k of KINDS.map((_, i) => i).filter(i => !here.includes(i)).sort((a, b) => (KINDS[b].land === p.land) - (KINDS[a].land === p.land) || KINDS[a].price - KINDS[b].price)) { const K = KINDS[k]; shop.append(el('button', { type: 'button', 'data-v': 'buy' + k, class: K.land === p.land ? '' : 'wrong', onclick: () => ask(k, KINDS[k].herd[0]) }, kinds[k].picture.cloneNode(), el('b', {}, K.name), el('span', {}, cash(K.price)), el('small', {}, `${K.herd[0] === K.herd[1] ? 'alone' : `${K.herd[0]} to ${K.herd[1]}`}${K.swim ? ', swims' : ''}`), el('small', {}, `${K.space} tiles each`), el('small', {}, LANDS[K.land][0]))); } c.append(shop);
     const keepers = zoo.staff.filter(w => w.job === 'keeper'), mine = keepers.findIndex(w => w.id === p.keeper);
     c.append(el('footer', {}, act('deco', 'Decorate', () => { site = p; use('deco'); }), act('grow', 'Make bigger', () => { site = p; use('grow'); }), keepers.length > 1 && act('keeper', mine < 0 ? 'Keeper: anyone' : `Keeper: number ${mine + 1}`, () => { p.keeper = keepers[mine + 1]?.id || 0; did(); }), twice('gone', `Remove pen +${cash(zoo.worth(p))}`, p.animals.length ? 'Sell the animals too?' : 'Tap again to remove', () => { zoo.removePen(p); did('', p); })));
     const s = c.querySelector('.shop'); s.scrollLeft = side;
@@ -193,7 +201,7 @@ function card() {
   }
   c.scrollTop = top; if (focus) c.querySelector(`[data-v="${focus}"]`)?.focus({ preventScroll: true });
 }
-const choose = p => { chosen = p; info = ''; sure = ''; card(); const b = boxOf(p), h = $('card').offsetHeight * .5 / (cam.z2 * .5); cam.to = [(b[0] + b[2]) / 2 + Math.sin(cam.a) * h, (b[1] + b[3]) / 2 + Math.cos(cam.a) * h]; }; // keep the pen in view above the card
+const choose = p => { chosen = p; offer = null; info = ''; sure = ''; card(); const b = boxOf(p), h = $('card').offsetHeight * .5 / (cam.z2 * .5); cam.to = [(b[0] + b[2]) / 2 + Math.sin(cam.a) * h, (b[1] + b[3]) / 2 + Math.cos(cam.a) * h]; }; // keep the pen in view above the card
 
 /* ===== fingers and mouse. One finger builds or moves the view, two always move it. ===== */
 const touch = new Map(); let moved = 0, from = null, stroke = null, pans = false;

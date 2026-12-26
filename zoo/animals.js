@@ -293,6 +293,7 @@ const horse = o => species({
     leg('hind', 'hips', 0, [-.56, 1.02, .13], [-.7, .5, .13], [-.65, .12, .13], [-.61, 0, .13]); leg('front', 'chest', .75, [.42, .98, .12], [.45, .46, .125], [.42, .12, .125], [.46, 0, .125]);
     limb('hips', [-.6, 1.09, 0], [-.3, 1.1, 0], .27, .285, { w: .85 }); limb('body', [-.3, 1.04, 0], [.22, 1.02, 0], .3, .29, { w: .87 }); limb('chest', [.2, 1.05, 0], [.5, 1.1, 0], .285, .22, { w: .8 });
     limb('neck', [.5, 1.2, 0], [.72, 1.42, 0], .2, .155, { w: .72 }); limb('neck1', [.72, 1.42, 0], [.9, 1.62, 0], .15, .12, { w: .75 }); limb('head', [.94, 1.62, 0], [1.2, 1.4, 0], .115, .078, { w: .85, k: .07 }); limb('head', [1.2, 1.4, 0], [1.27, 1.34, 0], .074, .066, { k: .04 });
+    if (o.moose) { limb('head', [1.2, 1.41, 0], [1.31, 1.29, 0], .1, .088, { k: .05, tag: 'muzzle' }); limb('neck1', [.84, 1.42, 0], [.86, 1.24, 0], .05, .035, { k: .05, tag: 'mane' }); limb('chest', [.15, 1.3, 0], [.4, 1.3, 0], .17, .15, { k: .14 }); }
     if (!o.antlers) { limb('neck', [.48, 1.44, 0], [.68, 1.64, 0], .05, .06, { w: .55, k: .03, tag: 'mane' }); limb('neck1', [.68, 1.64, 0], [.88, 1.79, 0], .06, .05, { w: .55, k: .03, tag: 'mane' }); }
     if (o.antlers) limb('tail0', [-.84, 1.2, 0], [-.92, 1.1, 0], .05, .04, { k: .04, tag: 'tail' }); else limb('tail0', [-.86, 1.2, 0], [-.95, .95, 0], .035, .028, { k: .04, tag: 'tail' }); if (!o.antlers) limb('tail1', [-.95, .95, 0], [-.97, .6, 0], .035, .05, { k: .03, tag: 'tuft' });
     for (const s of ['L', 'R']) {
@@ -300,7 +301,8 @@ const horse = o => species({
       limb('head', p(.9, 1.72, .06), p(.88, 1.86, .085), .042, .024, { w: .7, k: .03, tag: 'ear' });
       limb('hindU' + s, p(-.56, 1, .1), p(-.69, .52, .13), .21, .07, O); limb('hindD' + s, p(-.7, .5, .13), p(-.65, .13, .13), .062, .042, O); limb('hindF' + s, p(-.65, .12, .13), p(-.62, .06, .13), .042, .05, H);
       limb('frontU' + s, p(.42, .96, .1), p(.45, .47, .125), .15, .058, O); limb('frontD' + s, p(.45, .46, .125), p(.42, .13, .125), .054, .04, O); limb('frontF' + s, p(.42, .12, .125), p(.45, .06, .125), .04, .05, H);
-      if (o.antlers) { const A = { k: .02, tag: 'antler' }, B = (a, b, c, d) => limb('head', p(...a), p(...b), c, d, A); B([.9, 1.72, .05], [.74, 2, .2], .036, .034); B([.74, 2, .2], [.86, 2.34, .3], .034, .03); B([.86, 2.34, .3], [1.04, 2.44, .24], .03, .026); B([.76, 2.05, .21], [.62, 2.2, .24], .03, .026); B([.84, 2.28, .28], [.72, 2.44, .32], .03, .026); B([.88, 1.78, .06], [1.08, 1.9, .1], .032, .028); }
+      if (o.moose) { const A = { k: .03, tag: 'antler' }, B = (a, b, c, d) => limb('head', p(...a), p(...b), c, d, A); B([.9, 1.74, .05], [.86, 1.84, .26], .036, .04); B([.86, 1.84, .26], [.78, 2.02, .52], .05, .075); B([.74, 1.9, .34], [.6, 2.02, .56], .06, .065); for (const [a, b] of [[[.8, 2, .5], [.92, 2.2, .56]], [[.78, 2.03, .54], [.8, 2.26, .66]], [[.7, 2.04, .56], [.66, 2.26, .7]], [[.6, 2.03, .57], [.5, 2.2, .7]], [[.86, 1.86, .28], [1.04, 1.98, .34]]]) B(a, b, .032, .02); }
+      else if (o.antlers) { const A = { k: .02, tag: 'antler' }, B = (a, b, c, d) => limb('head', p(...a), p(...b), c, d, A); B([.9, 1.72, .05], [.74, 2, .2], .036, .034); B([.74, 2, .2], [.86, 2.34, .3], .034, .03); B([.86, 2.34, .3], [1.04, 2.44, .24], .03, .026); B([.76, 2.05, .21], [.62, 2.2, .24], .03, .026); B([.84, 2.28, .28], [.72, 2.44, .32], .03, .026); B([.88, 1.78, .06], [1.08, 1.9, .1], .032, .028); }
     }
   },
   ...o,
@@ -362,11 +364,13 @@ const heavy = o => species({
     addBone('body', null, [0, .72, 0]); addBone('hips', 'body', [-.25, .74, 0]); addBone('chest', 'body', [.15, .7, 0]); addBone('neck', 'chest', [.42, .76, 0]); addBone('head', 'neck', [.66, .84, 0]); addBone('tail0', 'hips', [-.83, .78, 0]);
     leg('hind', 'hips', 0, [-.5, .62, .13], [-.6, .33, .14], [-.55, .1, .14], [-.49, 0, .14]); leg('front', 'chest', .75, [.34, .6, .13], [.35, .32, .14], [.33, .1, .14], [.39, 0, .14]);
     limb('hips', [-.55, .73, 0], [-.25, .77, 0], .285, .3, { w: .88 }); limb('body', [-.25, .72, 0], [.15, .69, 0], .31, .3, { w: .92 }); limb('chest', [.12, .69, 0], [.38, .69, 0], .3, .24, { w: .85 }); limb('neck', [.4, .75, 0], [.68, .84, 0], .22, .16, { w: .8 });
-    if (o.horns) { limb('head', [.7, .84, 0], [.98, .68, 0], .17, .115, { k: .08 }); limb('head', [.98, .67, 0], [1.08, .6, 0], .1, .092, { k: .05, w: 1.25, tag: 'muzzle' }); limb('head', [1.06, .72, 0], [1.13, .86, 0], .062, .034, { k: .03, tag: 'horn' }); limb('head', [1.13, .86, 0], [1.12, 1.03, 0], .034, .016, { k: .03, tag: 'horn' }); limb('head', [.93, .8, 0], [.95, .93, 0], .045, .016, { k: .03, tag: 'horn' }); limb('chest', [.2, .86, 0], [.32, .88, 0], .16, .14); }
+    if (o.hippo) { limb('body', [-.5, .66, 0], [.25, .64, 0], .35, .35, { w: 1.02 }); limb('head', [.68, .84, 0], [.92, .74, 0], .19, .15, { k: .08 }); limb('head', [1.02, .68, 0], [1.13, .62, 0], .155, .15, { k: .07, w: 1.3, tag: 'muzzle' }); for (const z of [-1, 1]) { limb('head', [.83, .97, z * .1], [.84, .98, z * .1], .045, .04, { k: .04 }); limb('head', [1.17, .77, z * .09], [1.18, .78, z * .09], .035, .03, { k: .04, tag: 'muzzle' }); } }
+    else if (o.bison) { limb('chest', [.12, .93, 0], [.36, .88, 0], .25, .22, { k: .16, w: .8, tag: 'wool' }); limb('neck', [.42, .74, 0], [.66, .7, 0], .25, .2, { w: .85, tag: 'wool' }); limb('head', [.72, .7, 0], [.93, .52, 0], .18, .1, { k: .07, tag: 'wool' }); limb('head', [.93, .52, 0], [1, .46, 0], .095, .08, { k: .04, tag: 'muzzle' }); limb('head', [.84, .5, 0], [.8, .28, 0], .085, .035, { k: .06, tag: 'wool' }); for (const z of [-1, 1]) { limb('head', [.69, .82, z * .12], [.68, .88, z * .25], .052, .044, { k: .02, tag: 'horn' }); limb('head', [.68, .88, z * .25], [.7, 1.05, z * .23], .044, .018, { k: .02, tag: 'horn' }); } }
+    else if (o.horns) { limb('head', [.7, .84, 0], [.98, .68, 0], .17, .115, { k: .08 }); limb('head', [.98, .67, 0], [1.08, .6, 0], .1, .092, { k: .05, w: 1.25, tag: 'muzzle' }); limb('head', [1.06, .72, 0], [1.13, .86, 0], .062, .034, { k: .03, tag: 'horn' }); limb('head', [1.13, .86, 0], [1.12, 1.03, 0], .034, .016, { k: .03, tag: 'horn' }); limb('head', [.93, .8, 0], [.95, .93, 0], .045, .016, { k: .03, tag: 'horn' }); limb('chest', [.2, .86, 0], [.32, .88, 0], .16, .14); }
     else {limb('head', [.72, .86, 0], [.92, .77, 0], .145, .095, { w: .85, k: .08 }); limb('head', [.92, .78, 0], [1.05, .7, 0], .078, .055, { k: .05 }); limb('head', [1.05, .7, 0], [1.09, .6, 0], .052, .042, { k: .03 }); limb('head', [.86, .7, 0], [.98, .64, 0], .06, .04, { k: .05 }); }
     limb('tail0', [-.82, .78, 0], [-.88, .7, 0], .035, .025);
     for (const s of ['L', 'R']) {
-      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], O = { k: .08, tag: 'leg' }; limb('head', p(.67, .97, .09), p(.65, 1.05, .115), .05, .04, { w: .7, k: .03, tag: 'ear' });
+      const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], O = { k: .08, tag: 'leg' }; limb('head', p(...(o.bison ? [.6, .78, .17] : [.67, .97, .09])), p(...(o.bison ? [.56, .76, .26] : [.65, 1.05, .115])), .05, .04, { w: .7, k: .03, tag: 'ear' });
       limb('hindU' + s, p(-.5, .62, .1), p(-.6, .34, .14), .19, .085, O); limb('hindD' + s, p(-.6, .33, .14), p(-.55, .11, .14), .08, .06, O); limb('hindF' + s, p(-.55, .09, .14), p(-.5, .05, .14), .062, .068, O);
       limb('frontU' + s, p(.34, .6, .1), p(.35, .33, .14), .15, .08, O); limb('frontD' + s, p(.35, .32, .14), p(.33, .11, .14), .076, .058, O); limb('frontF' + s, p(.33, .09, .14), p(.38, .05, .14), .06, .068, O);
     }
@@ -453,20 +457,27 @@ const orangutan = () => ape({
   },
 });
 
-const komodo = () => species({
-  name: 'Komodo dragon', style: 'quad', zoom: 104, swim: .75, float: .24, swimNeck: [.12, 0, .05], food: 'meat', foodSize: 1.1, cell: .022, melt: .08, speed: .55, stride: 0.55, duty: .66, lift: .07, flex: .6, crouch: 0.02, turnRate: 1, reach: .5, bob: .006, roll: .02, lie: .12, dip: .02, bend: [.55, 0, .25], rest: [.35, 0, -.25], sway: .2, tails: 5, tailRest: [-.2, -.05, .1, .05, .05],
+const lizard = o => species({
+  style: 'quad', food: 'meat', foodSize: 1.1, cell: .022, melt: .08, speed: .55, stride: 0.55, duty: .66, lift: .07, flex: .6, crouch: 0.02, turnRate: 1, reach: .5, bob: .006, roll: .02, lie: .12, dip: .02, bend: [.55, 0, .25], rest: [.35, 0, -.25], sway: .2, tails: 5, tailRest: [-.2, -.05, .1, .05, .05],
   eye: { from: [.8, .455, 0], dir: [.3, .5, 1], r: .015, iris: '#8a6a2a' }, mouth: 'head', tip: [1.06, .37, 0],
   build({ addBone, limb, leg }) {
     addBone('body', null, [0, .3, 0]); addBone('hips', 'body', [-.12, .31, 0]); addBone('chest', 'body', [.1, .31, 0]); addBone('neck', 'chest', [.44, .33, 0]); addBone('head', 'neck', [.72, .42, 0]);
-    const T = [[-.5, .29, 0], [-.8, .21, 0], [-1.1, .13, 0], [-1.4, .08, 0], [-1.68, .055, 0], [-1.95, .04, 0]], R = [.115, .09, .066, .046, .03, .016]; for (let i = 0; i < 5; i++) addBone('tail' + i, i ? 'tail' + (i - 1) : 'hips', T[i]);
+    const T = [[-.5, .29, 0], [-.8, .21, 0], [-1.1, .13, 0], [-1.4, .08, 0], [-1.68, .055, 0], [-1.95, .04, 0]].map(([x, y]) => [-.5 + (x + .5) * (o.tailLong || 1), y, 0]), R = [.115, .09, .066, .046, .03, .016].map(v => v * (o.tailThick || 1)), wide = o.legs || 1; for (let i = 0; i < 5; i++) addBone('tail' + i, i ? 'tail' + (i - 1) : 'hips', T[i]);
     leg('hind', 'hips', 0, [-.36, .28, .11], [-.24, .3, .32], [-.4, .07, .35], [-.31, 0, .37]); leg('front', 'chest', .75, [.32, .29, .11], [.24, .29, .31], [.33, .07, .34], [.41, 0, .36]);
     limb('hips', [-.42, .3, 0], [-.15, .31, 0], .13, .155, { w: 1.1 }); limb('body', [-.18, .3, 0], [.12, .3, 0], .165, .165, { w: 1.18 }); limb('chest', [.1, .305, 0], [.42, .33, 0], .162, .125, { w: 1.05 }); limb('neck', [.42, .33, 0], [.72, .42, 0], .118, .085, { w: 1.05 });
-    limb('head', [.76, .435, 0], [1, .405, 0], .082, .055, { w: 1.15, k: .05 }); for (let i = 0; i < 5; i++) limb('tail' + i, T[i], T[i + 1], R[i], R[i + 1], { w: .85, tag: 'tail' });
+    if (o.shell) limb('head', [.76, .46, 0], [.87, .445, 0], .088, .074, { w: 1.05, k: .05 });
+    else if (o.croc) { limb('head', [.74, .42, 0], [.9, .4, 0], .095, .08, { w: 1.35, k: .05 }); limb('head', [.9, .395, 0], [1.3, .375, 0], .072, .048, { w: 1.5, k: .04 }); limb('head', [1.3, .39, 0], [1.33, .39, 0], .056, .05, { w: 1.4, k: .03 }); for (const s of [-1, 1]) limb('head', [.8, .5, s * .065], [.82, .5, s * .065], .034, .03, { k: .03 }); const top = [[.4, .46], [.24, .475], [.08, .475], [-.08, .47], [-.24, .46], [-.4, .43]]; for (const s of [-1, 1]) { for (const [x, y] of top) limb(x > .05 ? 'chest' : x > -.12 ? 'body' : 'hips', [x, y, s * .055], [x - .05, y + .012, s * .055], .024, .014, { k: .015, tag: 'scute' }); for (let i = 0; i < 5; i++) for (const f of [.2, .7]) limb('tail' + i, [mix(T[i][0], T[i + 1][0], f), mix(T[i][1], T[i + 1][1], f) + mix(R[i], R[i + 1], f) * .95, s * .02], [mix(T[i][0], T[i + 1][0], f) - .05, mix(T[i][1], T[i + 1][1], f) + mix(R[i], R[i + 1], f) + .02, s * .02], .022, .012, { k: .015, tag: 'scute' }); } }
+    else limb('head', [.76, .435, 0], [1, .405, 0], .082, .055, { w: 1.15, k: .05 });
+    if (o.shell) { limb('body', [-.2, .43, 0], [.12, .43, 0], .3, .3, { w: 1.22, k: .02, tag: 'shell' }); limb('body', [-.3, .3, 0], [.22, .3, 0], .2, .2, { w: 1.95, k: .03, tag: 'rim' }); } for (let i = 0; i < 5; i++) limb('tail' + i, T[i], T[i + 1], R[i], R[i + 1], { w: .85, tag: 'tail' });
     for (const s of ['L', 'R']) {
       const z = s === 'L' ? -1 : 1, p = (x, y, q) => [x, y, q * z], O = { k: .05, tag: 'leg' };
-      for (const [n, H, K, A, F] of [['hind', [-.36, .28, .1], [-.24, .3, .32], [-.4, .07, .35], [-.36, .035, .36]], ['front', [.32, .29, .1], [.24, .29, .31], [.33, .07, .34], [.36, .035, .35]]]) { limb(n + 'U' + s, p(...H), p(...K), .1, .072, O); limb(n + 'D' + s, p(...K), p(...A), .068, .045, O); for (const q of [-.045, 0, .045]) limb(n + 'F' + s, p(...F), p(F[0] + .115, .016, F[2] + q * 1.3), .036, .014, { k: .02, tag: 'claw' }); }
+      for (const [n, H, K, A, F] of [['hind', [-.36, .28, .1], [-.24, .3, .32], [-.4, .07, .35], [-.36, .035, .36]], ['front', [.32, .29, .1], [.24, .29, .31], [.33, .07, .34], [.36, .035, .35]]]) { limb(n + 'U' + s, p(...H), p(...K), .1 * wide, .072 * wide, O); limb(n + 'D' + s, p(...K), p(...A), .068 * wide, .045 * wide, O); for (const q of [-.045, 0, .045]) limb(n + 'F' + s, p(...F), p(F[0] + .115, .016, F[2] + q * 1.3), .036 * wide, .014 * wide, { k: .02, tag: 'claw' }); }
     }
   },
+  ...o,
+});
+const komodo = () => lizard({
+  name: 'Komodo dragon', swim: .75, float: .24, swimNeck: [.12, 0, .05],
   bump: (x, y, z) => (noise(x * 26, y * 26, z * 26) - .5) * .014,
   paint([x, y, z], n, tag) { if (tag === 'claw' && y < .03 && n[0] > .2) return rgb('#25201b'); const sc = noise(x * 34, y * 34, z * 34), c = blend(rgb('#5c5446'), rgb('#8b7f66'), smooth(.3, .7, sc)); return x > .7 && Math.abs(y - .392) < .008 ? rgb('#2e2820') : blend(blend(c, rgb('#a98d62'), smooth(.68, .95, x) * .5), rgb('#b3a586'), smooth(0, -.8, n[1]) * .6); },
 });
@@ -488,10 +499,14 @@ const rings = (f, ink, fill) => (x, y, z, tag, c) => { if (tag === 'leg' && y < 
 const cheetah = () => cat({ name: 'Cheetah', slim: .84, speed: .95, stride: .96, turnRate: 1.2, paint: spotted('#dcab62', '#c48f45', '#f6ead2', solid(16, .3), (x, y, Z) => x > .9 && x < 1.03 && y < .9 && y > .8 && Math.abs(Z - .055 - (.9 - y) * .1) < .011 ? '#1d1613' : null) });
 const jaguar = () => cat({ name: 'Jaguar', slim: 1.1, swim: .7, float: .64, swimNeck: [.1, 0, .05], paint: spotted('#dd9f45', '#c07f2c', '#f6e8cb', rings(9, '#1d1613', '#a8641f')) });
 const snowLeopard = () => cat({ name: 'Snow leopard', slim: 1.02, bushy: 1.6, size: .92, paint: spotted('#d6d2c9', '#bdb8ae', '#fbfaf6', rings(7.5, '#4b4845', '#9a958c')) });
-const wolf = () => cat({
-  name: 'Grey wolf', slim: .9, bushy: 1.7, size: .95, stride: .84, nose: { at: [1.17, .85, 0], r: [.022, .02, .026], col: '#1b1818' }, tip: [1.15, .79, 0], eye: { from: [.82, .885, 0], dir: [.9, .24, .5], r: .018, iris: '#d9a521' },
+const canine = o => cat({
+  slim: .9, bushy: 1.7, size: .95, stride: .84, nose: { at: [1.17, .85, 0], r: [.022, .02, .026], col: '#1b1818' }, tip: [1.15, .79, 0], eye: { from: [.82, .885, 0], dir: [.9, .24, .5], r: .018, iris: '#d9a521' },
   more(limb) { limb('head', [.95, .845, 0], [1.12, .83, 0], .068, .05, { k: .05, tag: 'muzzle' }); limb('neck', [.5, .74, 0], [.7, .83, 0], .22, .17, { k: .08 }); for (const s of [-1, 1]) limb('head', [.76, 1, .08 * s], [.74, 1.13, .1 * s], .052, .02, { k: .03, tag: 'earcap' }); },
   bump: (x, y, z) => (noise(x * 24, y * 12, z * 24) - .5) * .022 * smooth(.2, .45, y),
+  ...o,
+});
+const wolf = () => canine({
+  name: 'Grey wolf',
   paint([x, y, z], n, tag) {
     const Z = Math.abs(z), f = noise(x * 18, y * 9, z * 18), grey = blend(rgb('#77736e'), rgb('#a39d93'), f), dark = blend(rgb('#3f3c3b'), rgb('#6a6561'), f), pale = rgb('#e6dfd0'); if (tag === 'earcap') return n[0] > .3 ? pale : dark; if (tag === 'chin') return pale; if (tag === 'tail') return x < -1.38 ? dark : blend(grey, dark, smooth(.2, .9, n[1]));
     if (x > .72) return tag === 'muzzle' ? n[1] > .5 ? grey : pale : blend(grey, pale, smooth(.89, .85, y) * smooth(.03, .09, Z)); return blend(blend(grey, dark, smooth(.35, .95, n[1])), pale, Math.max(smooth(-.2, -.8, n[1]), tag === 'leg' && y < .5 ? .55 : 0));
@@ -513,6 +528,54 @@ const reindeer = () => horse({
   name: 'Reindeer', zoom: 104, size: .8, antlers: true, tails: 1, tailRest: [0], stride: 1.06, bump: (x, y, z) => (x > .3 && x < .85 && y > .8 ? (noise(x * 18, y * 9, z * 18) - .5) * .05 : 0),
   paint([x, y, z], n, tag) { const c = blend(rgb('#6b5341'), rgb('#8d7157'), noise(x * 8, y * 8, z * 8)), pale = rgb('#e9e1d2'); if (tag === 'antler') return blend(rgb('#8a7354'), rgb('#cdb890'), smooth(2, 2.4, y)); if (tag === 'hoof') return rgb('#25201d'); if (tag === 'tail') return pale; if (x > 1.2) return rgb('#4a3a30'); if (x > .4 && x < .92 && y > .85) return blend(pale, c, smooth(.75, .95, x) + (tag === 'leg' ? 1 : 0)); if (tag === 'leg' && y < .8) return y < .22 ? pale : blend(c, rgb('#4a392c'), .6); return blend(c, pale, smooth(-.3, -.8, n[1]) * .8); },
 });
+/** Tall birds: two long legs, a long neck. The visible "knee" is really the heel, so it bends backwards. */
+const wader = o => species({
+  style: 'quad', duty: .6, flex: 1, tails: 1, tailRest: [0], mouth: 'head',
+  build({ addBone, limb, leg }) {
+    const { hip, body, neck, neck1, head } = o.shape, [bx, by, br] = body, up = (a, b) => [a, b, 0]; addBone('body', null, up(0, by)); addBone('hips', 'body', up(bx - .05, by)); addBone('chest', 'body', up(bx + .05, by)); addBone('neck', 'chest', up(...neck)); addBone('neck1', 'neck', up(...neck1)); addBone('head', 'neck1', up(...head)); addBone('tail0', 'hips', up(bx - br * 1.7, by + br * .3));
+    const [hx, hy, hz] = hip, knee = [hx - hy * .1, hy * .54, hz], ankle = [hx + .01, hy * .08, hz], toe = [hx + hy * .08, 0, hz]; leg('hind', 'hips', 0, hip, knee, ankle, toe);
+    limb('hips', up(bx - br * .9, by), up(bx, by), br * .85, br, { w: .95 }); limb('chest', up(bx, by), up(bx + br * .8, by + br * .15), br, br * .72, { w: .9 }); limb('tail0', up(bx - br * 1.5, by + br * .3), up(bx - br * 2.5, by + br * .05), br * .5, br * .22, { tag: 'plume' });
+    const [n, m] = o.thin; limb('neck', up(bx + br * 1, by + br * .3), up(...neck), n * 1.6, n * 1.3); limb('neck', up(...neck), up(...neck1), n * 1.2, n); limb('neck1', up(...neck1), up(...head), n, n * .92); limb('head', up(head[0] + m * .3, head[1] + m * .5), up(head[0] + m * .9, head[1] + m * .45), m, m * .82, { k: .03 }); o.bill(limb, head);
+    for (const s of ['L', 'R']) { const z = s === 'L' ? -1 : 1, p = ([x, y, q]) => [x, y, q * z], L = { k: .03, tag: 'leg' }, t = o.leg; limb('hips', [bx + br * .75, by + br * .15, z * br * .72], [bx - br * 1.25, by - br * .05, z * br * .8], br * .5, br * .3, { w: .6, k: .03, tag: 'wing' }); limb('hindU' + s, p(hip), p(knee), t * o.thigh, t * 1.15, { k: .04, tag: 'thigh' }); limb('hindD' + s, p(knee), p(ankle), t * 1.1, t * .85, L); for (const q of [-1, 1]) limb('hindF' + s, p([ankle[0], hy * .04, hz]), p([toe[0] + hy * .07, t * .5, hz + q * hy * .04]), t * .8, t * .5, L); }
+  },
+  ...o,
+});
+const ostrich = () => wader({
+  name: 'Ostrich', cell: .021, melt: .07, speed: 1.15, stride: 1.25, lift: .14, crouch: .05, turnRate: 1.2, reach: .55, bob: .02, roll: .015, food: 'hay', foodSize: .5, lie: .92, dip: .36, eatY: .14, bend: [1, .3, -.25], rest: [.2, .1, .1],
+  shape: { hip: [0, 1.2, .15], body: [-.05, 1.36, .3], neck: [.36, 1.42], neck1: [.54, 1.9], head: [.6, 2.36] }, thin: [.048, .072], leg: .042, thigh: 3, eye: { from: [.65, 2.41, 0], dir: [.3, .25, 1], r: .02 }, tip: [.85, 2.35, 0], bump: (x, y, z) => (y > 1 && y < 1.75 && x < .4 ? (noise(x * 16, y * 16, z * 16) - .5) * .045 : 0),
+  bill(limb, [x, y]) { limb('head', [x + .1, y + .025, 0], [x + .24, y - .005, 0], .04, .02, { w: 1.5, k: .02, tag: 'bill' }); },
+  paint([x, y, z], n, tag) { const pink = blend(rgb('#d9a08a'), rgb('#e8bba6'), noise(x * 12, y * 12, z * 12)); if (tag === 'bill') return rgb('#b98f6a'); if (tag === 'leg' || tag === 'thigh') return pink; if (tag === 'plume') return rgb('#f3efe6'); const black = blend(rgb('#17161a'), rgb('#38353a'), noise(x * 14, y * 14, z * 14)); return tag === 'wing' ? x < -.32 ? rgb('#f3efe6') : black : x > .3 ? blend(rgb('#b9a493'), rgb('#d8c6b6'), noise(x * 20, y * 20, z * 20)) : black; },
+});
+const flamingo = () => wader({
+  name: 'Flamingo', cell: .0125, melt: .035, speed: .5, stride: .5, lift: .09, crouch: .02, turnRate: 1.5, reach: .25, bob: .008, roll: .015, food: 'fish', foodSize: .7, lie: .48, dip: .3, eatY: .06, bend: [1.1, .1, -.1], rest: [.5, -.5, -.2],
+  shape: { hip: [0, .7, .055], body: [-.03, .78, .13], neck: [.19, .87], neck1: [.29, 1.14], head: [.21, 1.44] }, thin: [.025, .038], leg: .017, thigh: 2.2, eye: { from: [.235, 1.465, 0], dir: [.2, .2, 1], r: .009, iris: '#f0d23c' }, tip: [.365, 1.38, 0],
+  bill(limb, [x, y]) { limb('head', [x + .055, y + .012, 0], [x + .115, y - .005, 0], .022, .02, { k: .015, tag: 'bill' }); limb('head', [x + .115, y - .005, 0], [x + .15, y - .06, 0], .02, .01, { k: .015, tag: 'bill' }); },
+  paint([x, y, z], n, tag) { if (tag === 'bill') return y < 1.415 ? rgb('#1d1a1c') : rgb('#f6d9d2'); if (tag === 'leg' || tag === 'thigh' && y < .6) return y > .33 && y < .43 ? rgb('#c8516a') : rgb('#ee8fa0'); const c = blend(rgb('#f58ea0'), rgb('#fbb6bd'), noise(x * 26, y * 26, z * 26)); return tag === 'wing' ? x < -.2 ? rgb('#2a2024') : blend(c, rgb('#ee5f78'), .55) : tag === 'plume' ? rgb('#ee6f86') : c; },
+});
+const hippo = () => heavy({
+  name: 'Hippopotamus', hippo: true, size: 1.6, food: 'hay', foodSize: .7, cell: .024, speed: .55, stride: .6, turnRate: .75, swim: .5, float: .62, swimNeck: [.16, 0, .1], eye: { from: [.83, .95, 0], dir: [.25, .3, 1], r: .015 }, tip: [1.2, .48, 0], dip: .06, bend: [.45, 0, .3], bump: (x, y, z) => (noise(x * 8, y * 8, z * 8) - .5) * .016,
+  paint([x, y, z], n, tag) { if (tag === 'leg' && y < .06 && n[0] > .3 && Math.sin(z * 150) > -.2) return rgb('#4a3c3c'); const c = blend(rgb('#6f5f63'), rgb('#8f7b7d'), noise(x * 6, y * 6, z * 6)), pink = rgb('#cf9a92'); if (x > 1.02 && Math.abs(y - .56) < .012) return rgb('#4a3437'); if (tag === 'ear' && n[0] > .3) return pink; return blend(c, pink, tag === 'muzzle' ? .4 + .3 * smooth(.7, .5, y) : smooth(-.2, -.9, n[1]) * .7); },
+});
+const bison = () => heavy({
+  name: 'Bison', bison: true, size: 1.65, food: 'hay', foodSize: .6, cell: .024, speed: .65, stride: .66, turnRate: .85, eye: { from: [.83, .62, 0], dir: [.35, .1, 1], r: .022 }, tip: [1.03, .4, 0], dip: .02, bend: [.35, 0, .25], bump: (x, y, z) => (noise(x * 18, y * 12, z * 18) - .5) * (x > .05 ? .055 : .015) * smooth(.12, .3, y),
+  paint([x, y, z], n, tag) { if (tag === 'horn') return y > .97 ? rgb('#1b1715') : blend(rgb('#5b5046'), rgb('#8a7c69'), smooth(.8, .95, y)); if (tag === 'muzzle') return rgb('#1f1917'); if (tag === 'leg' && y < .07) return rgb('#1b1715'); const f = noise(x * 14, y * 9, z * 14), wool = blend(rgb('#3a2517'), rgb('#5b3b24'), f), coat = blend(rgb('#6b4527'), rgb('#8d6038'), f); return tag === 'wool' && x > .55 ? blend(wool, rgb('#24170f'), .5) : blend(coat, wool, tag === 'leg' && x < 0 ? .5 : smooth(-.12, .12, x)); },
+});
+const moose = () => horse({
+  name: 'Moose', size: 1.22, antlers: true, moose: true, tails: 1, tailRest: [0], stride: 1.12, speed: .95, tip: [1.34, 1.2, 0], bump: (x, y, z) => (x > .1 && x < .85 && y > .8 ? (noise(x * 14, y * 9, z * 14) - .5) * .035 : 0),
+  paint([x, y, z], n, tag) { if (tag === 'antler') return blend(rgb('#8a6b46'), rgb('#d3bb8c'), smooth(1.95, 2.2, y)); if (tag === 'hoof') return rgb('#1f1a17'); const c = blend(rgb('#3a2a20'), rgb('#5a4130'), noise(x * 8, y * 8, z * 8)); if (tag === 'leg' && y < .75) return blend(rgb('#a59784'), rgb('#c4b7a2'), noise(x * 10, y * 10, z * 10)); return tag === 'muzzle' ? blend(c, rgb('#8a7560'), .45) : c; },
+});
+const crocodile = () => lizard({
+  name: 'Crocodile', croc: true, size: 1.35, swim: .75, float: .3, swimNeck: [.02, 0, .02], food: 'fish', foodSize: 2, tailThick: 1.25, legs: .9, speed: .4, stride: .5, eye: { from: [.81, .5, 0], dir: [.2, .35, 1], r: .015, iris: '#c9b03a' }, tip: [1.3, .34, 0], bend: [.45, 0, .1], bump: (x, y, z) => (noise(x * 22, y * 22, z * 22) - .5) * .018,
+  paint([x, y, z], n, tag) { if (tag === 'claw' && y < .03 && n[0] > .2) return rgb('#25201b'); if (x > .84 && Math.abs(y - .352) < .009) return rgb('#e9e2c4'); const c = blend(rgb('#4a5a35'), rgb('#76824f'), noise(x * 16, y * 16, z * 16)); return tag === 'scute' ? rgb('#35412a') : blend(tag === 'tail' && Math.sin(x * 16) > .5 ? shade(c, .7) : c, rgb('#d9d3a4'), smooth(-.1, -.7, n[1]) * .9); },
+});
+const tortoise = () => lizard({
+  name: 'Giant tortoise', shell: true, size: 1.15, tailLong: .16, tailThick: .5, legs: 1.45, sway: .02, food: 'leaves', speed: .2, stride: .3, turnRate: .4, lie: .1, tip: [.94, .4, 0], eye: { from: [.85, .475, 0], dir: [.4, .3, 1], r: .015 },
+  paint([x, y, z], n, tag) { if (tag === 'claw' && y < .03 && n[0] > .2) return rgb('#25201b'); if (tag === 'shell' || tag === 'rim') { const [a, b] = cells(x * 5.2, y * 5.2, z * 5.2), c = blend(rgb('#5a4a30'), rgb('#8d7748'), smooth(.45, .05, a)); return tag === 'rim' ? Math.sin(Math.atan2(z, x) * 24) > .8 ? rgb('#3a2f20') : rgb('#6d5a38') : b - a < .07 ? rgb('#33291c') : c; } const c = blend(rgb('#6a6457'), rgb('#8d8672'), noise(x * 30, y * 30, z * 30)); return x > .84 && Math.abs(y - .425) < .008 ? rgb('#2e2820') : c; },
+});
+const arcticFox = () => canine({
+  name: 'Arctic fox', size: .56, slim: .84, bushy: 2.4, cell: .023, speed: .95, stride: .82, zoom: 200, foodSize: .6,
+  paint([x, y, z], n, tag) { if (tag === 'earcap' && n[0] > .3) return rgb('#d8cfca'); return blend(rgb('#e4e9ef'), rgb('#ffffff'), noise(x * 14, y * 8, z * 14)); },
+});
 
 /* ===== balls ===== */
 const ballOf = t => t.ball ||= { x: centre(t)[0], z: centre(t)[1], vx: 0, vz: 0, spin: 0, turn: 0 };
@@ -529,7 +592,7 @@ class Animal {
   /** pen: a Home, see game.js. mates: everybody in the pen; this one may be among them. */
   constructor(kind, pen, mates = []) {
     Object.assign(this, { k: kind, pen, mates, play: 0, grip: 0, perch: 0, rise: 0, fore: 0, climb: null, toy: null, path: [], yaw: rnd(2 * PI), v: 0, w: 0, phase: 0, t: rnd(9), now: 'walk', left: 6, walk: 0, eat: 0, sleep: 0, food: null, goal: null, bend: 0, swimT: 0, deep: 0, afloat: 0, blink: 2, look: 0, lookTo: 0 });
-    [this.x, this.z] = pen.spot();
+    for (let i = 0; i < 20; i++) { [this.x, this.z] = pen.spot(); if (!this.crowded([this.x, this.z])) break; }
     this.feet = kind.legs.map(l => ({ p: this.out(l.toe[0], l.toe[2]), y: 0, sw: false }));
     this.go(this.roam()); this.m = kind.bones.map(() => ONE); if (!kind.sit) this.solveReach(); this.pose();
   }
@@ -538,14 +601,16 @@ class Animal {
   go(goal) { this.goal = goal; this.path = this.pen.route([this.x, this.z], goal); }
   crowded(g) { return this.mates.some(o => o !== this && Math.hypot(o.x - g[0], o.z - g[1]) < (this.k.reach + o.k.reach) * .9); }
   roam() { for (let i = 0, g; ; i++) { g = this.pen.spot(); if (i > 20 || Math.hypot(g[0] - this.x, g[1] - this.z) > this.k.reach * 2 && !this.crowded(g)) return g; } }
-  lane() { const l = this.pen.deep; return l[Math.random() * l.length | 0]; }
+  lane() { const l = this.pen.deep; let g; for (let i = 0; i < 12; i++) { g = l[Math.random() * l.length | 0]; if (!this.crowded(g)) break; } return g; }
+  /** Where to stand still: here, or somewhere else when a friend is already in this place. */
+  rest() { const g = this.pen.near(this.x, this.z); return this.mates.some(o => o !== this && Math.hypot(o.x - g[0], o.z - g[1]) < (this.k.reach + o.k.reach) * .55) ? this.roam() : g; }
   reachBall(b) { return this.pen.can(b.x, b.z) ? [b.x, b.z] : this.pen.near(b.x, b.z); }
   /** Water depth at a spot; 0 on land. */
   water(x, z) { return this.k.float ? this.k.float * 1.3 * this.pen.depth(x, z) : 0; }
   get canSwim() { return !!(this.k.float && this.pen.canSwim); }
   start(now) {
     this.now = now; this.there = false; this.left = now === 'walk' ? 99 : now === 'swim' ? 22 : now === 'sleep' ? 11 : now === 'eat' ? 10 : now === 'play' ? 14 : 4 + Math.random() * 3; Object.assign(this, { toy: null, climb: null, grip: 0, perch: 0, rise: 0, fore: 0 });
-    if (now !== 'play') return this.go(now === 'walk' ? this.roam() : now === 'swim' ? this.lane() : this.pen.near(this.x, this.z)); // eating, resting and looking happen on the shore
+    if (now !== 'play') return this.go(now === 'walk' ? this.roam() : now === 'swim' ? this.lane() : this.rest()); // eating, resting and looking happen on the shore
     const l = this.pen.toys, t = this.toy = l[Math.random() * l.length | 0]; if (!t) return this.start('idle'); const [x, z] = centre(t);
     if (t.type === 'ball') { const b = ballOf(t); return this.go(this.reachBall(b)); }
     if (t.type === 'frame' && this.k.climb) { const s = this.x < x ? -1 : 1, near = this.pen.near(x + s * (1.3 + this.k.reach), z), foot = [x + s * (.72 + this.k.reach * .62), z]; if (Math.abs(near[1] - z) < 1.2 && (near[0] - x) * s > .9 && !this.mates.some(o => o !== this && o.toy === t)) { this.go(near); this.path.push(foot); this.goal = foot; this.climb = -1; return; } }
@@ -558,10 +623,10 @@ class Animal {
     while (this.path.length > 1 && Math.hypot(this.path[0][0] - this.x, this.path[0][1] - this.z) < Math.min(.5, k.reach * .5)) this.path.shift();
     const last = this.path.length < 2, [ax_, az_] = this.path[0] || this.goal, gx = ax_ - this.x, gz = az_ - this.z, far = Math.hypot(gx, gz), roams = this.now === 'walk' || this.now === 'swim' || !!ball, ashore = roams || (this.there ||= last && far < k.reach * (this.climb ? .15 : .3)); // once there it stays, even if it drifts on a little
     if ((roams || !ashore) && this.sleep < .15 && this.eat < .15) {
-      let dx = gx, dz = gz, slow = 1; const near = this.now === 'walk' ? this.mates.map(o => [o, Math.hypot(this.x - o.x, this.z - o.z), (k.reach + o.k.reach) * 1.15]).filter(([o, d, r]) => o !== this && d < r) : [];
+      let dx = gx, dz = gz, slow = 1; const near = roams && !ball ? this.mates.map(o => [o, Math.hypot(this.x - o.x, this.z - o.z), (k.reach + o.k.reach) * 1.15]).filter(([o, d, r]) => o !== this && d < r) : [];
       if (near.length) { // steer around the others, but never towards the fence
         dx /= far || 1; dz /= far || 1; for (const [o, d, r] of near) { const p = 2.2 * (1 - d / r), ax = (this.x - o.x) / (d || 1), az = (this.z - o.z) / (d || 1); dx += ax * p; dz += az * p; if (ax * Math.cos(this.yaw) - az * Math.sin(this.yaw) < -.4) slow = Math.min(slow, mix(.2, 1, d / r)); }
-        if (!this.pen.can(this.x + dx * k.reach * 1.5, this.z + dz * k.reach * 1.5)) { dx = gx; dz = gz; } if (Math.random() < dt * .4) this.go(this.roam());
+        if (!this.pen.can(this.x + dx * k.reach * 1.5, this.z + dz * k.reach * 1.5)) { dx = gx; dz = gz; } if (Math.random() < dt * .4) this.go(this.now === 'swim' ? this.lane() : this.roam());
       }
       const a = wrap(Math.atan2(-dz, dx) - this.yaw);
       if (roams && !ball && last && far < k.reach * .35) this.now === 'swim' ? this.go(this.lane()) : near.length && Math.random() < .8 ? this.go(this.roam()) : this.left = 0;
@@ -576,7 +641,7 @@ class Animal {
     this.v += clamp(v - this.v, -k.speed * dt * 1.8, k.speed * dt * 1.4); this.w += clamp(w - this.w, -k.turnRate * dt * 3, k.turnRate * dt * 3);
     this.deep = this.water(this.x, this.z); this.afloat = k.float ? smooth(.55, .95, this.deep / k.float) : 0; this.swimT += dt * (.35 + .65 * Math.min(1, this.v / (k.swim || 1)));
     const go = dt * (1 - .9 * smooth(.06, .11, Math.max(...this.feet.map(f => f.stretch || 0)) / k.reach)); // the body waits for a leg that is at full reach
-    this.yaw += this.w * go; const c = Math.cos(this.yaw), s = Math.sin(this.yaw); this.x += c * this.v * go; this.z -= s * this.v * go;
+    this.yaw += this.w * go; const c = Math.cos(this.yaw), s = Math.sin(this.yaw); const [x0, z0, x1, z1] = this.pen.box, rim = Math.min(.3, k.reach * .5); this.x = clamp(this.x + c * this.v * go, x0 + rim, x1 - rim); this.z = clamp(this.z - s * this.v * go, z0 + rim, z1 - rim); // whatever happens, nobody leaves the pen
 
     const moving = this.v > .02 * k.speed || Math.abs(this.w) > .03;
     const away = (l, f) => { const h = this.into(f.p); return Math.hypot(h[0] - l.toe[0], h[1] - l.toe[2]) > k.reach * .03; };
@@ -641,7 +706,7 @@ class Animal {
     } else {
       const peck = this.meal === undefined ? 1 : .78 + .22 * Math.cos(bite * 2.6); e = eat * peck;
       P.neck = [0, this.look * .6 * calm - sleep * .5, -e * this.bend * .3 - .35 * sleep + .6 * sea]; P.head = [0, this.look * .8 * calm - .5 * sleep, -.55 * sleep + .06 * Math.sin(t * 1.4) * calm + .75 * sea];
-      const open = .14 * walk + .06 + .25 * eat + .035 * breath; const beat = sea * (.55 + .6 * Math.sin(stroke * 1.6)); P.wingL = [open + beat, .5 * sea, 0]; P.wingR = [-open - beat, -.5 * sea, 0]; P.tail = [0, .08 * Math.sin(t * 2), 0]; const dive = Math.max(0, Math.sin(stroke * .22)); y -= sea * .36 * dive * dive; lean = -sea * (1.4 + .5 * dive * Math.cos(stroke * .22)); // glides on top, then a short dive
+      const open = .14 * walk + .06 + .25 * eat + .035 * breath; const beat = sea * (.55 + .6 * Math.sin(stroke * 1.6)); P.wingL = [open + beat, .5 * sea, 0]; P.wingR = [-open - beat, -.5 * sea, 0]; P.tail = [0, .08 * Math.sin(t * 2), 0]; const dive = Math.max(0, Math.sin(stroke * .22)); y -= sea * .18 * dive * dive; lean = -sea * (1.4 + .5 * dive * Math.cos(stroke * .22)); // glides on top, then a short dive
     }
     if (this.play > .01) { const b = this.play, n = P.neck, h = P.head; P.neck = [n[0], n[1] + b * .16 * Math.sin(t * 2.3), n[2] + b * .1 * Math.sin(t * 3.4)]; P.head = [h[0] + b * .2 * Math.sin(t * 1.9), h[1] + b * .14 * Math.sin(t * 2.3 + .6), h[2] + b * .12 * Math.sin(t * 3.4 + .8)]; }
     lean += 1.15 * this.grip; const sw = (1 + k.duty) / 2 * 2 * PI;
@@ -669,4 +734,4 @@ class Animal {
     });
   }
 }
-const MAKERS = [elephant, giraffe, zebra, lion, tiger, tapir, komodo, orangutan, polarBear, penguin, panda, redPanda, rhino, cheetah, gorilla, jaguar, brownBear, wolf, snowLeopard, reindeer]; // same order as KINDS in game.js
+const MAKERS = [elephant, giraffe, zebra, lion, tiger, tapir, komodo, orangutan, polarBear, penguin, panda, redPanda, rhino, cheetah, gorilla, jaguar, brownBear, wolf, snowLeopard, reindeer, hippo, ostrich, tortoise, crocodile, flamingo, bison, moose, arcticFox]; // same order as KINDS in game.js
