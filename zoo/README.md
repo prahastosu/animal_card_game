@@ -23,6 +23,8 @@ A zoo building game in the look of the first Zoo Tycoon with its expansions. Cho
 - Every animal walks, stands, eats, sleeps and plays. Those that swim well also swim. Orangutan and red panda climb the climbing frame.
 - Water is painted tile by tile in any shape. Swimmers need a big enough part, others a small pond. Plants, rocks and toys are placed by hand, or by "Do it for me".
 - A zookeeper feeds and cleans pens, a cleaner sweeps paths. They find work themselves; a keeper can be tied to pens.
+- Every animal has a name, sex, age, food, health, mood and parents; tapping it shows them. A happy male and female have young, never with close family. Young grow up in four days, stay near their mother and draw visitors.
+- Hungry animals and dirty pens lead to sickness; a vet cures it. An animal that stays ill too long is taken away by the animal rescue; nothing dies on screen. Starving or very unhappy hunters can break out: visitors run home until a zookeeper, or for money the city, brings the animal back. Nobody gets hurt.
 - Visitors get tired and hungry. They rest on benches, buy food (and drop more litter) and, when happy, a gift on the way home. Flowers and lamps near paths help the zoo's good name. Shops cost money every day.
 - A new zoo has a size, a terrain (matching pens are cheaper) and maybe a lake or river. More land gets dearer each time. No hills.
 - Background sound, with a button to switch it off. No animal calls yet. Land animals first, then sea animals, dinosaurs late.

@@ -51,13 +51,26 @@ function refresh(area) {
   const layout = zoo.extras.map(e => [e.type, e.x, e.z, e.side]).join(); if (layout !== town.key) { if (town.g) drop(town.g); town = { key: layout, g: layout ? upload(extrasMesh(zoo)) : null }; }
   const alive = new Set();
   for (const p of zoo.pens) { const mates = p.mates ||= [];
-    for (const { id, kind } of p.animals) { alive.add(id); let a = bodies.get(id); const home = zoo.home(p, kind);
-      if (!a) { a = new Animal(kinds[kind], home, mates); a.flat = new Float32Array(576); a.id = id; a.home = p; bodies.set(id, a); mates.push(a); }
-      else if (a.pen !== home) { a.pen = home; a.start('walk'); } }
+    for (const who of p.animals) { const { id, kind } = who; alive.add(id); let a = bodies.get(id); const home = zoo.home(p, kind);
+      if (!a) { a = new Animal(shape(who), home, mates, sizeOfAge(who)); a.flat = new Float32Array(576); a.who = who; a.id = id; const mum = bodies.get(who.parents[0]?.[0]); if (who.age < .5 && mum?.home === p && !mum.pen.street) { [a.x, a.z] = home.near(mum.x - Math.cos(mum.yaw) * mum.reach, mum.z + Math.sin(mum.yaw) * mum.reach); a.feet.forEach((f, j) => f.p = a.out(a.k.legs[j].toe[0], a.k.legs[j].toe[2])); a.start('idle'); } a.home = p; bodies.set(id, a); mates.push(a); }
+      else a.k = shape(who); if (a.pen !== home && !a.pen.street) { a.pen = home; a.start('walk'); } }
     for (let i = mates.length; i--;) if (!p.animals.some(a => a.id === mates[i].id)) mates.splice(i, 1);
   }
   for (const id of bodies.keys()) if (!alive.has(id)) bodies.delete(id);
-  if (chosen && !zoo.pens.includes(chosen)) chosen = null; card(); board();
+  if (chosen && !zoo.pens.includes(chosen)) chosen = null; if (picked && !zoo.find(picked.id)) picked = null; card(); board();
+}
+const plains = [], shape = w => { const i = w.kind, f = PLAIN[KINDS[i].name]; return f !== undefined && (w.age < ADULT || f && w.sex === 'f') ? plains[i] ||= fit(plain(i)) : kinds[i]; }; // built when the first one lives here
+const sizeOfAge = w => w.age >= ADULT ? 1 : .45 + .55 * w.age / ADULT;
+/** What the rules say about one animal, shown by its body: size, meals, and the way out of the pen and home. */
+function follow(a) {
+  const w = a.who, p = a.home, door = p.door && middle(p.door[1], p.door[2]); a.s = sizeOfAge(w); a.mum = a.s < 1 ? a.mates.find(o => o.id === w.parents[0]?.[0] && !o.pen.street) || null : null;
+  if (w.eating && !a.eats && !a.pen.street && (a.now === 'walk' || a.now === 'idle')) a.start('eat'); a.eats = w.eating;
+  if (w.loose) { const at = w.loose.z * COLS + w.loose.x; if (a.at !== at) { a.stray([...(a.pen.street || !door ? [] : [door]), middle(w.loose.x, w.loose.z)]); a.at = at; } }
+  else if (a.pen.street) {
+    const home = door && zoo.home(p, w.kind).near(...door);
+    if (a.at >= 0) { const way = []; let c = [a.at % COLS, a.at / COLS | 0]; if (door && p.toDoor[a.at] >= 0) { while (c = zoo.down(p.toDoor, ...c)) way.push(middle(...c)); a.stray([...way, door, home]); } a.at = -1; }
+    if (a.back || !door || Math.hypot(a.goal[0] - home[0], a.goal[1] - home[1]) > .1) { a.pen = zoo.home(p, w.kind); if (!a.pen.can(a.x, a.z)) { [a.x, a.z] = a.pen.near(a.x, a.z); a.feet.forEach((f, j) => f.p = a.out(a.k.legs[j].toe[0], a.k.legs[j].toe[2])); } a.start('walk'); }
+  }
 }
 function draw(now, only) {
   const m = look(), sun = norm(add(add([0, 1.15, 0], axes.R, -.75), axes.back, .45)), px = cam.zoom * dense, W = cv.width / dense, H = cv.height / dense, seen = (x, z, r) => { const p = project([x, 1, z]); r *= cam.zoom; return p[0] > -r && p[0] < W + r && p[1] > -r && p[1] < H + r; };
@@ -67,9 +80,9 @@ function draw(now, only) {
   for (const a of only || bodies.values()) {
     if (!only && !seen(a.x, a.z, a.k.view)) continue;
     for (let i = 0; i < a.m.length; i++) a.flat.set(a.m[i], i * 16); const close = a.k.cell * (a.k.size || 1) * 1.5 * px > 2.2; if (close && !a.k.gpu) wish = a.k;
-    all.push({ g: close && a.k.gpu || a.k.gpuLow, low: a.k.gpuLow, w: turn([0, 0, 0], [0, a.yaw], [a.x + Math.cos(a.yaw) * a.fore, a.rise, a.z - Math.sin(a.yaw) * a.fore]), b: a.flat, grain: a.k.grain, deep: a.deep });
-    if (a.deep > .02 && n < 16) wet.set([a.x, a.z, a.yaw, a.k.reach * 1.25 * smooth(0, .6, a.deep / a.k.float)], n++ * 4);
-    if (a.food?.at) { const q = a.food.s, f = turn([0, 0, 0], [0, a.yaw], a.food.at), z = q * (a.k.foodSize || 1), grow = u => f.map((v, i) => i < 12 ? v * u : v), w = grow(z); if (a.k.eatY > 1) { thing(foods.pole, grow(q), 30); w[13] += (a.k.eatY - .18) * q; } thing(foods[a.k.food], w, 30); }
+    all.push({ g: close && a.k.gpu || a.k.gpuLow, low: a.k.gpuLow, w: turn([0, 0, 0], [0, a.yaw], [a.x + Math.cos(a.yaw) * a.fore, a.rise, a.z - Math.sin(a.yaw) * a.fore]).map((v, i) => i < 12 ? v * a.s : v), b: a.flat, grain: a.k.grain, deep: a.deep });
+    if (a.deep > .02 && n < 16) wet.set([a.x, a.z, a.yaw, a.reach * 1.25 * smooth(0, .6, a.deep / a.k.float)], n++ * 4);
+    if (a.food?.at) { const q = a.food.s * a.s, f = turn([0, 0, 0], [0, a.yaw], a.food.at), z = q * (a.k.foodSize || 1), grow = u => f.map((v, i) => i < 12 ? v * u : v), w = grow(z); if (a.k.eatY > 1) { thing(foods.pole, grow(q), 30); w[13] += (a.k.eatY - .18) * q; } thing(foods[a.k.food], w, 30); }
   }
   if (!only) for (const p of zoo.pens) { const b = boxOf(p); if (!seen((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.hypot(b[2] - b[0], b[3] - b[1]) / 2)) continue;
     for (const [x, z] of p.dung) thing(bits.dung, turn([0, 0, 0], [0, x * 9], [x, 0, z]), 40);
@@ -107,7 +120,7 @@ const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(zoo.save())
 const say = (text, ms = 3500) => { $('hint').textContent = text; newsUntil = performance.now() + ms; };
 function tick(ms) {
   const dt = clamp((ms - last) / 1000, 0, .05), day = zoo.day; last = ms;
-  if (speed) { zoo.step(dt * speed); for (const p of zoo.pens) for (const t of p.things) { if (t.type === 'ball' && p.animals.length) roll(t, zoo.home(p, p.animals[0].kind), dt); t.sway = mix(t.sway || 0, t.busy ? 1 : 0, Math.min(1, dt * 1.5)); t.busy = 0; } for (const a of bodies.values()) a.step(dt); } place(dt); if (zoo.day !== day) card();
+  if (speed) { zoo.step(dt * speed); for (const p of zoo.pens) for (const t of p.things) { if (t.type === 'ball' && p.animals.length) roll(t, zoo.home(p, p.animals[0].kind), dt); t.sway = mix(t.sway || 0, t.busy ? 1 : 0, Math.min(1, dt * 1.5)); t.busy = 0; } for (const a of bodies.values()) { follow(a); for (let i = a.pen.street ? speed : 1; i > 0; i--) a.step(dt); } if (zoo.fresh) { zoo.fresh = false; refresh(); save(); } } place(dt); if (zoo.day !== day) card();
   const k = calm.matches ? 1 : Math.min(1, dt * 7); cam.a += (PI / 4 + cam.turn * PI / 2 - cam.a) * k; cam.zoom += (cam.z2 - cam.zoom) * k; if (cam.to) { cam.x += (cam.to[0] - cam.x) * k; cam.z += (cam.to[1] - cam.z) * k; }
   if (stale && !touch.size) { stale = false; if (grass) drop(grass); grass = upload(grassMesh(zoo)); }
   frames++; if (ms - since > 1000) { fps = Math.round(frames * 1000 / (ms - since)); frames = 0; since = ms; board(); if (ambience?.ctx.state === 'running') ambience.update(heard()); if (Math.floor(ms / 5000) !== built) { built = Math.floor(ms / 5000); save(); if (chosen && !$('card').contains(document.activeElement)) card(); } }
@@ -134,9 +147,12 @@ function sound() {
 }
 
 /* ===== faces that pop up when something makes an animal or a visitor happy or sad ===== */
-const pops = new Map(), headOf = o => o.k ? [o.x, o.k.eye.from[1] + .35 + o.rise, o.z] : [o.at[0], 2, o.at[1]];
-const pop = (who, joy) => { pops.get(who)?.e.remove(); pops.delete(who); if (pops.size > 15) return; const e = el('i', { class: 'pop ' + (joy > 0 ? 'happy' : 'sad') }); $('pops').append(e); pops.set(who, { e, until: performance.now() + 2600 }); };
+const pops = new Map(), headOf = o => o.k ? [o.x, o.k.eye.from[1] * o.s + .35 + o.rise, o.z] : [o.at[0], 2, o.at[1]];
+const pop = (who, joy, look = joy > 0 ? 'happy' : 'sad') => { pops.get(who)?.e.remove(); pops.delete(who); if (pops.size > 15) return; const e = el('i', { class: 'pop ' + look }); $('pops').append(e); pops.set(who, { e, until: performance.now() + 2600 }); };
+let nag = 0;
 const float = () => {
+  const mark = $('mark'), a = picked && bodies.get(picked.id); mark.hidden = !a; if (a) { const [x, y] = project(headOf(a)); mark.style.transform = `translate(${x - 11}px,${y - 24}px)`; live(); }
+  if (speed && performance.now() > nag) { nag = performance.now() + 5000; for (const a of bodies.values()) { const w = a.who; if (w.loose) pop(a, -1, 'loose'); else if (w.sick) pop(a, -1, 'sick'); else if (w.food < .3) pop(a, -1, 'hungry'); } }
   for (const g of zoo.guests) if (g.pop && g.at) { pop(g, g.pop); g.pop = 0; }
   for (const [who, { e, until }] of pops) { if (performance.now() > until || (who.k ? bodies.get(who.id) !== who : who.gone)) { e.remove(); pops.delete(who); continue; } const [x, y] = project(headOf(who)); e.style.transform = `translate(${x - 14}px,${y - 30}px)`; }
 };
@@ -145,7 +161,7 @@ const feelings = () => ({ pens: zoo.pens.map(p => [p, { ...p.moods }]), extras: 
 /** Show who likes the change and who does not, and say it in words. False when it makes no difference. */
 const react = was => {
   let best = null;
-  for (const [p, old] of was.pens) for (const [k, m] of Object.entries(p.moods)) { const d = m - old[k]; if (!d || !(k in old)) continue; for (const a of bodies.values()) if (a.home === p && a.k === kinds[k]) pop(a, d); if (!best || Math.abs(d) > Math.abs(best.d)) best = { d, text: `${KINDS[k].name} ${d > 0 ? 'likes this' : 'does not like this'}: mood ${old[k]} to ${m}` }; }
+  for (const [p, old] of was.pens) for (const [k, m] of Object.entries(p.moods)) { const d = m - old[k]; if (!d || !(k in old)) continue; for (const a of bodies.values()) if (a.home === p && a.who.kind === +k) pop(a, d); if (!best || Math.abs(d) > Math.abs(best.d)) best = { d, text: `${KINDS[k].name} ${d > 0 ? 'likes this' : 'does not like this'}: mood ${old[k]} to ${m}` }; }
   const more = zoo.extras.length - was.extras; if (more) {
     const e = zoo.extras.at(-1), plain = more > 0 && EXTRAS[e.type].pretty && zoo.pretty <= was.pretty; best = { text: plain ? 'It is pretty enough here already. Try another part of the path' : more > 0 ? 'Visitors like this' : 'Visitors will miss it' };
     if (!plain) { const [x, z] = more > 0 ? middle(e.x, e.z) : middle(...stroke); for (const g of zoo.guests) if (g.at && Math.hypot(g.at[0] - x, g.at[1] - z) < 14) pop(g, more); }
@@ -161,7 +177,10 @@ const next = () => { // what to do now, for somebody who has never played
   if (!zoo.pens.length) return 'Tap Pen, then drag a box beside the path';
   if (!bodies.size) return 'Tap your pen to buy animals';
   if (!zoo.shown.size) return 'No visitors can come in: tap the pen, then Connect to the gate';
-  if (!zoo.staff.some(w => w.job === 'keeper')) return 'Tap your money, then hire a zookeeper to feed them';
+  const w = zoo.pens.flatMap(p => p.animals).sort((a, b) => !!b.loose - !!a.loose).find(a => a.loose || a.sick), called = w && `${w.name} the ${KINDS[w.kind].name.toLowerCase()}`, keeper = zoo.staff.some(w => w.job === 'keeper');
+  if (w?.loose) return `${called} is out! ${keeper ? 'A zookeeper is on the way' : 'Tap your money, then hire a zookeeper'}`;
+  if (!keeper) return 'Tap your money, then hire a zookeeper to feed them';
+  if (w && !zoo.staff.some(o => o.job === 'vet')) return `${called} is sick: tap your money, then hire a vet`;
   if (zoo.pens.some(p => p.animals.length && !p.things.length)) return 'Tap a pen, then Decorate it';
   if (zoo.shown.size > 2 && !zoo.extras.length) return 'Tap Extras: visitors want benches and food';
   const s = zoo.rate(); if (s === 5) return 'Five stars! Keep everybody happy'; const [k, m] = STARS[s]; return `Next star: ${k} kind${k > 1 ? 's' : ''} on show (${zoo.shown.size}), mood ${m} (${zoo.happy})`;
@@ -174,7 +193,7 @@ const EXTRA_TIP = { bench: 'Tired visitors rest on benches. Tap beside a path', 
 let extra = 'bench', wipe = 'water';
 const pressed = () => { for (const b of $('tools').children) b.setAttribute('aria-pressed', b.dataset.v === tool); for (const b of $('speed').children) b.setAttribute('aria-pressed', +b.dataset.v === speed); };
 function use(t) {
-  tool = t; plan = null; if (t !== 'grow' && t !== 'deco') site = null; offer = null; if (t !== 'look') { chosen = null; info = ''; } pressed(); newsUntil = 0; const box = $('sub'), side = t === 'extra' ? box.scrollLeft : 0, at = t === 'deco' ? box.scrollLeft : 0; box.replaceChildren(); box.hidden = t === 'look'; $('sub2').replaceChildren(); $('sub2').hidden = t !== 'deco';
+  tool = t; plan = null; if (t !== 'grow' && t !== 'deco') site = null; offer = null; if (t !== 'look') { chosen = picked = null; info = ''; } pressed(); newsUntil = 0; const box = $('sub'), side = t === 'extra' ? box.scrollLeft : 0, at = t === 'deco' ? box.scrollLeft : 0; box.replaceChildren(); box.hidden = t === 'look'; $('sub2').replaceChildren(); $('sub2').hidden = t !== 'deco';
   const chip = (on, fn, ...kids) => box.append(el('button', { type: 'button', 'aria-pressed': on, onclick: () => { fn(); use(t); } }, ...kids));
   if (t === 'path') { chip(!lift, () => lift = false, 'Lay', el('small', {}, cash(PRICE.path))); chip(lift, () => lift = true, 'Remove', el('small', {}, 'money back')); }
   if (t === 'clear') { chip(wipe === 'water', () => wipe = 'water', 'Water', el('small', {}, `lake ${cash(PRICE.fill)}, pen money back`)); chip(wipe === 'all', () => wipe = 'all', 'Everything', el('small', {}, 'money back')); }
@@ -186,13 +205,15 @@ function use(t) {
   if (t === 'pen') for (const [id, [name]] of Object.entries(LANDS)) chip(land === id, () => land = id, el('i', { class: id }), name, el('small', {}, `$${+zoo.tilePrice(id).toFixed(1)} a tile`));
   card(); board();
 }
+let picked = null, live = () => {}; // the animal whose card is open, and what keeps its bars moving
 let info = '', sure = '', offer = null, // offer: the animal somebody wants to buy, before it is paid
   fresh = { size: 'medium', terrain: 'grass', water: 'lake' };
 const twice = (id, label, ask, fn, o = {}) => el('button', { type: 'button', class: 'act' + (sure === id ? ' warn' : ''), 'data-v': id, ...(sure !== id && o), onclick: () => { if (sure === id) { sure = ''; fn(); } else { sure = id; card(); } } }, sure === id ? ask : label);
 function card() {
   const c = $('card'), focus = c.contains(document.activeElement) && document.activeElement.dataset.v, top = c.scrollTop, side = c.querySelector('.shop')?.scrollLeft || 0; c.replaceChildren(); c.hidden = !(chosen || info); if (c.hidden) { sure = ''; return; }
   const act = (id, label, fn, o = {}) => el('button', { type: 'button', class: 'act', 'data-v': id, onclick: fn, ...o }, label), did = (no, area) => { if (no) say(no); sure = ''; refresh(area); save(); };
-  const head = (title, sub, start) => c.append(el('header', {}, el('div', {}, el('h2', {}, title), el('p', {}, sub)), start, !(start && !zoo.pens.length) && act('close', 'Close', () => { chosen = null; info = ''; card(); $('view').focus(); })));
+  const head = (title, sub, start) => c.append(el('header', {}, el('div', {}, el('h2', {}, title), el('p', {}, sub)), start, !(start && !zoo.pens.length) && act('close', 'Close', () => { chosen = picked = null; info = ''; card(); $('view').focus(); })));
+  if (chosen && picked) return animalCard(c, head, act, did);
   if (chosen) {
     const p = chosen, here = [...new Set(p.animals.map(a => a.kind))]; head(`${LANDS[p.land][0]} pen`, `${p.x1 - p.x0 + 1} by ${p.z1 - p.z0 + 1} tiles${p.animals.length ? `. Food ${Math.round(p.food * 100)}%, dung ${p.dung.length}` : ''}`);
     const ask = (k, n) => { while (n > 1 && zoo.buyProblem(k, p, n)) n--; offer = { k, n }; sure = ''; card(); c.scrollTop = 0; $('card').querySelector('[data-v=buy]').focus(); };
@@ -205,7 +226,7 @@ function card() {
     if (!p.open) { const way = zoo.link(p); c.append(el('div', { class: 'kind' }, el('p', { class: 'bad mood' }, 'No visitors: no path leads from the gate to this pen.'), way && act('link', el('span', {}, 'Connect ', el('small', {}, cash(way.cost))), () => did(zoo.connect(p), { x0: 0, z0: 0, x1: COLS - 1, z1: ROWS - 1 }), { 'aria-label': 'Connect to the gate' }))); }
     for (const k of here) { const K = KINDS[k], m = p.moods[k], n = p.animals.filter(a => a.kind === k).length, no = zoo.wishes(p, k);
       c.append(el('div', { class: 'kind' }, kinds[k].picture.cloneNode(), el('div', { class: 'mood' }, el('b', {}, `${K.name} × ${n}`), el('div', { class: 'bar' }, el('span', { style: `width:${m}%`, class: m < 45 ? 'low' : m < 70 ? 'mid' : 'high' })), el('small', {}, `Mood ${m}. ${no.length ? no.slice(0, 2).join('; ').replace(/^./, s => s.toUpperCase()) : 'Feels at home'}`)),
-        twice('sell' + k, el('span', {}, 'Sell ', el('small', {}, cash(K.price / 2))), 'Sell one?', () => { zoo.sell(p, k); did(); }, { 'aria-label': `Sell a ${K.name}` }), act('more' + k, el('span', {}, 'Buy ', el('small', {}, cash(K.price))), () => ask(k, 1), { 'aria-label': `Buy another ${K.name}` }))); }
+        twice('sell' + k, el('span', {}, 'Sell ', el('small', {}, cash(K.price / 2))), 'Sell one?', () => did(zoo.sell(p, k)), { 'aria-label': `Sell a ${K.name}` }), act('more' + k, el('span', {}, 'Buy ', el('small', {}, cash(K.price))), () => ask(k, 1), { 'aria-label': `Buy another ${K.name}` })), el('div', { class: 'names', role: 'group', 'aria-label': `Every ${K.name}` }, ...p.animals.filter(a => a.kind === k).map(a => el('button', { type: 'button', class: 'act' + (zoo.trouble(a) && !a.due ? ' ill' : ''), 'data-v': 'who' + a.id, onclick: () => pick(a) }, a.name, el('small', {}, zoo.trouble(a) || (a.age < ADULT ? 'baby' : a.sex === 'f' ? 'female' : 'male')))))); }
     const shop = el('div', { class: 'shop', role: 'group', 'aria-label': 'Buy an animal' }); for (const k of KINDS.map((_, i) => i).filter(i => !here.includes(i)).sort((a, b) => (KINDS[b].land === p.land) - (KINDS[a].land === p.land) || KINDS[a].price - KINDS[b].price)) { const K = KINDS[k]; shop.append(el('button', { type: 'button', 'data-v': 'buy' + k, class: K.land === p.land ? '' : 'wrong', onclick: () => ask(k, KINDS[k].herd[0]) }, kinds[k].picture.cloneNode(), el('b', {}, K.name), el('span', {}, cash(K.price)), el('small', {}, `${K.herd[0] === K.herd[1] ? 'alone' : `${K.herd[0]} to ${K.herd[1]}`}${K.swim ? ', swims' : ''}`), el('small', {}, `${K.space} tiles each`), el('small', {}, LANDS[K.land][0]))); } c.append(shop);
     const keepers = zoo.staff.filter(w => w.job === 'keeper'), mine = keepers.findIndex(w => w.id === p.keeper);
     c.append(el('footer', {}, act('deco', 'Decorate', () => { site = p; use('deco'); }), act('grow', 'Make bigger', () => { site = p; use('grow'); }), keepers.length > 1 && act('keeper', mine < 0 ? 'Keeper: anyone' : `Keeper: number ${mine + 1}`, () => { p.keeper = keepers[mine + 1]?.id || 0; did(); }), twice('gone', `Remove pen +${cash(zoo.worth(p))}`, p.animals.length ? 'Sell the animals too?' : 'Tap again to remove', () => { zoo.removePen(p); did('', p); })));
@@ -216,13 +237,27 @@ function card() {
     const cost = TERRAINS[fresh.terrain][1], say_ = f => Object.keys(LANDS).filter(l => f(cost[l])).map(l => LANDS[l][0].toLowerCase()).join(' and '); c.append(el('p', {}, `Cheap here: ${say_(v => v < 1)} pens. Expensive: ${say_(v => v > 1)} pens.${fresh.size === 'large' ? ' A large zoo needs a fast phone.' : ''}`));
   } else {
     head('Your zoo', `Yesterday ${zoo.yesterday < 0 ? 'you lost' : 'you made'} ${cash(Math.abs(zoo.yesterday))}. Food costs ${cash(zoo.food)} and workers ${cash(zoo.wages)} a day.${zoo.upkeep ? ` Shops cost ${cash(zoo.upkeep)} a day and sold ${cash(zoo.soldYesterday)} yesterday.` : ''}`); const r = zoo.rate();
-    for (const [job, [name, wage]] of Object.entries(JOBS)) { const n = zoo.staff.filter(w => w.job === job).length; c.append(el('div', { class: 'kind' }, pictures[job].cloneNode(), el('div', { class: 'mood' }, el('b', {}, `${name} × ${n}`), el('small', {}, `${cash(wage)} a day. ${job === 'keeper' ? 'Feeds and cleans, about 3 pens each' : `Sweeps the paths, now ${Math.round(zoo.clean * 100)}% clean`}`)), n > 0 && act('fire' + job, 'Dismiss', () => { zoo.fire(job); did(); }, { 'aria-label': `Dismiss a ${name}` }), act('hire' + job, 'Hire', () => did(zoo.hire(job)), { 'aria-label': `Hire a ${name}` }))); }
+    for (const [job, [name, wage]] of Object.entries(JOBS)) { const n = zoo.staff.filter(w => w.job === job).length; c.append(el('div', { class: 'kind' }, pictures[job].cloneNode(), el('div', { class: 'mood' }, el('b', {}, `${name} × ${n}`), el('small', {}, `${cash(wage)} a day. ${job === 'keeper' ? 'Feeds and cleans, about 3 pens each' : job === 'vet' ? `Cures sick animals, now ${zoo.pens.reduce((n, p) => n + p.animals.filter(a => a.sick).length, 0)}` : `Sweeps the paths, now ${Math.round(zoo.clean * 100)}% clean`}`)), n > 0 && act('fire' + job, 'Dismiss', () => { zoo.fire(job); did(); }, { 'aria-label': `Dismiss a ${name}` }), act('hire' + job, 'Hire', () => did(zoo.hire(job)), { 'aria-label': `Hire a ${name}` }))); }
     const land_ = side => { const no = zoo.buyLand(side); if (no) return say(no); if (edge) drop(edge); edge = upload(edgeMesh(zoo)); stale = true; did(); }; c.append(el('div', { class: 'pick', role: 'group', 'aria-label': 'Buy land' }, el('b', {}, `Buy land, ${cash(zoo.landPrice)} for four rows`), el('div', {}, ...[['west', 'West', zoo.area.x0 > 0], ['north', 'North', zoo.area.z0 > 0], ['east', 'East', zoo.area.x1 < COLS - 1]].map(([s, n, ok]) => act('land' + s, n, () => land_(s), { disabled: !ok })))));
     c.append(el('ol', {}, ...STARS.map(([k, m], i) => el('li', { class: i < r ? 'done' : '' }, `${i + 1} star${i ? 's' : ''}: ${k} kind${k > 1 ? 's' : ''} on show, mood ${m} or more`))), el('p', {}, `Now: ${zoo.shown.size} on show, average mood ${zoo.happy}, good name ${Math.round(zoo.fame * 100)} of 100, flowers or lamps along ${Math.round(zoo.pretty * 100)}% of the paths. Stars change when a new day starts.`), el('p', {}, `${fps} frames/s with ${bodies.size} animals. ${saveOk ? 'Your zoo saves by itself.' : 'This device is not saving your zoo.'}`), el('footer', {}, twice('new', 'Start a new zoo', 'Lose this zoo? Tap again', () => { sure = ''; info = 'new'; card(); })));
   }
   c.scrollTop = top; if (focus) c.querySelector(`[data-v="${focus}"]`)?.focus({ preventScroll: true });
 }
-const choose = p => { chosen = p; offer = null; info = ''; sure = ''; card(); const b = boxOf(p), h = $('card').offsetHeight * .5 / (cam.z2 * .5); cam.to = [(b[0] + b[2]) / 2 + Math.sin(cam.a) * h, (b[1] + b[3]) / 2 + Math.cos(cam.a) * h]; }; // keep the pen in view above the card
+/** Everything about one animal. */
+function animalCard(c, head, act, did) {
+  const a = picked, p = chosen, K = KINDS[a.kind], low = K.name.toLowerCase(), days = Math.floor(a.age), bars = {}, bar = (n, get) => { const s = el('span'), v = el('small'); bars[n] = [s, v, get]; return el('div', { class: 'stat' }, el('b', {}, n), el('div', { class: 'bar' }, s), v); };
+  head(a.name, `${a.age < ADULT ? `Baby ${low}, a ${a.sex === 'f' ? 'girl' : 'boy'}` : `${a.sex === 'f' ? 'Female' : 'Male'} ${low}`}, ${days ? `${days} day${days === 1 ? '' : 's'} old` : 'born today'}${a.age < ADULT ? `, grown up at ${ADULT}` : ''}`);
+  c.append(el('div', { class: 'kind' }, shape(a).picture.cloneNode(), el('div', { class: 'mood' }, bar('Food', () => a.food * 100), bar('Health', () => a.health * 100), bar('Mood', () => zoo.moodOf(a)))));
+  const state = () => zoo.trouble(a), was = state(), cap = t => t.replace(/^./, s => s.toUpperCase()), bad = [was && !a.due ? was : '', ...zoo.wishes(p, a.kind).filter(t => !/hungry|sick/.test(t)).slice(0, 2)].filter(Boolean); c.append(el('p', { class: bad.length ? 'bad' : 'fine' }, bad.length ? cap(bad.join('; ')) : a.due ? `Expects a baby in about ${Math.ceil(a.due)} day${a.due > 1 ? 's' : ''}` : 'Is well and feels at home'));
+  const person = (id, name) => { const o = zoo.find(id); return o ? act('kin' + id, name, () => pick(o)) : el('span', {}, `${name} (not here)`); }, kids = zoo.pens.flatMap(q => q.animals).filter(o => o.parents.some(q => q[0] === a.id)), row = (label, list) => c.append(el('div', { class: 'names' }, el('b', {}, label), ...list));
+  if (a.parents.length) { row('Mother', [person(...a.parents[0])]); row('Father', [person(...a.parents[1] || [0, '?'])]); } if (kids.length) row('Young', kids.map(o => person(o.id, o.name)));
+  if (!a.parents.length && !kids.length) c.append(el('p', {}, 'Bought, no family here yet. A happy male and female have young.'));
+  c.append(el('footer', {}, act('pen', 'Whole pen', () => { picked = null; card(); }), twice('sell', `Sell for ${cash(zoo.price(a))}`, `Sell ${a.name}?`, () => { const no = zoo.sell(p, a.kind, a); if (!no) picked = null; did(no); }, { disabled: !!a.loose })));
+  live = () => { for (const [s, v, get] of Object.values(bars)) { const n = Math.round(get()); if (v.textContent !== String(n)) { v.textContent = n; s.style.width = n + '%'; s.className = n < 45 ? 'low' : n < 70 ? 'mid' : 'high'; } } if (state() !== was && !sure) card(); }; live();
+}
+/** Open the card of one animal and bring it into view. */
+const pick = a => { const p = zoo.penOf(a); if (!p) return; choose(p); picked = a; card(); $('card').scrollTop = 0; const b = bodies.get(a.id), h = $('card').offsetHeight * .5 / (cam.z2 * .5); if (b) cam.to = [b.x + Math.sin(cam.a) * h, b.z + Math.cos(cam.a) * h]; };
+const choose = p => { chosen = p; picked = null; offer = null; info = ''; sure = ''; card(); const b = boxOf(p), h = $('card').offsetHeight * .5 / (cam.z2 * .5); cam.to = [(b[0] + b[2]) / 2 + Math.sin(cam.a) * h, (b[1] + b[3]) / 2 + Math.cos(cam.a) * h]; }; // keep the pen in view above the card
 
 /* ===== fingers and mouse. One finger builds or moves the view, two always move it. ===== */
 const touch = new Map(); let moved = 0, from = null, stroke = null, pans = false;
@@ -261,20 +296,20 @@ cv.onpointerup = e => {
   else if (tool === 'deco' || tool === 'extra' || tool === 'clear') save();
   else if (moved <= 8 && tool === 'grow') say('Drag to where the pen should end');
   else if (moved <= 8 && tool === 'pen') say('Drag to draw the pen, at least 3 by 3 tiles');
-  else if (moved <= 8) { let best = null, d = 1; for (const a of bodies.values()) { const p = project([a.x, a.k.eye.from[1] * .6, a.z]), q = Math.hypot(p[0] - at[0], p[1] - at[1]) / Math.max(16, a.k.eye.from[1] * cam.zoom * .7); if (q < d) { d = q; best = a.home; } } best ||= zoo.penAt(...tileAt(...at)); if (best) choose(best); else { chosen = null; if (info !== 'new') info = ''; card(); } }
+  else if (moved <= 8) { let best = null, d = 1; for (const a of bodies.values()) { const p = project([a.x, a.k.eye.from[1] * a.s * .6, a.z]), q = Math.hypot(p[0] - at[0], p[1] - at[1]) / Math.max(16, a.k.eye.from[1] * a.s * cam.zoom * .7); if (q < d) { d = q; best = a.who; } } const pen = zoo.penAt(...tileAt(...at)); if (best) pick(best); else if (pen) choose(pen); else { chosen = picked = null; if (info !== 'new') info = ''; card(); } }
 };
 cv.onpointercancel = e => { touch.delete(e.pointerId); plan = null; }; cv.oncontextmenu = e => e.preventDefault();
 cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015)); }, { passive: false });
 addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey) return; const f = { q: 'left', e: 'right', '+': 'in', '=': 'in', '-': 'out' }[e.key], d = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (f) $(f).click(); else if (d && axes && !$('card').contains(document.activeElement)) slide(...d); else if (e.key === 'Escape') goBack(); });
-/** One step back: from an offer to the pen, from a tool or card to the zoo. False when there is nothing left to close; the Android Back button then leaves the game. */
-function goBack() { if (offer && chosen) { offer = null; card(); return true; } if (tool === 'look' && !chosen && !info || info === 'new' && !zoo.pens.length) return false; use('look'); chosen = null; info = ''; card(); return true; }
+/** One step back: from an offer or an animal to the pen, from a tool or card to the zoo. False when there is nothing left to close; the Android Back button then leaves the game. */
+function goBack() { if (chosen && (offer || picked)) { offer = picked = null; card(); return true; } if (tool === 'look' && !chosen && !info || info === 'new' && !zoo.pens.length) return false; use('look'); chosen = picked = null; info = ''; card(); return true; }
 addEventListener('resize', () => size()); addEventListener('pagehide', () => zoo && save()); document.addEventListener('visibilitychange', () => { if (document.hidden && zoo) save(); sound(); });
 for (const e of ['pointerup', 'keydown']) addEventListener(e, sound);
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (zoo) save(); if (performance.now() < 20000) return fail('The picture was lost. Reload the page to go on.'); // so a broken graphics chip cannot reload for ever
   const again = () => { if (!document.hidden) location.reload(); }; again(); document.addEventListener('visibilitychange', again); }); // phones take the graphics away while another app is open
 $('left').onclick = () => cam.turn--; $('right').onclick = () => cam.turn++; $('in').onclick = () => zoom(1.35); $('out').onclick = () => zoom(1 / 1.35);
 $('sound').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('zoo-sound', soundOn ? 'on' : 'off'); } catch { /* not saved on this device */ } sound(); }; sound();
-$('board').onclick = () => { const on = !info; chosen = null; use('look'); info = on ? 'zoo' : ''; card(); };
+$('board').onclick = () => { const on = !info; chosen = picked = null; use('look'); info = on ? 'zoo' : ''; card(); };
 for (const b of $('tools').children) b.onclick = () => use(b.dataset.v); for (const b of $('speed').children) b.onclick = () => { speed = +b.dataset.v; pressed(); };
 
 /* ===== start ===== */
@@ -286,7 +321,9 @@ function portrait(k) {
 }
 /** The same for a plant, a toy or a worker. */
 function snap(g) { let h = .3, r = .3; for (let q = 0; q < g.v.length; q += 9) { h = Math.max(h, g.v[q + 1]); r = Math.max(r, Math.hypot(g.v[q], g.v[q + 2])); } const up = upload(g), img = portrait({ name: '', bones: ['body', 1, 2, 3, 4].map(n => ({ n, parent: -1, joint: [0, 0, 0] })), bone: { body: 0 }, legs: [], style: 'none', crouch: 0, bob: 0, roll: 0, reach: 1, mouth: 'body', tip: [0, 0, 0], sit: false, rest: [0, 0, 0], tails: 0, duty: .6, cell: 9, grain: 30, eye: { from: [0, h * .9, 0] }, view: r * 1.7, gpuLow: up }); drop(up); return img; }
-function begin(z) { zoo = z; for (const y of yards.values()) drop(y.g); yards.clear(); if (edge) drop(edge); edge = upload(edgeMesh(z)); Object.assign(cam, { x: -1, z: 24, to: null }); for (const a of bodies.values()) a.home.mates = null; bodies.clear(); for (const { e } of pops.values()) e.remove(); pops.clear(); repaint(...LAND); stale = true; chosen = null; refresh(); use('look'); }
+/** Bring a new model to the graphics chip and take its picture. */
+function fit(k) { k.gpuLow = upload(k.low); let far = 0; for (let q = 0; q < k.low.v.length; q += 9) far = Math.max(far, Math.hypot(k.low.v[q], k.low.v[q + 1], k.low.v[q + 2])); k.view = far; k.grain = clamp(60 / far, 14, 60); k.low = null; k.picture = portrait(k); return k; }
+function begin(z) { zoo = z; for (const y of yards.values()) drop(y.g); yards.clear(); if (edge) drop(edge); edge = upload(edgeMesh(z)); Object.assign(cam, { x: -1, z: 24, to: null }); for (const a of bodies.values()) a.home.mates = null; bodies.clear(); for (const { e } of pops.values()) e.remove(); pops.clear(); repaint(...LAND); stale = true; chosen = picked = null; refresh(); use('look'); }
 (async () => {
   if (!gl) return fail('This browser cannot show 3D pictures (WebGL 2 is missing).');
   const breathe = m => { $('load').textContent = m; return new Promise(r => setTimeout(r, 0)); };
@@ -296,8 +333,7 @@ function begin(z) { zoo = z; for (const y of yards.values()) drop(y.g); yards.cl
     groundVao = gl.createVertexArray(); gl.bindVertexArray(groundVao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([a, 0, b, a, 0, d, c, 0, d, a, 0, b, c, 0, d, c, 0, b]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
     for (const b in BITS) bits[b] = upload(BITS[b]()); for (const j in UNIFORM) staff[j] = upload(person(UNIFORM[j])); for (const f in FOOD) foods[f] = upload(FOOD[f]()); for (const l of LOOKS) people.push(upload(person(l)));
     for (const [i, make] of MAKERS.entries()) {
-      await breathe(`Waking the ${KINDS[i].name.toLowerCase()} (${i + 1} of ${MAKERS.length})`); const k = make(); k.gpuLow = upload(k.low); let far = 0; for (let q = 0; q < k.low.v.length; q += 9) far = Math.max(far, Math.hypot(k.low.v[q], k.low.v[q + 1], k.low.v[q + 2]));
-      k.view = far; k.grain = clamp(60 / far, 14, 60); k.low = null; k.picture = portrait(k); kinds.push(k);
+      await breathe(`Waking the ${KINDS[i].name.toLowerCase()} (${i + 1} of ${MAKERS.length})`); kinds.push(fit(make()));
     }
     await breathe('Planting the trees'); for (const t in THINGS) { let g = model(t); if (t === 'ball') g = BITS.ball(); if (t === 'tyre') { g = new Mesh(); stamp(g, model(t), 0, 0); const n = g.v.length; stamp(g, BITS.tyre(), 0, 0); for (let i = n + 1; i < g.v.length; i += 9) g.v[i] += 2.25; } pictures[t] = snap(g); } for (const e in EXTRAS) pictures[e] = snap(extraModel(e)); for (const j in UNIFORM) pictures[j] = snap(person(UNIFORM[j]));
     if (window.AudioContext) prepare();

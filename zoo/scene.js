@@ -122,7 +122,7 @@ function person([shirt, legs, hair, skin, hat]) {
   part(0, () => { g.ball([0, 1.1, 0], [.14, .32, .2], T, 0, 8); g.limb([0, 1.36, 0], [0, 1.48, 0], .06, .06, S); g.ball([.01, 1.58, 0], [.12, .145, .12], S, 0, 8); g.ball([-.025, 1.63, 0], [.13, .13, .135], rgb(hair), 0, 8); if (hat) { g.limb([0, 1.66, 0], [0, 1.69, 0], .25, .24, rgb(hat), 10); g.ball([0, 1.7, 0], [.135, .12, .135], rgb(hat), 0, 8); } });
   return g;
 }
-const UNIFORM = { keeper: ['#7d8a4e', '#5d5638', '#4a2f1c', '#e8b48c', '#b79a5b'], cleaner: ['#ef8a2e', '#3a4a66', '#1f1a18', '#8d5a3a', '#ef8a2e'] };
+const UNIFORM = { keeper: ['#7d8a4e', '#5d5638', '#4a2f1c', '#e8b48c', '#b79a5b'], cleaner: ['#ef8a2e', '#3a4a66', '#1f1a18', '#8d5a3a', '#ef8a2e'], vet: ['#f4f6f8', '#2f8f8a', '#2a1c14', '#c98f66', '#2f8f8a'] };
 /** Bones of a walking visitor; `go` is 0 when standing. */
 const limbs = (out, ...bend) => { out.set(ONE); bend.forEach((a, i) => out.set(turn([0, i < 2 ? .84 : 1.33, 0], [0, 0, a]), 16 * i + 16)); return out; };
 const stride = (out, phase, go) => { const s = Math.sin(phase) * .55 * go; return limbs(out, s, -s, -s * .8, s * .8); };

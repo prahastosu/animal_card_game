@@ -30,5 +30,13 @@ if (process.argv[2] === undefined) {
     let inside = 0, out = 0; const steps = 1800 * all.length; for (let t = 0; t < 1800; t++) for (const x of all) { x.step(.05); if (!(x.x > x0 && x.x < x1 && x.z > z0 && x.z < z1)) out++; if (all.some(o => o !== x && Math.hypot(x.x - o.x, x.z - o.z) < k.reach * .5)) inside++; }
     if (out || inside > steps * .05) { failed++; console.log(`WRONG: ${all.length} × ${K.name} on ${size} by ${size}: out ${out}, inside a friend ${(inside / steps * 100).toFixed(1)}%`); }
   }
+  // young ones grow while they walk, eat, swim and play; their feet hold too. Then one goes out by the gate and comes home
+  for (const [i, K] of KINDS.entries()) if (i % 4 === +process.argv[2]) {
+    Math.random = dice(i + 77); const zoo = new Zoo(dice(3)), k = MAKERS[i](); zoo.money = 1e7; zoo.addPen(12, 16, 19, 23, K.land); const p = zoo.pens[0]; zoo.buy(i, p, 2); zoo.decorate(p); const home = zoo.home(p, i), [x0, z0, x1, z1] = home.box, all = []; all.push(new Animal(k, home, all)); all.push(new Animal(k, home, all, .45)); const y = all[1]; y.mum = all[0]; let slide = 0, off = 0, out = 0, far = 0;
+    const watch = () => { for (const x of all) { const was = x.feet.map(f => [f.sw, ...f.p]); x.step(1 / 60); x.feet.forEach((f, j) => { if (!f.sw && !was[j][0]) slide = Math.max(slide, Math.hypot(f.p[0] - was[j][1], f.p[1] - was[j][2])); if (x.eat < .05 && x.sleep < .05) off = Math.max(off, f.stretch / k.reach); }); } };
+    for (let t = 0; t < 14400; t++) { y.s = Math.min(1, .45 + .55 * t / 14400); watch(); if (!(y.x > x0 && y.x < x1 && y.z > z0 && y.z < z1)) out++; far += Math.hypot(y.x - all[0].x, y.z - all[0].z) / 14400; }
+    y.s = 1; const door = [x0 + 5, z1 - 1], street = [x0 + 5, z1 + 1]; y.stray([door, street, [x0 + 9, z1 + 1]]); let n = 0; while (!y.back && n++ < 9000) watch(); const there = y.z > z1 && y.x > x0 + 7; y.stray([street, door]); n = 0; watch(); while (!y.back && n++ < 9000) watch(); const again = y.z < z1;
+    const wrong = [slide > 1e-9 && 'feet slide ' + slide, off > .16 && 'foot ' + off.toFixed(2), out && 'out of the pen', !there && 'did not get out', !again && 'did not get home'].filter(Boolean); if (wrong.length) { failed++; console.log(`WRONG: young ${K.name}: ${wrong.join('; ')}, ${far.toFixed(1)} m from its mother`); }
+  }
   process.exit(failed ? 1 : 0);
 }
