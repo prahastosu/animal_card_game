@@ -1,0 +1,50 @@
+package com.zoogame.app;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.ValueCallback;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+/** Shows the game page full screen. The page is packed inside the app. */
+public class MainActivity extends Activity {
+    private WebView web;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        // Fill the screen around the front camera too. The build tools predate this setting (Android 9), so set it by name.
+        try {
+            WindowManager.LayoutParams p = getWindow().getAttributes();
+            WindowManager.LayoutParams.class.getField("layoutInDisplayCutoutMode").setInt(p, 1); // short edges
+            getWindow().setAttributes(p);
+        } catch (ReflectiveOperationException e) { /* older Android: nothing to fill */ }
+        web = new WebView(this);
+        web.setBackgroundColor(0xff6f9a45);
+        web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true); // the zoo is saved here
+        web.getSettings().setTextZoom(100);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) { return true; } // never leave the game
+        });
+        setContentView(web);
+        web.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (focus) web.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION);
+    }
+
+    /** Back closes the open card or tool first; with nothing open the game goes to the background. */
+    @Override public void onBackPressed() {
+        web.evaluateJavascript("typeof goBack==='function'&&!!zoo&&goBack()", new ValueCallback<String>() {
+            @Override public void onReceiveValue(String used) { if (!"true".equals(used)) moveTaskToBack(true); }
+        });
+    }
+
+    @Override protected void onPause() { super.onPause(); web.onPause(); }
+    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+}

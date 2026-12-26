@@ -242,10 +242,13 @@ cv.onpointerup = e => {
 };
 cv.onpointercancel = e => { touch.delete(e.pointerId); plan = null; }; cv.oncontextmenu = e => e.preventDefault();
 cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * .0015)); }, { passive: false });
-addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey) return; const f = { q: 'left', e: 'right', '+': 'in', '=': 'in', '-': 'out' }[e.key], d = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (f) $(f).click(); else if (d && axes && !$('card').contains(document.activeElement)) slide(...d); else if (e.key === 'Escape') use('look'), chosen = null, info = '', card(); });
+addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey) return; const f = { q: 'left', e: 'right', '+': 'in', '=': 'in', '-': 'out' }[e.key], d = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (f) $(f).click(); else if (d && axes && !$('card').contains(document.activeElement)) slide(...d); else if (e.key === 'Escape') goBack(); });
+/** One step back: from an offer to the pen, from a tool or card to the zoo. False when there is nothing left to close; the Android Back button then leaves the game. */
+function goBack() { if (offer && chosen) { offer = null; card(); return true; } if (tool === 'look' && !chosen && !info || info === 'new' && !zoo.pens.length) return false; use('look'); chosen = null; info = ''; card(); return true; }
 addEventListener('resize', () => size()); addEventListener('pagehide', () => zoo && save()); document.addEventListener('visibilitychange', () => { if (document.hidden && zoo) save(); sound(); });
 for (const e of ['pointerup', 'keydown']) addEventListener(e, sound);
-cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (zoo) save(); fail('The picture was lost. Reload the page to go on.'); });
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (zoo) save(); if (performance.now() < 20000) return fail('The picture was lost. Reload the page to go on.'); // so a broken graphics chip cannot reload for ever
+  const again = () => { if (!document.hidden) location.reload(); }; again(); document.addEventListener('visibilitychange', again); }); // phones take the graphics away while another app is open
 $('left').onclick = () => cam.turn--; $('right').onclick = () => cam.turn++; $('in').onclick = () => zoom(1.35); $('out').onclick = () => zoom(1 / 1.35);
 $('sound').onclick = () => { soundOn = !soundOn; try { localStorage.setItem('zoo-sound', soundOn ? 'on' : 'off'); } catch { /* not saved on this device */ } sound(); }; sound();
 $('board').onclick = () => { const on = !info; chosen = null; use('look'); info = on ? 'zoo' : ''; card(); };

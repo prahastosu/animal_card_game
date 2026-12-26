@@ -1,6 +1,6 @@
 # Zoo
 
-A zoo building game in the look of the first Zoo Tycoon with its expansions. Choose the land, lay paths, draw and decorate pens, buy twenty-eight kinds of land animals, hire workers, build benches and shops for visitors, and earn five stars. Open `index.html` in a browser.
+A zoo building game in the look of the first Zoo Tycoon with its expansions. Choose the land, lay paths, draw and decorate pens, buy twenty-eight kinds of land animals, hire workers, build benches and shops for visitors, and earn five stars. Open `index.html` in a browser. `android/build.sh` makes the Android app, see the notes at the top of that file.
 
     node zoo/rules.test.js      # automatic players: choosing well wins, buying as much as possible or hiring nobody does not
     node zoo/life.test.js       # half an hour of animal life per animal, without a browser
