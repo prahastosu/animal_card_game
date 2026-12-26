@@ -111,7 +111,7 @@ function tick(ms) {
   const k = calm.matches ? 1 : Math.min(1, dt * 7); cam.a += (PI / 4 + cam.turn * PI / 2 - cam.a) * k; cam.zoom += (cam.z2 - cam.zoom) * k; if (cam.to) { cam.x += (cam.to[0] - cam.x) * k; cam.z += (cam.to[1] - cam.z) * k; }
   if (stale && !touch.size) { stale = false; if (grass) drop(grass); grass = upload(grassMesh(zoo)); }
   frames++; if (ms - since > 1000) { fps = Math.round(frames * 1000 / (ms - since)); frames = 0; since = ms; board(); if (ambience?.ctx.state === 'running') ambience.update(heard()); if (Math.floor(ms / 5000) !== built) { built = Math.floor(ms / 5000); save(); if (chosen && !$('card').contains(document.activeElement)) card(); } }
-  const wish = draw(ms / 1000);
+  const wish = draw(ms / 1000); float();
   // shortcut: the detailed body is built on the spot, a short hitch once per kind; move it to a worker if phones stutter
   if (wish && !touch.size && Math.abs(cam.zoom - cam.z2) < .5) { const mesh = wish.fine(); wish.gpu = upload(mesh); }
   requestAnimationFrame(tick);
@@ -133,6 +133,26 @@ function sound() {
   if (ambience.ctx.state !== 'running') ambience.ctx.resume().catch(() => {});
 }
 
+/* ===== faces that pop up when something makes an animal or a visitor happy or sad ===== */
+const pops = new Map(), headOf = o => o.k ? [o.x, o.k.eye.from[1] + .35 + o.rise, o.z] : [o.at[0], 2, o.at[1]];
+const pop = (who, joy) => { pops.get(who)?.e.remove(); pops.delete(who); if (pops.size > 15) return; const e = el('i', { class: 'pop ' + (joy > 0 ? 'happy' : 'sad') }); $('pops').append(e); pops.set(who, { e, until: performance.now() + 2600 }); };
+const float = () => {
+  for (const g of zoo.guests) if (g.pop && g.at) { pop(g, g.pop); g.pop = 0; }
+  for (const [who, { e, until }] of pops) { if (performance.now() > until || (who.k ? bodies.get(who.id) !== who : who.gone)) { e.remove(); pops.delete(who); continue; } const [x, y] = project(headOf(who)); e.style.transform = `translate(${x - 14}px,${y - 30}px)`; }
+};
+/** How everybody feels, to compare after something was built. */
+const feelings = () => ({ pens: zoo.pens.map(p => [p, { ...p.moods }]), extras: zoo.extras.length, pretty: zoo.pretty });
+/** Show who likes the change and who does not, and say it in words. False when it makes no difference. */
+const react = was => {
+  let best = null;
+  for (const [p, old] of was.pens) for (const [k, m] of Object.entries(p.moods)) { const d = m - old[k]; if (!d || !(k in old)) continue; for (const a of bodies.values()) if (a.home === p && a.k === kinds[k]) pop(a, d); if (!best || Math.abs(d) > Math.abs(best.d)) best = { d, text: `${KINDS[k].name} ${d > 0 ? 'likes this' : 'does not like this'}: mood ${old[k]} to ${m}` }; }
+  const more = zoo.extras.length - was.extras; if (more) {
+    const e = zoo.extras.at(-1), plain = more > 0 && EXTRAS[e.type].pretty && zoo.pretty <= was.pretty; best = { text: plain ? 'It is pretty enough here already. Try another part of the path' : more > 0 ? 'Visitors like this' : 'Visitors will miss it' };
+    if (!plain) { const [x, z] = more > 0 ? middle(e.x, e.z) : middle(...stroke); for (const g of zoo.guests) if (g.at && Math.hypot(g.at[0] - x, g.at[1] - z) < 14) pop(g, more); }
+  }
+  if (best) say(best.text); return !!best;
+};
+
 /* ===== words and numbers on the screen ===== */
 const wish = () => { for (const k of new Set(site.animals.map(a => a.kind))) { const w = zoo.wishes(site, k)[0]; if (w) return `${KINDS[k].name} ${w}`; } return site.animals.length ? 'Everybody here feels at home' : 'Tap or drag to place things in the pen'; };
 const next = () => { // what to do now, for somebody who has never played
@@ -140,28 +160,29 @@ const next = () => { // what to do now, for somebody who has never played
   if (zoo.path.reduce((a, b) => a + b, 0) < 3) return 'Tap Path, then drag from the gate into the zoo';
   if (!zoo.pens.length) return 'Tap Pen, then drag a box beside the path';
   if (!bodies.size) return 'Tap your pen to buy animals';
+  if (!zoo.shown.size) return 'No visitors can come in: tap the pen, then Connect to the gate';
   if (!zoo.staff.some(w => w.job === 'keeper')) return 'Tap your money, then hire a zookeeper to feed them';
   if (zoo.pens.some(p => p.animals.length && !p.things.length)) return 'Tap a pen, then Decorate it';
-  if (!zoo.shown.size) return 'Visitors need a path that touches the pen';
   if (zoo.shown.size > 2 && !zoo.extras.length) return 'Tap Extras: visitors want benches and food';
   const s = zoo.rate(); if (s === 5) return 'Five stars! Keep everybody happy'; const [k, m] = STARS[s]; return `Next star: ${k} kind${k > 1 ? 's' : ''} on show (${zoo.shown.size}), mood ${m} (${zoo.happy})`;
 };
 function board() {
   const set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; }; set('money', cash(zoo.money)); set('day', 'Day ' + zoo.day); set('stars', '★'.repeat(zoo.stars) + '☆'.repeat(5 - zoo.stars)); $('stars').setAttribute('aria-label', zoo.stars + ' of 5 stars'); set('crowd', `${zoo.guests.length} visitors`);
-  const n = zoo.news.pop(); zoo.news.length = 0; if (n) say(n, 6000); else if (performance.now() > newsUntil) set('hint', tool === 'extra' ? extra === 'clear' ? 'Tap what you want to remove, money back' : EXTRA_TIP[extra] : tool === 'path' ? lift ? 'Drag over paths to remove them' : 'Drag to lay a path. Two fingers move the view' : tool === 'deco' ? wish() : tool === 'grow' ? 'Drag to where the pen should end' : tool === 'pen' ? 'Drag a box for the pen. Two fingers move the view' : next());
+  const n = zoo.news.pop(); zoo.news.length = 0; if (n) say(n, 6000); else if (performance.now() > newsUntil) set('hint', tool === 'clear' ? wipe === 'water' ? 'Drag over water to remove it, in a pen or outside' : 'Drag over anything to remove it. Pens: open the pen' : tool === 'extra' ? extra === 'clear' ? 'Tap what you want to remove, money back' : EXTRA_TIP[extra] : tool === 'path' ? lift ? 'Drag over paths to remove them' : 'Drag to lay a path. Two fingers move the view' : tool === 'deco' ? wish() : tool === 'grow' ? 'Drag to where the pen should end' : tool === 'pen' ? 'Drag a box for the pen. Two fingers move the view' : next());
 }
 const EXTRA_TIP = { bench: 'Tired visitors rest on benches. Tap beside a path', flowers: 'Flowers near paths help your good name', lamp: 'Lamps near paths help your good name. Tap beside a path', food: 'Hungry visitors buy food and drop more litter. Tap beside a path', gift: 'Happy visitors buy a gift before they leave. Tap beside a path' };
-let extra = 'bench';
+let extra = 'bench', wipe = 'water';
 const pressed = () => { for (const b of $('tools').children) b.setAttribute('aria-pressed', b.dataset.v === tool); for (const b of $('speed').children) b.setAttribute('aria-pressed', +b.dataset.v === speed); };
 function use(t) {
   tool = t; plan = null; if (t !== 'grow' && t !== 'deco') site = null; offer = null; if (t !== 'look') { chosen = null; info = ''; } pressed(); newsUntil = 0; const box = $('sub'), side = t === 'extra' ? box.scrollLeft : 0, at = t === 'deco' ? box.scrollLeft : 0; box.replaceChildren(); box.hidden = t === 'look'; $('sub2').replaceChildren(); $('sub2').hidden = t !== 'deco';
   const chip = (on, fn, ...kids) => box.append(el('button', { type: 'button', 'aria-pressed': on, onclick: () => { fn(); use(t); } }, ...kids));
   if (t === 'path') { chip(!lift, () => lift = false, 'Lay', el('small', {}, cash(PRICE.path))); chip(lift, () => lift = true, 'Remove', el('small', {}, 'money back')); }
+  if (t === 'clear') { chip(wipe === 'water', () => wipe = 'water', 'Water', el('small', {}, `lake ${cash(PRICE.fill)}, pen money back`)); chip(wipe === 'all', () => wipe = 'all', 'Everything', el('small', {}, 'money back')); }
   if (t === 'extra') { for (const [id, e] of Object.entries(EXTRAS)) chip(extra === id, () => extra = id, pictures[id].cloneNode(), e.name, el('small', {}, cash(e.price) + (e.cost ? `, ${cash(e.cost)} a day` : ''))); chip(extra === 'clear', () => extra = 'clear', 'Remove', el('small', {}, 'money back')); box.scrollLeft = side; }
   if (t === 'grow') box.append(el('button', { type: 'button', onclick: () => { const p = site; use('look'); choose(p); } }, 'Cancel'));
   if (t === 'deco') { const pick = (id, name, price, pic) => chip(brush === id, () => brush = id, pic, name, el('small', {}, price)), ids = Object.keys(THINGS), mine = ids.filter(i => THINGS[i].land === site.land), other = ids.filter(i => THINGS[i].land && THINGS[i].land !== site.land), stuff = ids.filter(i => !THINGS[i].land), many = l => l.forEach(i => pick(i, THINGS[i].name, cash(THINGS[i].price), pictures[i].cloneNode()));
     pick('water', 'Water', cash(15), el('i', { class: 'water' })); many(mine); many(stuff); pick('sand', 'Sand', cash(4), el('i', { class: 'sand' })); pick('mud', 'Mud', cash(4), el('i', { class: 'mud' })); many(other); box.scrollLeft = at;
-    $('sub2').append(el('button', { type: 'button', 'aria-pressed': brush === 'clear', onclick: () => { brush = brush === 'clear' ? 'water' : 'clear'; use('deco'); } }, 'Remove'), el('button', { type: 'button', onclick: () => { const spent = zoo.decorate(site); refresh(site); save(); say(spent ? `Decorated for ${cash(spent)}` : 'Nothing to add, or not enough money'); } }, 'Do it for me'), el('button', { type: 'button', onclick: () => { const p = site; use('look'); choose(p); } }, 'Done')); }
+    $('sub2').append(el('button', { type: 'button', 'aria-pressed': brush === 'clear', onclick: () => { brush = brush === 'clear' ? 'water' : 'clear'; use('deco'); } }, 'Remove'), el('button', { type: 'button', onclick: () => { const was = feelings(), spent = zoo.decorate(site); refresh(site); save(); if (!react(was)) say(spent ? `Decorated for ${cash(spent)}` : 'Nothing to add, or not enough money'); } }, 'Do it for me'), el('button', { type: 'button', onclick: () => { const p = site; use('look'); choose(p); } }, 'Done')); }
   if (t === 'pen') for (const [id, [name]] of Object.entries(LANDS)) chip(land === id, () => land = id, el('i', { class: id }), name, el('small', {}, `$${+zoo.tilePrice(id).toFixed(1)} a tile`));
   card(); board();
 }
@@ -181,7 +202,7 @@ function card() {
         act('less', '−', () => set(-1), { 'aria-label': 'One fewer', disabled: n < 2 }), el('b', { 'aria-live': 'polite' }, n), act('plus', '+', () => set(1), { 'aria-label': 'One more', disabled: !!zoo.buyProblem(k, p, n + 1) })), ...notes.map(t => el('p', { class: 'bad' }, t)),
         el('footer', {}, act('back', 'Cancel', back), act('buy', `Buy ${n} for ${cash(n * K.price)}`, () => { offer = null; did(zoo.buy(k, p, n)); }, { class: 'act go', disabled: !!no })));
       if (focus) (c.querySelector(`[data-v="${focus}"]:not(:disabled)`) || c.querySelector('[data-v=back]')).focus(); return; }
-    if (!p.open) c.append(el('p', { class: 'bad' }, 'No path from the gate touches this pen, so nobody can see it.'));
+    if (!p.open) { const way = zoo.link(p); c.append(el('div', { class: 'kind' }, el('p', { class: 'bad mood' }, 'No visitors: no path leads from the gate to this pen.'), way && act('link', el('span', {}, 'Connect ', el('small', {}, cash(way.cost))), () => did(zoo.connect(p), { x0: 0, z0: 0, x1: COLS - 1, z1: ROWS - 1 }), { 'aria-label': 'Connect to the gate' }))); }
     for (const k of here) { const K = KINDS[k], m = p.moods[k], n = p.animals.filter(a => a.kind === k).length, no = zoo.wishes(p, k);
       c.append(el('div', { class: 'kind' }, kinds[k].picture.cloneNode(), el('div', { class: 'mood' }, el('b', {}, `${K.name} × ${n}`), el('div', { class: 'bar' }, el('span', { style: `width:${m}%`, class: m < 45 ? 'low' : m < 70 ? 'mid' : 'high' })), el('small', {}, `Mood ${m}. ${no.length ? no.slice(0, 2).join('; ').replace(/^./, s => s.toUpperCase()) : 'Feels at home'}`)),
         twice('sell' + k, el('span', {}, 'Sell ', el('small', {}, cash(K.price / 2))), 'Sell one?', () => { zoo.sell(p, k); did(); }, { 'aria-label': `Sell a ${K.name}` }), act('more' + k, el('span', {}, 'Buy ', el('small', {}, cash(K.price))), () => ask(k, 1), { 'aria-label': `Buy another ${K.name}` }))); }
@@ -213,29 +234,31 @@ const dragGrow = to => { const p = site, [x, z] = inZoo(to), [x0, z0, x1, z1] = 
 const dab = (x, z) => { const s = ['', 'water', 'sand', 'mud'].indexOf(brush); return s > 0 ? zoo.paint(x, z, s) : brush === 'clear' ? zoo.clear(x, z) : moved > 8 && (x + z - from[0] - from[1]) % 2 ? 'same' : zoo.place(brush, x, z); };
 /** Shops are placed by a tap only; a drag sets flowers, lamps and benches on every second tile. */
 const put = (x, z) => extra === 'clear' ? zoo.dropExtra(x, z) : moved > 8 && (EXTRAS[extra].size || (x + z - from[0] - from[1]) % 2) ? 'same' : zoo.addExtra(extra, x, z);
+/** Where a stroke begins. The gate stands tall, so a finger on it lands on the ground behind: a new path that begins close to the gate joins it. */
+const begins = () => { const [x, z] = from, [a, b] = GATE, near = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([u, v]) => zoo.hasPath(x + u, z + v) && zoo.toGate[(z + v) * COLS + x + u] >= 0); return tool === 'path' && !lift && !near && Math.abs(x - a) + Math.abs(z - b) < 5 ? [a, b] : from; };
 const dragPath = to => {
-  let done = null;
+  let done = null; const was = feelings();
   for (let i = 0; i < 90; i++) {
-    const [x, z] = stroke, no = tool === 'deco' ? dab(x, z) : tool === 'extra' ? put(x, z) : lift ? zoo.liftPath(x, z) : zoo.layPath(x, z);
+    const [x, z] = stroke, no = tool === 'clear' ? wipe === 'water' ? zoo.drain(x, z) : zoo.remove(x, z) : tool === 'deco' ? dab(x, z) : tool === 'extra' ? put(x, z) : lift ? zoo.liftPath(x, z) : zoo.layPath(x, z);
     if (!no) done = done ? { x0: Math.min(done.x0, x - 1), z0: Math.min(done.z0, z - 1), x1: Math.max(done.x1, x + 1), z1: Math.max(done.z1, z + 1) } : { x0: x - 1, z0: z - 1, x1: x + 1, z1: z + 1 };
     else if (/money|pen|gate|fit|there|way|beside/.test(no) && (tool === 'deco' || !/already/.test(no))) say(no);
     if (x === to[0] && z === to[1]) break; stroke = Math.abs(to[0] - x) > Math.abs(to[1] - z) ? [x + Math.sign(to[0] - x), z] : [x, z + Math.sign(to[1] - z)];
   }
-  if (done) refresh(done); // once for the whole movement: drawing a pen again is slow on a phone
+  if (done) { refresh(done); react(was); } // once for the whole movement: drawing a pen again is slow on a phone
 };
 cv.onpointerdown = e => { if (!axes) return; cv.setPointerCapture(e.pointerId); touch.set(e.pointerId, [e.clientX, e.clientY]); if (touch.size === 1) { moved = 0; pans = tool === 'look' || e.button > 0; from = inZoo(tileAt(e.clientX, e.clientY)); stroke = null; } else { pans = true; plan = null; moved = 99; } };
 cv.onpointermove = e => {
   const o = touch.get(e.pointerId); if (!o) return; const n = [e.clientX, e.clientY]; moved += Math.hypot(n[0] - o[0], n[1] - o[1]);
   if (touch.size === 2) { const q = [...touch].find(([id]) => id !== e.pointerId)[1], a = Math.hypot(o[0] - q[0], o[1] - q[1]), b = Math.hypot(n[0] - q[0], n[1] - q[1]); if (a > 10) { zoom(b / a); cam.zoom = cam.z2; } slide((n[0] - o[0]) / 2, (n[1] - o[1]) / 2); }
-  else if (moved > 8) { if (pans) slide(n[0] - o[0], n[1] - o[1]); else if (tool === 'pen') dragPen(tileAt(...n)); else if (tool === 'grow') dragGrow(tileAt(...n)); else { stroke ||= from; const t = tileAt(...n); if (zoo.inside(...t)) dragPath(t); } }
+  else if (moved > 8) { if (pans) slide(n[0] - o[0], n[1] - o[1]); else if (tool === 'pen') dragPen(tileAt(...n)); else if (tool === 'grow') dragGrow(tileAt(...n)); else { if (!stroke) { stroke = begins(); if (stroke !== from) dragPath(from); } const t = tileAt(...n); if (zoo.inside(...t)) dragPath(t); } }
   touch.set(e.pointerId, n);
 };
 cv.onpointerup = e => {
   if (!touch.delete(e.pointerId) || touch.size) return; const at = [e.clientX, e.clientY];
   if (plan && site) { const g = site, no = zoo.growPen(g, plan.x, plan.z); plan = null; if (no) say(no); else { use('look'); refresh(g); choose(g); save(); } }
   else if (plan) { const p = plan, no = p.no || zoo.addPen(p.x0, p.z0, p.x1, p.z1, land); plan = null; if (no) say(no); else { use('look'); refresh(p); choose(zoo.pens.at(-1)); save(); } }
-  else if (moved <= 8 && (tool === 'path' || tool === 'deco' || tool === 'extra')) { stroke = from; if (zoo.inside(...tileAt(...at))) dragPath(from); if (tool !== 'path') save(); }
-  else if (tool === 'deco' || tool === 'extra') save();
+  else if (moved <= 8 && (tool === 'path' || tool === 'deco' || tool === 'extra' || tool === 'clear')) { stroke = begins(); if (zoo.inside(...tileAt(...at))) dragPath(from); if (tool !== 'path') save(); }
+  else if (tool === 'deco' || tool === 'extra' || tool === 'clear') save();
   else if (moved <= 8 && tool === 'grow') say('Drag to where the pen should end');
   else if (moved <= 8 && tool === 'pen') say('Drag to draw the pen, at least 3 by 3 tiles');
   else if (moved <= 8) { let best = null, d = 1; for (const a of bodies.values()) { const p = project([a.x, a.k.eye.from[1] * .6, a.z]), q = Math.hypot(p[0] - at[0], p[1] - at[1]) / Math.max(16, a.k.eye.from[1] * cam.zoom * .7); if (q < d) { d = q; best = a.home; } } best ||= zoo.penAt(...tileAt(...at)); if (best) choose(best); else { chosen = null; if (info !== 'new') info = ''; card(); } }
@@ -263,7 +286,7 @@ function portrait(k) {
 }
 /** The same for a plant, a toy or a worker. */
 function snap(g) { let h = .3, r = .3; for (let q = 0; q < g.v.length; q += 9) { h = Math.max(h, g.v[q + 1]); r = Math.max(r, Math.hypot(g.v[q], g.v[q + 2])); } const up = upload(g), img = portrait({ name: '', bones: ['body', 1, 2, 3, 4].map(n => ({ n, parent: -1, joint: [0, 0, 0] })), bone: { body: 0 }, legs: [], style: 'none', crouch: 0, bob: 0, roll: 0, reach: 1, mouth: 'body', tip: [0, 0, 0], sit: false, rest: [0, 0, 0], tails: 0, duty: .6, cell: 9, grain: 30, eye: { from: [0, h * .9, 0] }, view: r * 1.7, gpuLow: up }); drop(up); return img; }
-function begin(z) { zoo = z; for (const y of yards.values()) drop(y.g); yards.clear(); if (edge) drop(edge); edge = upload(edgeMesh(z)); Object.assign(cam, { x: -1, z: 24, to: null }); for (const a of bodies.values()) a.home.mates = null; bodies.clear(); repaint(...LAND); stale = true; chosen = null; refresh(); use('look'); }
+function begin(z) { zoo = z; for (const y of yards.values()) drop(y.g); yards.clear(); if (edge) drop(edge); edge = upload(edgeMesh(z)); Object.assign(cam, { x: -1, z: 24, to: null }); for (const a of bodies.values()) a.home.mates = null; bodies.clear(); for (const { e } of pops.values()) e.remove(); pops.clear(); repaint(...LAND); stale = true; chosen = null; refresh(); use('look'); }
 (async () => {
   if (!gl) return fail('This browser cannot show 3D pictures (WebGL 2 is missing).');
   const breathe = m => { $('load').textContent = m; return new Promise(r => setTimeout(r, 0)); };

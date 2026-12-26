@@ -43,6 +43,7 @@ canvas{display:block;touch-action:none;cursor:grab;image-rendering:pixelated}
 .mood small{display:block}#card small{font-size:12px;font-weight:700}
 #card .done{color:var(--good)}#card .done::after{content:" (done)"}#card .bad{color:var(--bad)}
 .act,.shop button{border:2px solid var(--line)!important;border-radius:10px}
+#pops{position:absolute;inset:0;pointer-events:none;overflow:hidden}.pop{position:absolute;left:0;top:0;width:28px;height:28px}.pop.happy{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M10 23l4 5 4-5z' fill='%23172131'/%3E%3Ccircle cx='14' cy='13' r='12' fill='%23ffd84a' stroke='%23172131' stroke-width='2'/%3E%3Ccircle cx='10' cy='11' r='1.8' fill='%23172131'/%3E%3Ccircle cx='18' cy='11' r='1.8' fill='%23172131'/%3E%3Cpath d='M8.5 15q5.500 6 11 0' fill='none' stroke='%23172131' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}.pop.sad{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28'%3E%3Cpath d='M10 23l4 5 4-5z' fill='%23172131'/%3E%3Ccircle cx='14' cy='13' r='12' fill='%238fb8f0' stroke='%23172131' stroke-width='2'/%3E%3Ccircle cx='10' cy='11' r='1.8' fill='%23172131'/%3E%3Ccircle cx='18' cy='11' r='1.8' fill='%23172131'/%3E%3Cpath d='M9 19q5-5 10 0' fill='none' stroke='%23172131' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E")}
 .act.warn{background:#b3261e;color:#fff}.act.go{background:#1f7a3a;color:#fff}
 #card footer{flex-wrap:wrap}#card footer .act{flex:1;min-width:140px}
 .bar{height:8px;margin:3px 0;border-radius:4px;background:var(--line);overflow:hidden}.bar span{display:block;height:100%}
@@ -62,7 +63,7 @@ button[aria-pressed="true"]{background:var(--accent);color:#fff}
 </style>
 </head>
 <body>
-<div id="stage"><canvas id="view" tabindex="0" role="img" aria-label="Your zoo seen from above at an angle"></canvas></div>
+<div id="stage"><canvas id="view" tabindex="0" role="img" aria-label="Your zoo seen from above at an angle"></canvas><div id="pops" aria-hidden="true"></div></div>
 <div id="hud">
  <div class="row">
   <button type="button" class="board" id="board" aria-label="Your zoo: goals and money"><span id="money"></span><span id="stars"></span><span><span id="day" style="display:inline"></span>, <span id="crowd" style="display:inline"></span></span></button>
@@ -85,6 +86,7 @@ button[aria-pressed="true"]{background:var(--accent);color:#fff}
     <button type="button" data-v="path"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21c0-5 9-4 9-9S9 8 9 3M13 21c1-3 8-4 8-9s-6-5-6-9"/></svg>Path</button>
     <button type="button" data-v="pen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V6l2-2 2 2v15M16 21V6l2-2 2 2v15M2 10h20M2 16h20"/></svg>Pen</button>
     <button type="button" data-v="extra"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v11h16V10M2 9l3-6h14l3 6zM9 21v-6h6v6"/></svg>Extras</button>
+    <button type="button" data-v="clear"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></svg>Remove</button>
    </div>
    <div class="set" role="group" aria-label="Speed" id="speed">
     <button type="button" data-v="0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>Pause</button>

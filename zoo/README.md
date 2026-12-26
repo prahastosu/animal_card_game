@@ -19,6 +19,7 @@ A zoo building game in the look of the first Zoo Tycoon with its expansions. Cho
 - The challenge is limited land, wages, and animals that need the right habitat and neighbours. Unhappy animals and litter drive visitors away. No full bankruptcy. No fighting.
 - First 12 animals: lion, plains zebra, giraffe, African elephant, Sumatran tiger, Bornean orangutan, Malayan tapir, Komodo dragon, polar bear, emperor penguin, giant panda, red panda. Then: white rhino, cheetah, gorilla, jaguar, brown bear, grey wolf, snow leopard, reindeer. Then: hippo, ostrich, giant tortoise, crocodile, flamingo, bison, moose, arctic fox.
 - Buying asks first (how many, total price, warnings) and selling takes two taps. A pen takes no more animals than fit without standing inside each other. Saved animals always come back, whatever the buying rules say.
+- Visitors need a path from the gate to a pen; the pen's card can lay it. Remove takes away water (pens, lake, river) or anything else. Happy and sad faces show who likes a change.
 - Every animal walks, stands, eats, sleeps and plays. Those that swim well also swim. Orangutan and red panda climb the climbing frame.
 - Water is painted tile by tile in any shape. Swimmers need a big enough part, others a small pond. Plants, rocks and toys are placed by hand, or by "Do it for me".
 - A zookeeper feeds and cleans pens, a cleaner sweeps paths. They find work themselves; a keeper can be tied to pens.
