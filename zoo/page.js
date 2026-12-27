@@ -46,7 +46,7 @@ const repaint = (x0, z0, x1, z1) => { const g = ground(zoo, x0, z0, x1, z1); gl.
 /** Bring the picture in line with the rules after anything was built, bought or sold. `area` is in tiles. */
 function refresh(area) {
   if (area) { const b = boxOf(area); repaint(b[0] - TILE, b[1] - TILE, b[2] + TILE, b[3] + TILE); stale = true; }
-  for (const p of zoo.pens) { const key = [wired(p), zoo.levelOf(p), p.animals.some(a => KINDS[a.kind].land === 'fresh'), p.door, p.x0, p.z0, p.x1, p.z1, ...p.things.map(t => t.type + t.x + ' ' + t.z), ...zoo.tiles(p).map(t => zoo.soil[t[2]])].join(), y = yards.get(p); if (y?.key !== key) { if (y) { drop(y.g); if (y.water) drop(y.water); } const w = waterMesh(zoo, p); yards.set(p, { key, g: upload(penMesh(zoo, p)), water: w && upload(w) }); } }
+  for (const p of zoo.pens) { const key = [wired(p), zoo.murk(p), zoo.levelOf(p), p.animals.some(a => KINDS[a.kind].land === 'fresh'), p.door, p.x0, p.z0, p.x1, p.z1, ...p.things.map(t => t.type + t.x + ' ' + t.z), ...zoo.tiles(p).map(t => zoo.soil[t[2]])].join(), y = yards.get(p); if (y?.key !== key) { if (y) { drop(y.g); if (y.water) drop(y.water); } const w = waterMesh(zoo, p); yards.set(p, { key, g: upload(penMesh(zoo, p)), water: w && upload(w) }); } }
   for (const [p, y] of yards) if (!zoo.pens.includes(p)) { drop(y.g); if (y.water) drop(y.water); yards.delete(p); }
   const layout = zoo.extras.map(e => [e.type, e.x, e.z, e.side]).join(); if (layout !== town.key) { if (town.g) drop(town.g); town = { key: layout, g: layout ? upload(extrasMesh(zoo)) : null }; }
   const alive = new Set();
@@ -56,9 +56,10 @@ function refresh(area) {
       else a.k = shape(who); if (a.pen !== home && !a.pen.street) { const d = home.level - a.pen.level; if (a.k.wave) { a.y += d; a.base = a.y; } else a.up = undefined; a.pen = home; if (!a.k.wave && !home.pool && home.zone(a.x, a.z) === 'tank') { [a.x, a.z] = home.near(a.x, a.z); a.base = 0; a.feet.forEach((f, j) => f.p = a.out(a.k.legs[j].toe[0], a.k.legs[j].toe[2])); } a.start('walk'); } }
     for (let i = mates.length; i--;) if (!p.animals.some(a => a.id === mates[i].id)) mates.splice(i, 1);
   }
-  for (const id of bodies.keys()) if (!alive.has(id)) bodies.delete(id);
+  for (const [id, a] of bodies) if (!alive.has(id)) { if (zoo.lost.includes(id)) graves.push({ x: a.x, y: a.k.wave || a.wet ? a.pen.level : a.base, z: a.z, home: a.home, left: 45 }); bodies.delete(id); } zoo.lost.length = 0;
   if (chosen && !zoo.pens.includes(chosen)) chosen = null; if (picked && !zoo.find(picked.id)) picked = null; if (info === 'shop' && !zoo.extras.includes(shop)) info = ''; card(); board();
 }
+const graves = []; // flowers for a while where an animal died
 const plains = [], shape = w => { const i = w.kind, f = PLAIN[KINDS[i].name]; return f !== undefined && (w.age < ADULT || f && w.sex === 'f') ? plains[i] ||= fit(plain(i)) : kinds[i]; }; // built when the first one lives here
 const sizeOfAge = w => w.age >= ADULT ? 1 : .45 + .55 * w.age / ADULT;
 /** What the rules say about one animal, shown by its body: size, meals, and the way out of the pen and home. */
@@ -85,6 +86,7 @@ function draw(now, only) {
     if (a.food?.at) { const q = a.food.s * a.s, f = turn([0, 0, 0], [0, a.yaw], a.food.at), z = q * (a.k.foodSize || 1), grow = u => f.map((v, i) => i < 12 ? v * u : v), w = grow(z); if (a.k.eatY > 1) { thing(foods.pole, grow(q), 30); w[13] += (a.k.eatY - .18) * q; } thing(foods[a.k.food], w, 30); }
   }
   if (!only) for (const p of zoo.pens) { const b = boxOf(p); if (!seen((b[0] + b[2]) / 2, (b[1] + b[3]) / 2, Math.hypot(b[2] - b[0], b[3] - b[1]) / 2)) continue;
+    for (const q of graves) if (q.home === p) thing(bits.wreath, turn([0, 0, 0], [0, 0], [q.x, q.y, q.z]), 40);
     for (const [x, z] of p.dung) thing(bits.dung, turn([0, 0, 0], [0, x * 9], [x, 0, z]), 40);
     for (const t of p.things) if (t.type === 'ball') { const o = ballOf(t), k = p.animals.length ? 1 + (kinds[p.animals[0].kind].reach > .8 ? .5 : 0) : 1; thing(bits.ball, turn([0, 0, 0], [0, o.turn, o.spin], [o.x, .24 * k, o.z]).map((v, i) => i < 12 ? v * k : v), 20); } else if (t.type === 'tyre') { const [x, z] = centre(t); thing(bits.tyre, turn([0, 0, 0], [0, 0, (t.sway || 0) * .5 * Math.sin(now * 2.6)], [x, 2.25, z]), 30); } }
   if (!only && zoo.dirt) for (let i = 0; i < zoo.litter.length; i++) for (let k = 0; k < zoo.litter[i]; k++) { const [x, z] = middle(i % COLS, i / COLS | 0); if (seen(x, z, 2)) thing(bits.litter, turn([0, 0, 0], [0, i + k * 2], [x + Math.sin(i * 7 + k * 3) * .6, .01, z + Math.cos(i * 5 + k * 4) * .6]), 40); }
@@ -92,7 +94,7 @@ function draw(now, only) {
     const [x, z] = middleOf(e), [u, v] = SIDES[e.side], yaw = -Math.atan2(v, u); if (!seen(x, z, 5)) continue; if (e.type === 'wheel') thing(bits.rim, turn([0, 0, 0], [-spin * .22, yaw], [x, 3.5, z]), 30); else thing(bits.roof, turn([0, 0, 0], [0, yaw + spin * .5], [x, 0, z]), 30);
     for (let i = 0; i < 6; i++) { const [a, y, b, turned] = seatOf(e.type, i, spin); thing(e.type === 'wheel' ? bits.cabin : bits.horse, turn([0, 0, 0], [0, yaw + turned], [x + a * u - b * v, y, z + a * v + b * u]), 30); }
   }
-  if (!only) for (const o of zoo.staff) if (seen(o.x, o.z, 2)) all.push({ g: staff[o.job], low: staff[o.job], w: turn([0, 0, 0], [0, o.yaw || 0], [o.x, 0, o.z]), b: o, grain: 40 });
+  if (!only) for (const o of zoo.staff) if (seen(o.x, o.z, 2)) { const g = o.suit ? staff.diver : staff[o.job], yaw = o.yaw || 0, lie = o.lie || 0; all.push({ g, low: g, w: turn([0, .9 * lie, 0], [0, yaw, -lie * 1.45], [o.x, (o.y || 0), o.z]), b: o, grain: 40, tank: lie > .5, level: lie > .5 ? zoo.levelOf(o.task?.pen || o.last) : 0 }); }
   if (!only) for (const g of zoo.guests) { if (!g.at || !seen(g.at[0], g.at[1], 2)) continue; const s = g.id % 5 ? 1 : .68, w = turn([0, 0, 0], [0, g.yaw], [g.at[0], g.sat ? (g.up || .5) - .84 * s : g.up || 0, g.at[1]]).map((v, i) => i < 12 ? v * s : v), b = people[g.id % people.length]; all.push({ g: b, low: b, w, b: g, grain: 40 }); if (g.balloon) thing(bits.balloon, w, 40); }
   if (!only) {
     const u = groundProg.u, building = tool !== 'look', b = plan ? boxOf(plan) : site || chosen ? boxOf(site || chosen) : [9e3, 9e3, 9e3, 9e3]; gl.useProgram(groundProg.p); gl.uniformMatrix4fv(u.cam, false, m); gl.uniform4fv(u.land, LAND); gl.uniform1f(u.t, now); gl.uniform4fv(u.wet, wet);
@@ -119,7 +121,7 @@ function place(dt) {
     if (g.at) { const far = Math.hypot(p[0] - g.at[0], p[1] - g.at[1]), most = 7 * dt; if (far > most && far < 4) p = p.map((q, i) => g.at[i] + (q - g.at[i]) * most / far); g.sat = !!e && far < .1 && e.type !== 'play'; } // a quick step to the bench and back
     const d = g.at ? Math.hypot(p[0] - g.at[0], p[1] - g.at[1]) : 0; g.at = p; g.phase = (g.phase || 0) + d * 4.6; g.go = mix(g.go || 0, d > 1e-4 ? 1 : 0, Math.min(1, dt * 9));
   }
-  for (const w of zoo.staff) { const dx = w.x - (w.px ?? w.x), dz = w.z - (w.pz ?? w.z), d = Math.hypot(dx, dz); w.px = w.x; w.pz = w.z; if (d > 1e-4) w.yaw = (w.yaw || 0) + wrap(Math.atan2(-dz, dx) - (w.yaw || 0)) * Math.min(1, dt * 9); w.phase = (w.phase || 0) + d * 4.2; w.go = mix(w.go || 0, d > 1e-4 ? 1 : w.wait > 0 && w.task ? .35 : 0, Math.min(1, dt * 9)); if (d <= 1e-4 && w.wait > 0 && w.task) w.phase += dt * 7; }
+  for (const w of zoo.staff) { const f = zoo.footing(w); if (w.task?.pen) w.last = w.task.pen; w.y = (w.y || 0) + Math.max(-2.5 * dt, Math.min(2.5 * dt, f.y - (w.y || 0))); w.lie = mix(w.lie || 0, f.swim ? 1 : 0, Math.min(1, dt * 5)); w.suit = f.swim || !!w.suit && w.y > .3; const dx = w.x - (w.px ?? w.x), dz = w.z - (w.pz ?? w.z), d = Math.hypot(dx, dz); w.px = w.x; w.pz = w.z; if (d > 1e-4) w.yaw = (w.yaw || 0) + wrap(Math.atan2(-dz, dx) - (w.yaw || 0)) * Math.min(1, dt * 9); w.phase = (w.phase || 0) + d * 4.2; w.go = mix(w.go || 0, d > 1e-4 ? 1 : w.wait > 0 && w.task ? .35 : 0, Math.min(1, dt * 9)); if (d <= 1e-4 && w.wait > 0 && w.task) w.phase += dt * 7; }
 }
 
 /* ===== loop ===== */
@@ -128,7 +130,7 @@ const save = () => { try { localStorage.setItem(SAVE, JSON.stringify(zoo.save())
 const say = (text, ms = 3500) => { $('hint').textContent = text; newsUntil = performance.now() + ms; };
 function tick(ms) {
   const dt = clamp((ms - last) / 1000, 0, .05), day = zoo.day; last = ms;
-  if (speed) { spin += dt; zoo.step(dt * speed); if (zoo.won) { zoo.won = false; party(); board(); save(); if (info === 'goals') card(); } for (const p of zoo.pens) for (const t of p.things) { if (t.type === 'ball' && p.animals.length) roll(t, zoo.home(p, p.animals[0].kind), dt); t.sway = mix(t.sway || 0, t.busy ? 1 : 0, Math.min(1, dt * 1.5)); t.busy = 0; } for (const a of bodies.values()) { follow(a); for (let i = a.pen.street ? speed : 1; i > 0; i--) a.step(dt); } if (zoo.fresh) { zoo.fresh = false; refresh(); save(); } } place(dt); if (zoo.day !== day) card();
+  if (speed) { spin += dt; zoo.step(dt * speed); for (let i = graves.length; i--;) if ((graves[i].left -= dt * speed) < 0) graves.splice(i, 1); if (zoo.won) { zoo.won = false; party(); board(); save(); if (info === 'goals') card(); } for (const p of zoo.pens) for (const t of p.things) { if (t.type === 'ball' && p.animals.length) roll(t, zoo.home(p, p.animals[0].kind), dt); t.sway = mix(t.sway || 0, t.busy ? 1 : 0, Math.min(1, dt * 1.5)); t.busy = 0; } for (const a of bodies.values()) { follow(a); for (let i = a.pen.street ? speed : 1; i > 0; i--) a.step(dt); } if (zoo.fresh) { zoo.fresh = false; refresh(); save(); } } place(dt); if (zoo.day !== day) card();
   const k = calm.matches ? 1 : Math.min(1, dt * 7); cam.a += (PI / 4 + cam.turn * PI / 2 - cam.a) * k; cam.zoom += (cam.z2 - cam.zoom) * k; if (cam.to) { cam.x += (cam.to[0] - cam.x) * k; cam.z += (cam.to[1] - cam.z) * k; }
   if (stale && !touch.size) { stale = false; if (grass) drop(grass); grass = upload(grassMesh(zoo)); }
   frames++; if (ms - since > 1000) { fps = Math.round(frames * 1000 / (ms - since)); frames = 0; since = ms; board(); if (ambience?.ctx.state === 'running') ambience.update(heard()); if (Math.floor(ms / 5000) !== built) { built = Math.floor(ms / 5000); save(); if (chosen && !$('card').contains(document.activeElement)) card(); } }
@@ -225,7 +227,7 @@ function card() {
   if (!chosen && info === 'book') return bookCard(c, head, act); if (!chosen && info === 'goals') return goalsCard(c, head, act, did); if (!chosen && info === 'shop') return shopCard(c, head, act, did);
   if (chosen && picked) return animalCard(c, head, act, did);
   if (chosen) {
-    const p = chosen, here = [...new Set(p.animals.map(a => a.kind))]; head(zoo.isTank(p) ? 'Tank' : `${LANDS[p.land][0]} pen`, `${p.x1 - p.x0 + 1} by ${p.z1 - p.z0 + 1} tiles${p.animals.length ? `. Food ${Math.round(p.food * 100)}%, dung ${p.dung.length}` : ''}`);
+    const p = chosen, here = [...new Set(p.animals.map(a => a.kind))]; head(zoo.isTank(p) ? 'Tank' : `${LANDS[p.land][0]} pen`, `${p.x1 - p.x0 + 1} by ${p.z1 - p.z0 + 1} tiles${p.animals.length ? `. Food ${Math.round(p.food * 100)}%${zoo.isTank(p) ? '' : `, dung ${p.dung.length}`}${p.pump ? `, water filter ${Math.round(p.filter * 100)}%` : ''}` : ''}`);
     const ask = (k, n) => { while (n > 1 && zoo.buyProblem(k, p, n)) n--; offer = { k, n }; sure = ''; card(); c.scrollTop = 0; $('card').querySelector('[data-v=buy]').focus(); };
     if (offer) { const { k, n } = offer, K = KINDS[k], no = zoo.buyProblem(k, p, n), have = p.animals.filter(a => a.kind === k).length + n, need = zoo.used(p, K) + n * K.space, size = zoo.tilesFor(p, K), back = () => { offer = null; card(); }, set = d => { offer.n += d; card(); };
       const notes = [no, !SEAS[K.land] && K.land !== p.land && `Lives in ${LANDS[K.land][0].toLowerCase()}, not in ${LANDS[p.land][0].toLowerCase()}`, have < K.herd[0] && `Lonely with fewer than ${K.herd[0]}`, have > K.herd[1] && `More than ${K.herd[1]} is a crowd`, size < need && !no && `Tight: they like ${need} tiles, this ${K.water ? 'tank' : 'pen'} has ${size}`, K.dives && SEAS[K.land] && !zoo.home(p, k).pool && `Wants a tank of ${K.swim[0]} by ${K.swim[1]} with land beside it. Decorate can build it`].filter(Boolean);
@@ -292,7 +294,7 @@ const party = () => { if (calm.matches) return; for (let i = 0; i < 40; i++) { c
 /** Everything about one animal. */
 function animalCard(c, head, act, did) {
   const a = picked, p = chosen, K = KINDS[a.kind], low = K.name.toLowerCase(), days = Math.floor(a.age), bars = {}, bar = (n, get) => { const s = el('span'), v = el('small'); bars[n] = [s, v, get]; return el('div', { class: 'stat' }, el('b', {}, n), el('div', { class: 'bar' }, s), v); };
-  head(a.name, `${a.age < ADULT ? `Baby ${low}, a ${a.sex === 'f' ? 'girl' : 'boy'}` : `${a.sex === 'f' ? 'Female' : 'Male'} ${low}`}, ${days ? `${days} day${days === 1 ? '' : 's'} old` : 'born today'}${a.age < ADULT ? `, grown up at ${ADULT}` : ''}`);
+  head(a.name, `${a.age < ADULT ? `Baby ${low}, a ${a.sex === 'f' ? 'girl' : 'boy'}` : `${a.sex === 'f' ? 'Female' : 'Male'} ${low}`}, ${days ? `${days} day${days === 1 ? '' : 's'} old` : 'born today'}${a.age < ADULT ? `, grown up at ${ADULT}` : a.age >= OLD ? '. Old, and may die soon' : ''}`);
   c.append(el('div', { class: 'kind' }, shape(a).picture.cloneNode(), el('div', { class: 'mood' }, bar('Food', () => a.food * 100), bar('Health', () => a.health * 100), bar('Mood', () => zoo.moodOf(a)))));
   const state = () => zoo.trouble(a), was = state(), cap = t => t.replace(/^./, s => s.toUpperCase()), bad = [was && !a.due ? was : '', ...zoo.wishes(p, a.kind).filter(t => !/hungry|sick/.test(t)).slice(0, 2)].filter(Boolean); c.append(el('p', { class: bad.length ? 'bad' : 'fine' }, bad.length ? cap(bad.join('; ')) : a.due ? `Expects a baby in about ${Math.ceil(a.due)} day${a.due > 1 ? 's' : ''}` : 'Is well and feels at home'));
   const person = (id, name) => { const o = zoo.find(id); return o ? act('kin' + id, name, () => pick(o)) : el('span', {}, `${name} (not here)`); }, kids = zoo.pens.flatMap(q => q.animals).filter(o => o.parents.some(q => q[0] === a.id)), row = (label, list) => c.append(el('div', { class: 'names' }, el('b', {}, label), ...list));
@@ -380,7 +382,7 @@ function begin(z) { zoo = z; for (const y of yards.values()) drop(y.g); yards.cl
     prog = program(VS, FS); groundProg = program(GVS, GFS); size(); await breathe('Laying the ground'); const [a, b, c, d] = LAND;
     groundTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, groundTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, (c - a) * TEX, (d - b) * TEX, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     groundVao = gl.createVertexArray(); gl.bindVertexArray(groundVao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([a, 0, b, a, 0, d, c, 0, d, a, 0, b, c, 0, d, c, 0, b]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-    for (const b in BITS) bits[b] = upload(BITS[b]()); for (const j in UNIFORM) staff[j] = upload(person(UNIFORM[j])); for (const f in FOOD) foods[f] = upload(FOOD[f]()); for (const l of LOOKS) people.push(upload(person(l)));
+    for (const b in BITS) bits[b] = upload(BITS[b]()); for (const j in UNIFORM) staff[j] = upload(person(UNIFORM[j])); staff.diver = upload(diver()); for (const f in FOOD) foods[f] = upload(FOOD[f]()); for (const l of LOOKS) people.push(upload(person(l)));
     for (const [i, make] of MAKERS.entries()) {
       await breathe(`Waking the ${KINDS[i].name.toLowerCase()} (${i + 1} of ${MAKERS.length})`); kinds.push(fit(make()));
     }

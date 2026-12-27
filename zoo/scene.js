@@ -80,10 +80,10 @@ const DEEP = rgb('#1f7fa3');
 const tankSides = (zoo, p) => { const wet = (x, z) => x >= p.x0 && z >= p.z0 && x <= p.x1 && z <= p.z1 && zoo.soil[z * COLS + x] === TANK, l = []; for (const [x, z] of zoo.tiles(p)) if (wet(x, z)) for (const [a, b] of SIDES) if (!wet(x + a, z + b)) l.push([x, z, a, b]); return l; };
 /** Floor, walls, posts and ramp of a tank. */
 function basin(zoo, p, g) {
-  const LEVEL = zoo.levelOf(p), FLOOR = LEVEL - DEPTH, RIM = LEVEL + .18, floor = blend(rgb('#e9d9a6'), DEEP, .5), ramp = zoo.rampOf(p), steel = rgb('#dfe7ec'), stone = rgb('#b9b2a4');
+  const LEVEL = zoo.levelOf(p), FLOOR = LEVEL - DEPTH, RIM = LEVEL + .18, green = c => blend(c, rgb('#5f7a2c'), zoo.murk(p) * .33), floor = green(blend(rgb('#e9d9a6'), DEEP, .5)), ramp = zoo.rampOf(p), steel = rgb('#dfe7ec'), stone = rgb('#b9b2a4');
   for (const [x, z, i] of zoo.tiles(p)) if (zoo.soil[i] === TANK) { const [cx, cz] = middle(x, z), c = shade(floor, .94 + .1 * hash(x, z, 7)); g.quad([cx - 1, FLOOR, cz - 1], [cx - 1, FLOOR, cz + 1], [cx + 1, FLOOR, cz + 1], [cx + 1, FLOOR, cz - 1], c, [0, 1, 0]); }
   for (const [x, z, a, b] of tankSides(zoo, p)) {
-    const [cx, cz] = middle(x, z), at = (s, y, o = 1) => [cx + a * o - b * s, y, cz + b * o + a * s], wall = blend(rgb('#cfe6ea'), DEEP, .55); g.quad(at(-1, FLOOR), at(1, FLOOR), at(1, 0), at(-1, 0), wall, [-a, .4, -b]);
+    const [cx, cz] = middle(x, z), at = (s, y, o = 1) => [cx + a * o - b * s, y, cz + b * o + a * s], wall = green(blend(rgb('#cfe6ea'), DEEP, .55)); g.quad(at(-1, FLOOR), at(1, FLOOR), at(1, 0), at(-1, 0), wall, [-a, .4, -b]);
     g.box(cx + a * .93, 0, cz + b * .93, a ? .14 : 2, .16, b ? .14 : 2, stone); // the stone foot under the glass
     if (!LEVEL) continue;
     const open = ramp && x === ramp.tile[0] + ramp.dir[0] && z === ramp.tile[1] + ramp.dir[1] && a === -ramp.dir[0] && b === -ramp.dir[1]; if (!open) g.box(cx + a * .95, RIM - .07, cz + b * .95, a ? .1 : 2, .08, b ? .1 : 2, steel);
@@ -98,7 +98,7 @@ function basin(zoo, p, g) {
 }
 /** The water of a tank and its glass, drawn see-through over everything else: [mesh] or nothing. */
 function waterMesh(zoo, p) {
-  const LEVEL = zoo.levelOf(p), RIM = LEVEL + .18, g = new Mesh(), c = p.animals.some(a => KINDS[a.kind].land === 'fresh') ? rgb('#4a9a86') : rgb('#3aa3cf');
+  const LEVEL = zoo.levelOf(p), RIM = LEVEL + .18, g = new Mesh(), c = blend(p.animals.some(a => KINDS[a.kind].land === 'fresh') ? rgb('#4a9a86') : rgb('#3aa3cf'), rgb('#6f8a2c'), zoo.murk(p) * .45);
   if (LEVEL) for (const [x, z, a, b] of tankSides(zoo, p)) { const [cx, cz] = middle(x, z), at = (s, y) => [cx + a * .97 - b * s, y, cz + b * .97 + a * s]; g.quad(at(-1, 0), at(1, 0), at(1, LEVEL), at(-1, LEVEL), c, [a, 0, b]); g.quad(at(-1, LEVEL), at(1, LEVEL), at(1, RIM), at(-1, RIM), [1, 1, 1], [a, 0, b]); }
   for (const [x, z, i] of zoo.tiles(p)) if (zoo.soil[i] === TANK) { const [cx, cz] = middle(x, z); g.quad([cx - 1, LEVEL, cz - 1], [cx - 1, LEVEL, cz + 1], [cx + 1, LEVEL, cz + 1], [cx + 1, LEVEL, cz - 1], c, [0, 1, 0]); }
   return g.i.length ? g : null;
@@ -111,6 +111,15 @@ function penMesh(zoo, p) {
   along(W, i => wet(p.x0 + i, p.z0), (a, b) => rail(x0 + a, z0, x0 + b, z0)); along(H, i => wet(p.x1, p.z0 + i), (a, b) => rail(x1, z0 + a, x1, z0 + b)); along(W, i => wet(p.x0 + i, p.z1), (a, b) => rail(x0 + b, z1, x0 + a, z1)); along(H, i => wet(p.x0, p.z0 + i), (a, b) => rail(x0, z0 + b, x0, z0 + a));
   basin(zoo, p, g);
   if (p.door && zoo.soil[p.door[2] * COLS + p.door[1]] !== TANK) { const [i, x, z] = p.door, [a, b] = middle(i % COLS, i / COLS | 0), [c, d] = middle(x, z), mx = (a + c) / 2, mz = (b + d) / 2, side = b === d, h = high ? 2.3 : 1.4, col = rgb('#7f3d2b'); g.box(mx, .06, mz, side ? .26 : 1.3, h, side ? 1.3 : .26, col); g.box(mx, h * .45, mz, side ? .34 : 1.1, .12, side ? 1.1 : .34, rgb('#e0b45a')); } // the keeper's gate
+  if (p.pump) { // the filter: a pump in the water, its lamp above it: green, yellow or red
+    const [x, z] = p.pump, foot = LEVEL - DEPTH, c = rgb('#8b98a5'), lamp = rgb(['#46c25a', '#f7c531', '#e8443a'][zoo.murk(p)]); g.box(x, foot, z, .5, DEPTH + .3, .5, c); g.box(x, LEVEL + .3, z, .58, .08, .58, shade(c, .7)); g.limb([x, LEVEL + .38, z], [x, LEVEL + .6, z], .13, .11, lamp, 8); for (let i = 0; i < 4; i++) g.box(x, foot + .4 + i * .22, z, .56, .08, .56, shade(c, .5));
+  }
+  if (zoo.wetDoor(p)) { // steps over the glass, a deck and a gate, for a keeper who dives
+    const [i, x, z] = p.door, [a, b] = middle(i % COLS, i / COLS | 0), [c, d] = middle(x, z), u = (c - a) / TILE, v = (d - b) / TILE, top = LEVEL + DECK, red = rgb('#7f3d2b'), gold = rgb('#e0b45a'), plank = rgb('#c9b48c'), steel = rgb('#dfe7ec');
+    const put = (o, s, y, w, h, l, col) => g.box((a + c) / 2 + u * o - v * s, y, (b + d) / 2 + v * o + u * s, u ? w : l, h, u ? l : w, col);
+    for (let k = 0; k < 5; k++) put(-.45 + k * .1, 0, 0, .1, top * (k + 1) / 5, 1.1, shade(plank, k % 2 ? .85 : 1)); put(.5, 0, top - .1, 1, .1, 1.4, plank);
+    for (const s of [-.62, .62]) { put(0, s, 0, .14, top + 1.25, .14, red); put(.95, s, top, .06, .8, .06, steel); put(.5, s, top + .74, .95, .06, .06, steel); } put(0, 0, top + 1.1, .16, .3, 1.38, red); put(0, 0, top + 1.2, .2, .1, 1.1, gold);
+  }
   for (const t of p.things) if (t.type !== 'ball') { const n = g.n; stamp(g, model(t.type, hash(t.x, t.z, 4) > .5 ? 1 : 0), ...centre(t)); const up = t.type === 'hoop' ? LEVEL + .001 : THINGS[t.type].tank ? LEVEL - DEPTH : 0; if (up) for (let i = n; i < g.n; i++) { g.v[i * 9 + 1] += up; if (up < 0) for (let k = 0; k < 3; k++) g.v[i * 9 + 6 + k] = mix(g.v[i * 9 + 6 + k], DEEP[k], .4); } }
   if (p.land !== 'snow') { const c = rgb({ savanna: '#c9b560', jungle: '#5a9c3a', forest: '#86b54c' }[p.land]); for (const [x, z, i] of zoo.tiles(p)) { const a = rnd(.3, 1.7), b = rnd(.3, 1.7); if (rnd() < .45 && !zoo.soil[i] && !zoo.thingAt(p, x, z)) o.tuft(WEST + x * TILE + a, NORTH + z * TILE + b, p.land === 'savanna' ? .42 : .3, c); } }
   return g;
@@ -169,6 +178,7 @@ const BITS = {
   balloon() { const g = new Mesh(); g.limb([.1, .9, .25], [0, 2, .3], .012, .012, rgb('#f4f1e6'), 4); g.ball([0, 2.2, .3], [.19, .24, .19], rgb('#e8443a'), 0, 8); return g; },
   ball() { const g = new Mesh(); g.ball([0, 0, 0], .24, n => (Math.atan2(n[2], n[0]) / PI * 3 + 6) % 2 < 1 ? rgb('#d8452f') : rgb('#f6efe0'), 0, 14); return g; },
   tyre() { const g = new Mesh(); g.limb([0, 0, 0], [0, -.95, 0], .025, .025, rgb('#d9c08a'), 5); for (let i = 0; i < 12; i++) { const p = q => [Math.cos(q / 12 * 2 * PI) * .3, -1.25 + Math.sin(q / 12 * 2 * PI) * .3, 0]; g.limb(p(i), p(i + 1), .1, .1, rgb('#2a2a2e'), 6); } return g; },
+  wreath() { const g = new Mesh(); for (let i = 0; i < 14; i++) { const a = i / 14 * 2 * PI, q = [Math.cos(a) * .42, .1, Math.sin(a) * .42]; g.ball(q, .13, rgb('#3f7d38'), 0, 5); g.ball([q[0], .22, q[2]], .075, rgb(['#ffffff', '#f2a7c3', '#fbe28a'][i % 3]), 0, 5); } return g; },
   dung() { const g = new Mesh(); for (const [x, y, z, r] of [[0, .05, 0, .13], [.1, .04, .08, .1], [-.08, .04, .09, .09], [.01, .13, .03, .08]]) g.ball([x, y, z], [r, r * .7, r], rgb('#5a4025'), 0, 6); return g; },
   litter() { const g = new Mesh(); g.limb([-.3, .05, .1], [-.12, .05, .2], .05, .05, rgb('#d9483b'), 6); g.quad([.1, .03, -.2], [.35, .03, -.1], [.28, .05, .12], [.02, .04, .02], rgb('#f4f1e6'), [0, 1, 0]); g.quad([-.1, .03, -.35], [.05, .04, -.3], [0, .04, -.15], [-.15, .03, -.2], rgb('#e6c14a'), [0, 1, 0]); return g; },
 };
@@ -179,6 +189,12 @@ function person([shirt, legs, hair, skin, hat]) {
   const g = new Mesh(), S = rgb(skin), T = rgb(shirt), part = (bone, make) => { const n = g.b.length; make(); for (let i = n; i < g.b.length; i += 8) g.b[i] = bone; };
   for (const s of [-1, 1]) { part(s < 0 ? 1 : 2, () => { g.limb([0, .84, s * .09], [0, .08, s * .1], .1, .065, rgb(legs)); g.ball([.05, .05, s * .1], [.13, .06, .065], rgb('#3a2c24'), 0, 6); }); part(s < 0 ? 3 : 4, () => { g.limb([0, 1.33, s * .21], [.02, 1.02, s * .25], .062, .05, T); g.limb([.02, 1.02, s * .25], [.06, .78, s * .24], .045, .04, S); }); }
   part(0, () => { g.ball([0, 1.1, 0], [.14, .32, .2], T, 0, 8); g.limb([0, 1.36, 0], [0, 1.48, 0], .06, .06, S); g.ball([.01, 1.58, 0], [.12, .145, .12], S, 0, 8); g.ball([-.025, 1.63, 0], [.13, .13, .135], rgb(hair), 0, 8); if (hat) { g.limb([0, 1.66, 0], [0, 1.69, 0], .25, .24, rgb(hat), 10); g.ball([0, 1.7, 0], [.135, .12, .135], rgb(hat), 0, 8); } });
+  return g;
+}
+/** The keeper or vet in the water: a black suit, a yellow air tank, a mask and fins. */
+function diver() {
+  const g = person(['#20252e', '#20252e', '#20252e', '#e8b48c']), n = g.b.length; g.limb([-.2, .95, 0], [-.2, 1.35, 0], .1, .1, rgb('#f7c531'), 8); g.box(.1, 1.55, 0, .06, .09, .19, rgb('#5fc4e8')); g.limb([.1, .98, 0], [-.1, .98, 0], .16, .16, rgb('#f7c531'), 8);
+  for (let i = n; i < g.b.length; i += 8) g.b[i] = 0; for (const s of [-1, 1]) { const m = g.b.length; g.box(.16, .02, s * .1, .42, .05, .17, rgb('#f7c531')); for (let i = m; i < g.b.length; i += 8) g.b[i] = s < 0 ? 1 : 2; }
   return g;
 }
 const UNIFORM = { keeper: ['#7d8a4e', '#5d5638', '#4a2f1c', '#e8b48c', '#b79a5b'], cleaner: ['#ef8a2e', '#3a4a66', '#1f1a18', '#8d5a3a', '#ef8a2e'], vet: ['#f4f6f8', '#2f8f8a', '#2a1c14', '#c98f66', '#2f8f8a'] };

@@ -1,5 +1,5 @@
 // Automatic players: node zoo/rules.test.js. A careful zoo must reach five stars; buying as much as possible must not.
-const assert = require('assert'), { Zoo, KINDS, COLS, ROWS, GATE, DAY, LANDS, TERRAINS, SIZES, EXTRAS, ADULT, GOALS, FOODS, TANK } = require('./game.js');
+const assert = require('assert'), { Zoo, KINDS, COLS, ROWS, GATE, DAY, LANDS, TERRAINS, SIZES, EXTRAS, ADULT, GOALS, FOODS, TANK, OLD } = require('./game.js'), TILE = 2, WEST = -COLS, NORTH = -ROWS;
 const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, kind = n => KINDS.findIndex(k => k.name === n), X = 8, Z = 12; // the corner of a medium zoo
 const road = z => { for (let y = 9; y < 21; y++) z.layPath(X + 13, Z + y); };
 
@@ -10,6 +10,7 @@ const build = (z, [name, a, b, c, d, land, count]) => { const y = b === Z + 17 ?
 const careful = (z, staff = true) => {
   let i = 0; road(z); return () => {
     const count = j => z.staff.filter(w => w.job === j).length; if (staff) { if (z.pens.length && count('keeper') < Math.ceil(z.pens.length / 3) && z.money > 100) z.hire('keeper'); if (z.pens.length > 2 && count('cleaner') < 1 + (z.pens.length > 7) + (z.dirt > 15)) z.hire('cleaner'); if (z.pens.length > 3 && !count('vet')) z.hire('vet'); }
+    for (const [name, a, b, , , , n] of PLAN.slice(0, i)) { const p = z.penAt(a, b), k = kind(name); if (p.animals.filter(q => q.kind === k).length < n && z.money > KINDS[k].price + 300) z.buy(k, p); } // for those that died
     const s = PLAN[i]; if (!s) return; if (z.money < z.penCost(...s.slice(1, 6)) + KINDS[kind(s[0])].price * s[6] + 900) return; const p = build(z, s); assert(z.mood(p, kind(s[0])) >= 90, `${s[0]} ${z.mood(p, kind(s[0]))}: ${z.wishes(p, kind(s[0]))}`); i++;
   };
 };
@@ -92,6 +93,19 @@ if (require.main === module) {
   { const c = new Zoo(dice(3)); c.money = 1e5; road(c); const full = c.money, cost = c.penCost(22, 23, 26, 27, 'tank'); assert.equal(c.addPen(22, 23, 26, 27, 'tank'), ''); const p = c.pens[0]; assert.equal(full - c.money, cost); assert.equal(c.worth(p), cost); assert(c.isTank(p) && LANDS[p.land] && c.levelOf(p) === 1.6);
     assert.equal(c.growPen(p, 28, 27), ''); assert(c.isTank(p)); assert.equal(c.money + c.worth(p), full); assert.equal(c.buy(KINDS.findIndex(k => k.name === 'Dolphin'), p, 2), ''); const back = Zoo.load(JSON.parse(JSON.stringify(c.save())), dice(1)); assert(back.isTank(back.pens[0])); assert.equal(back.pens[0].animals.length, 2); c.pens[0].animals = []; c.removePen(p); assert(!c.soil.some(Boolean));
     c.money = cost - 1; assert.equal(c.addPen(22, 23, 26, 27, 'tank'), 'Not enough money'); assert(!c.soil.some(Boolean)); }
+  // a keeper and a vet go through the gate of a full tank, dive, do their work and come out again; at every height, also when the pen goes away
+  for (const tall of [undefined, 0, 1]) for (const job of ['keeper', 'vet']) { const c = new Zoo(dice(5)); c.money = 1e5; road(c); c.addPen(22, 23, 26, 27, 'tank'); const p = c.pens[0]; p.tall = tall; c.changed(p); assert(c.wetDoor(p)); c.buy(KINDS.findIndex(k => k.name === 'Dolphin'), p, 2); c.hire(job); const w = c.staff[0], y = new Set(); let deck = 0, swam = 0, dry = 0, done = 0; p.food = .1; if (job === 'vet') p.animals[0].sick = true; const ready = () => job === 'vet' ? !p.animals[0].sick : p.food > .9;
+    for (let t = 0; t < 6000 && !(done && !w.task); t++) { if (job === 'vet') p.food = 1; const before = ready(); c.step(.05); const f = c.footing(w), [x, z] = [w.x, w.z]; if (f.swim) swam++; else if (c.penAt(Math.floor((x - WEST) / TILE), Math.floor((z - NORTH) / TILE)) === p) { deck++; assert(Math.abs(f.y - c.levelOf(p) - .2) < 1e-6); } else if (swam && f.y === 0) dry++; if (!before && ready()) { done++; assert(f.swim, 'the work is done in the water'); } }
+    assert(deck && swam && dry && done === 1 && !w.task, [tall, job, deck, swam, dry, done].join()); }
+  { const c = new Zoo(dice(5)); c.money = 1e5; road(c); c.addPen(22, 23, 26, 27, 'tank'); const p = c.pens[0]; c.buy(KINDS.findIndex(k => k.name === 'Dolphin'), p, 2); c.hire('keeper'); p.food = .1; const w = c.staff[0]; for (let t = 0; t < 6000 && !c.footing(w).swim; t++) c.step(.05); assert(c.footing(w).swim); c.removePen(p); for (let t = 0; t < 400; t++) c.step(.05); assert(!w.task && c.footing(w).y === 0 && c.hasPath(Math.floor((w.x - WEST) / TILE), Math.floor((w.z - NORTH) / TILE)), 'back on the path'); }
+  // the filter: wears out, makes the water dirty, the mood low and animals ill; a keeper keeps it going, also from land; saved, and nonsense refused
+  for (const mixed of [false, true]) { const c = new Zoo(dice(7)); c.money = 1e6; road(c); c.addPen(22, 23, 28, 29, mixed ? 'forest' : 'tank'); const p = c.pens[0], k = KINDS.findIndex(k => k.name === (mixed ? 'Sea lion' : 'Dolphin')); if (mixed) for (const [x, z] of c.tiles(p)) if (z < 26) c.paint(x, z, TANK); c.buy(k, p, mixed ? 3 : 2); c.decorate(p); assert(p.pump && c.soil[Math.floor((p.pump[1] - NORTH) / TILE) * COLS + Math.floor((p.pump[0] - WEST) / TILE)] === TANK, 'the pump stands in the tank'); const nice = c.mood(p, k);
+    for (let t = 0; t < DAY * 5; t++) { p.food = 1; p.dung = []; c.step(1); } assert.equal(c.murk(p), 2); assert(p.filter < .01 && c.mood(p, k) < nice - 15, 'dirty water'); const s = JSON.parse(JSON.stringify(c.save())); assert(Zoo.load(s, dice(1)).pens[0].filter < .01); s.pens[0][11] = 'x'; assert.equal(Zoo.load(s, dice(1)).pens[0].filter, 1);
+    c.hire('keeper'); let worst = 1, mended = 0, was = 0; for (let t = 0; t < DAY * 20 / .1; t++) { c.step(.1); if (p.filter > was + .3) mended++; was = p.filter; if (t > DAY * 10) worst = Math.min(worst, p.filter); } assert(mended >= 4 && mended <= 20 && worst > .1, [mixed, mended, worst].join()); }
+  { const c = new Zoo(dice(7)); c.money = 1e5; road(c); c.addPen(22, 23, 28, 29, 'savanna'); assert.equal(c.pens[0].pump, null, 'no tank, no filter'); }
+  // old age: nobody dies of it before OLD, everybody some time after, and illness that lasts kills too
+  { const c = new Zoo(dice(9)); c.money = 1e6; road(c); c.addPen(22, 23, 28, 29, 'savanna'); const p = c.pens[0], k = kind('Zebra'); c.buy(k, p, 4); c.decorate(p); for (const a of p.animals) { a.sex = 'f'; a.age = OLD - 2; } const live = d => { for (let t = 0; t < DAY * d; t++) { p.food = 1; p.dung = []; for (const a of p.animals) a.sick = false; c.step(1); } }; live(1.9); assert.equal(p.animals.length, 4); live(60); assert.equal(p.animals.length, 0); assert.equal(c.lost.length, 4); assert(c.news.some(n => /died of old age/.test(n)));
+    c.buy(k, p, 1); for (let t = 0; t < DAY * 8 && p.animals.length; t++) { p.food = 0; p.animals[0].sick = true; c.step(1); } assert.equal(p.animals.length, 0); assert(c.news.some(n => /died of sickness/.test(n))); }
   console.log('rules ok');
 }
 module.exports = { careful, PLAN, build, road };

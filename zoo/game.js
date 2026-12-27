@@ -78,7 +78,8 @@ for (const n of ['Penguin', 'Polar bear', 'Crocodile']) KINDS.find(k => k.name =
 /** Where kinds live that need no land of their own. PLACES: every heading in the list of animals. */
 const SEAS = { sea: ['Sea'], fresh: ['Fresh water'] }, PLACES = { ...LANDS, ...SEAS }, TANK = 4, HEIGHTS = [['Ground level', 0], ['Half', .8], ['High glass', 1.6]], DEPTH = 3; // how high above the ground the water of a tank can stand, and how deep it is
 const ADULT = 4, NAMES = { f: 'Nala Luna Zuri Tara Bella Maya Coco Kira Daisy Sari Putri Ayu Gita Wulan Melati Ruby Olive Hazel Juno Willow Intan Dewi Rosie Lola'.split(' '), m: 'Simba Raja Kiko Milo Oscar Leo Rocky Bruno Max Rio Jaka Dewa Bima Tono Bintang Pip Hugo Finn Otis Koda Budi Surya Teddy Ziggy'.split(' ') }; // days until grown up
-const HUMAN = { room: .5, wide: .3, trees: [0, 1], toys: [] };
+const OLD = 60; // days: from here on an animal can die of old age, one in ten each day
+const HUMAN = { room: .5, wide: .3, trees: [0, 1], toys: [] }, DIVER = { ...HUMAN, water: true }, DECK = .2; // the deck behind the gate of a tank lies this high above the water
 /** Goals, three at a time, in this order: id, title, how many, reward, count, how to. Nothing is lost by leaving one undone. */
 const all_ = z => z.pens.flatMap(p => p.animals), named = n => KINDS.findIndex(k => k.name === n), grown = (z, kind) => all_(z).filter(a => a.kind === kind && a.parents.length && a.age >= ADULT).length;
 const GOALS = [
@@ -165,7 +166,7 @@ class Home {
 class Zoo {
   constructor(random = Math.random, { size = 'medium', terrain = 'grass', water = 'none', flip = false } = {}) {
     const [, x0, w, h] = SIZES[size], n = COLS * ROWS;
-    Object.assign(this, { random, terrain, water, flip, area: { x0, z0: ROWS - h, x1: x0 + w - 1, z1: ROWS - 1 }, bought: 0, path: new Uint8Array(n), soil: new Uint8Array(n), wild: new Uint8Array(n), dried: [], litter: new Uint8Array(n), dirt: 0, extras: [], built: new Uint8Array(n), ways: {}, pretty: 0, sold: 0, soldYesterday: 0, pens: [], guests: [], staff: [], money: 4200, day: 1, clock: 0, fame: .5, hungry: false, stars: 0, today: 0, yesterday: 0, news: [], nextGuest: 2, feelIn: 1, ids: 1, born: 0, cured: 0, calm: 0, goals: [], crowd: false, fresh: false });
+    Object.assign(this, { random, terrain, water, flip, area: { x0, z0: ROWS - h, x1: x0 + w - 1, z1: ROWS - 1 }, bought: 0, path: new Uint8Array(n), soil: new Uint8Array(n), wild: new Uint8Array(n), dried: [], litter: new Uint8Array(n), dirt: 0, extras: [], built: new Uint8Array(n), ways: {}, pretty: 0, sold: 0, soldYesterday: 0, pens: [], guests: [], staff: [], money: 4200, day: 1, clock: 0, fame: .5, hungry: false, stars: 0, today: 0, yesterday: 0, news: [], nextGuest: 2, feelIn: 1, ids: 1, born: 0, cured: 0, calm: 0, lost: [], goals: [], crowd: false, fresh: false });
     for (let z = 0; z < ROWS; z++) for (let x = 0; x < COLS; x++) if (water === 'lake' ? Math.hypot((x - (flip ? 27 : 15)) / 3, (z - 22) / 2.3) < 1 : water === 'river' && z < ROWS - 1 && Math.abs(x + .5 - (flip ? 28 : 15) - Math.round(1.6 * Math.sin(z * .4))) < 1) this.wild[z * COLS + x] = 1;
     this.path[GATE[1] * COLS + GATE[0]] = 1; this.changed();
   }
@@ -215,7 +216,7 @@ class Zoo {
     const [x0, z0, x1, z1] = Zoo.stretch(p, x, z), no = this.penProblem(x0, z0, x1, z1, p.land, p); if (no) return no;
     const tank = this.isTank(p); this.money -= this.growCost(p, x0, z0, x1, z1); Object.assign(p, { x0, z0, x1, z1 }); if (tank) for (const t of this.tiles(p)) this.soil[t[2]] = TANK; this.changed(p); return '';
   }
-  addPen(x0, z0, x1, z1, land) { const no = this.penProblem(x0, z0, x1, z1, land); if (no) return no; this.money -= this.penCost(x0, z0, x1, z1, land); this.pens.push({ id: this.ids++, x0, z0, x1, z1, land: land === 'tank' ? this.cheapest : land, things: [], animals: [], food: 1, dung: [], nextDung: 40, keeper: 0 }); if (land === 'tank') for (const t of this.tiles(this.pens.at(-1))) this.soil[t[2]] = TANK; this.changed(); return ''; }
+  addPen(x0, z0, x1, z1, land) { const no = this.penProblem(x0, z0, x1, z1, land); if (no) return no; this.money -= this.penCost(x0, z0, x1, z1, land); this.pens.push({ id: this.ids++, x0, z0, x1, z1, land: land === 'tank' ? this.cheapest : land, things: [], animals: [], food: 1, dung: [], nextDung: 40, keeper: 0, filter: 1 }); if (land === 'tank') for (const t of this.tiles(this.pens.at(-1))) this.soil[t[2]] = TANK; this.changed(); return ''; }
   extraAt(x, z) { return this.extras.find(e => { const s = EXTRAS[e.type].size || 1; return x >= e.x && z >= e.z && x < e.x + s && z < e.z + s; }); }
   /** The path tiles beside an extra, each with the side it lies on. */
   doors(type, x, z) { const s = EXTRAS[type].size || 1, l = []; for (let i = 0; i < s; i++) SIDES.forEach(([a, b], side) => { const tx = a ? (a > 0 ? x + s : x - 1) : x + i, tz = b ? (b > 0 ? z + s : z - 1) : z + i; if (this.hasPath(tx, tz)) l.push([tz * COLS + tx, side]); }); return l; }
@@ -261,7 +262,7 @@ class Zoo {
   }
   /** Take one thing away, or else the painted ground under it. */
   clear(x, z) { const p = this.penAt(x, z), i = z * COLS + x; if (!p) return 'Only inside a pen'; const t = this.thingAt(p, x, z); if (t) { p.things.splice(p.things.indexOf(t), 1); this.money += THINGS[t.type].price; } else if (this.soil[i]) { const no = this.keeps(p, i, 0); if (no) return no; this.money += SOILS[this.soil[i]][1]; this.soil[i] = 0; } else return 'Nothing to remove'; this.changed(p); return ''; }
-  home(p, kind) { const h = p.homes ||= new Map(); if (!h.has(kind)) h.set(kind, new Home(this, p, kind < 0 ? HUMAN : KINDS[kind])); return h.get(kind); }
+  home(p, kind) { const h = p.homes ||= new Map(); if (!h.has(kind)) h.set(kind, new Home(this, p, kind === -2 ? DIVER : kind < 0 ? HUMAN : KINDS[kind])); return h.get(kind); }
   /** An animal of its own: food and health from 0 to 1, age and the rest in days. parents: [[id, name] of mother, of father]. */
   add(kind, p, o = {}) {
     const same = p.animals.filter(a => a.kind === kind), taken = new Set(this.pens.flatMap(q => q.animals.map(a => a.name))), sex = o.sex || (same.filter(a => a.sex === 'f').length > same.length / 2 ? 'm' : 'f'), free = NAMES[sex].filter(n => !taken.has(n)), l = free.length ? free : NAMES[sex];
@@ -281,17 +282,20 @@ class Zoo {
   live(p, dt) {
     const day = dt / DAY, foul = p.dung.length > 5, chance = c => this.random() < c * day;
     for (const a of [...p.animals]) {
-      const k = KINDS[a.kind], dirty = foul && !k.water, name = `${a.name} the ${k.name.toLowerCase()}`, young = a.age < ADULT; a.age += day; if (young && a.age >= ADULT) { this.say(`${name} is grown up`); this.crowd = true; }
+      const k = KINDS[a.kind], dirty = foul && !k.water || (k.water || k.dives) && this.murk(p) === 2, name = `${a.name} the ${k.name.toLowerCase()}`, young = a.age < ADULT; a.age += day; if (young && a.age >= ADULT) { this.say(`${name} is grown up`); this.crowd = true; }
       if (a.loose) { this.roamFree(p, a, dt); continue; }
       const meal = p.food > 0 && !this.hungry; a.eating = meal && (a.eating ? a.food < .98 : a.food < .6); a.food = limit(a.food + (a.eating ? dt / 14 : -day * .9), 0, 1);
       if (a.sick) { a.health -= day / 3; if (a.food > .5 && !dirty && chance(.3)) a.sick = false; } else { a.health += a.food > .05 ? day / 2 : -day / 2; if (chance((this.day > 4 ? .01 : 0) + (a.food < .15 ? .5 : 0) + (dirty ? .3 : 0))) { a.sick = true; this.say(`${name} is sick. ${this.staff.some(w => w.job === 'vet') ? 'The vet is on the way' : 'Hire a vet'}`); } }
-      a.health = limit(a.health, 0, 1); if (!a.health) { p.animals.splice(p.animals.indexOf(a), 1); this.fame *= .85; this.say(`${name} was too weak. The animal rescue took ${a.sex === 'f' ? 'her' : 'him'} away`); this.crowd = true; continue; }
+      a.health = limit(a.health, 0, 1); if (!a.health) { this.fame *= .85; this.die(p, a, a.sick ? 'died of sickness' : 'died of hunger'); continue; }
+      if (a.age >= OLD) { if (a.age - day < OLD) this.say(`${name} is getting old`); if (chance(.1)) { this.die(p, a, `died of old age, ${Math.floor(a.age)} days old`); continue; } }
       if (a.due) { if ((a.due -= day) <= 0) { a.due = 0; a.rest = 3; const dad = a.dad || [0, '?'], b = this.add(a.kind, p, { age: 0, sex: this.random() < .5 ? 'f' : 'm', parents: [[a.id, a.name], dad], rest: 0 }); this.say(`${a.name} the ${k.name.toLowerCase()} has a baby: ${b.name}!`); this.born++; this.crowd = true; } }
       else if (a.rest > 0) a.rest -= day;
       else if (a.sex === 'f' && !young && !a.sick && chance(.8)) { const dad = this.mate(p, a); if (dad) { a.due = 2; a.dad = [dad.id, dad.name]; } }
       if (k.hunter && p.door && p.open && (a.food < .05 || (p.moods?.[a.kind] ?? 100) < 35) && !this.runaways.length && chance(.35)) this.escape(p, a);
     }
   }
+  /** `lost` is for the page, which lays flowers where the animal was. */
+  die(p, a, how) { p.animals.splice(p.animals.indexOf(a), 1); this.lost.push(a.id); if (this.lost.length > 90) this.lost.shift(); this.say(`${a.name} the ${KINDS[a.kind].name.toLowerCase()} ${how}`); this.crowd = true; }
   /** A father for her young: grown up, well, no close family, and only where all are happy and one more fits. */
   mate(p, a) {
     const k = KINDS[a.kind], same = p.animals.filter(b => b.kind === a.kind), kin = b => b.parents.some(q => q[0] === a.id || a.parents.some(o => o[0] === q[0])) || a.parents.some(q => q[0] === b.id);
@@ -362,7 +366,7 @@ class Zoo {
     const gap = q => Math.max(q.x0 - p.x1, p.x0 - q.x1, q.z0 - p.z1, p.z0 - q.z1) - 1, scary = k.prey && this.pens.find(q => q !== p && gap(q) < 3 && q.animals.some(a => KINDS[a.kind].hunter)), stuck = home.dry.length < 2;
     const list = [[30, wild ? k.water || home.pool ? 1 : 0 : p.land === k.land ? limit(1 - (soft - .3) * 2, 0, 1) : 0, wild ? `wants a tank of ${k.swim?.[0]} by ${k.swim?.[1]} with land beside it for a ramp` : p.land === k.land ? 'misses its own ground' : `wants ${LANDS[k.land][0].toLowerCase()} ground`], [30, stuck ? 0 : limit((size / used - .35) / .65, 0, 1), stuck ? 'cannot move, too much is in the way' : k.water ? 'needs a bigger tank' : 'needs more space'],
       [20, n < k.herd[0] ? (n - 1) / k.herd[0] : n > k.herd[1] ? .3 : 1, n < k.herd[0] ? `is lonely, wants ${k.herd[0]} or more` : `too many, ${k.herd[1]} at most`], [16, green < lo ? green / lo : limit(1 - (green - hi) * 4, 0, 1), green < lo ? k.water ? 'wants more plants or coral in the tank' : 'wants more plants' : `wants more open ${k.water ? 'water' : 'ground'}`],
-      [14, home.toys.length ? 1 : 0, `is bored, wants a ${k.toys.map(t => THINGS[t].name.toLowerCase()).join(' or ')}`], [80, limit(fed / .35, 0, 1), this.hungry ? 'is hungry: no money for food' : 'is hungry, send a zookeeper'], [k.water ? 0 : 14, limit(1 - (p.dung.length - 3) / 7, 0, 1), 'stands in dung, send a zookeeper']];
+      [14, home.toys.length ? 1 : 0, `is bored, wants a ${k.toys.map(t => THINGS[t].name.toLowerCase()).join(' or ')}`], [80, limit(fed / .35, 0, 1), this.hungry ? 'is hungry: no money for food' : 'is hungry, send a zookeeper'], [k.water ? 0 : 14, limit(1 - (p.dung.length - 3) / 7, 0, 1), 'stands in dung, send a zookeeper'], [k.water || home.pool ? 50 : 0, [1, .75, 0][this.murk(p)], 'swims in dirty water, a zookeeper must repair the filter']];
     if (sick) list.push([40, 1 - sick / same.length, 'is sick, send a vet']);
     if (k.water || wild) ; else if (k.swim) list.push([20, home.canSwim ? 1 : 0, `wants a pond of ${k.swim[0]} by ${k.swim[1]} to swim`]); else list.push([8, all.some(t => this.soil[t[2]] === 1) ? 1 : 0, 'is thirsty, wants a little water']);
     if (k.den) list.push([8, p.things.some(t => t.type === 'shelter') ? 1 : 0, 'wants a shelter']); if (k.mud) list.push([8, all.some(t => this.soil[t[2]] === 3) ? 1 : 0, 'wants some mud']); if (k.prey) list.push([25, scary ? 0 : 1, scary ? `is afraid of the ${KINDS[scary.animals[0].kind].name.toLowerCase()} close by` : '']); return list;
@@ -377,8 +381,8 @@ class Zoo {
     if (p) { p.homes = null; p.dung = p.dung.filter(([x, z]) => this.home(p, -1).can(x, z)); } this.toGate = this.flood([GATE[1] * COLS + GATE[0]]);
     for (const p of this.pens) {
       const s = []; for (let x = p.x0; x <= p.x1; x++) for (const [z, i] of [[p.z0 - 1, p.z0], [p.z1 + 1, p.z1]]) if (this.hasPath(x, z)) s.push([z * COLS + x, x, i]); for (let z = p.z0; z <= p.z1; z++) for (const [x, i] of [[p.x0 - 1, p.x0], [p.x1 + 1, p.x1]]) if (this.hasPath(x, z)) s.push([z * COLS + x, i, z]);
-      const reach = s.filter(q => this.toGate[q[0]] >= 0); p.open = !!reach.length; p.steps = this.flood(s.map(q => q[0])); p.views = [...new Set(reach.map(q => q[0]))];
-      const old = p.door && reach.find(q => q[0] === p.door[0] && q[1] === p.door[1] && q[2] === p.door[2]), bare = q => !this.thingAt(p, q[1], q[2]) && ![1, TANK].includes(this.soil[q[2] * COLS + q[1]]) && !(ramp && q[1] === ramp.tile[0] && q[2] === ramp.tile[1]), ramp = this.rampOf(p); p.door = old && bare(old) ? old : reach.find(bare) || reach[0] || null; p.toDoor = p.door && this.flood([p.door[0]]); // the keeper's gate: path tile, then the pen tile behind it
+      const reach = s.filter(q => this.toGate[q[0]] >= 0); p.pump = null; p.open = !!reach.length; p.steps = this.flood(s.map(q => q[0])); p.views = [...new Set(reach.map(q => q[0]))];
+      const old = p.door && reach.find(q => q[0] === p.door[0] && q[1] === p.door[1] && q[2] === p.door[2]), bare = q => !this.thingAt(p, q[1], q[2]) && ![1, TANK].includes(this.soil[q[2] * COLS + q[1]]) && !(ramp && q[1] === ramp.tile[0] && q[2] === ramp.tile[1]), ramp = this.rampOf(p); p.door = old && bare(old) ? old : reach.find(bare) || reach[0] || null; p.pump = this.pumpSpot(p); p.toDoor = p.door && this.flood([p.door[0]]); // the keeper's gate: path tile, then the pen tile behind it
     }
     this.built.fill(0); const by = {};
     for (const e of this.extras) { const { size: s = 1, paved } = EXTRAS[e.type], d = this.doors(e.type, e.x, e.z); for (let i = 0; i < s * s; i++) this.built[(e.z + (i / s | 0)) * COLS + e.x + i % s] = paved ? 1 : 2; if (!d.some(q => q[1] === e.side) && d.length) e.side = d[0][1]; if (EXTRAS[e.type].group !== 'pretty') (by[e.type] ||= []).push(...d.filter(q => q[1] === e.side).map(q => q[0])); }
@@ -401,7 +405,7 @@ class Zoo {
   get clean() { return 1 - Math.min(1, this.dirt / 30); }
   step(dt) {
     this.clock += dt; if (this.clock >= DAY) { this.clock -= DAY; this.newDay(); }
-    for (const p of this.pens) if (p.animals.length) { p.food = Math.max(0, p.food - dt / (DAY * 2.4)); this.live(p, dt); if ((p.nextDung -= dt) <= 0) { p.nextDung = (50 + this.random() * 30) / p.animals.length ** .5; if (p.dung.length < 12 && p.animals.some(a => !KINDS[a.kind].water) && this.home(p, -1).cells.length) { const s = this.home(p, -1).spot(this.random); p.dung.push(s); } } }
+    for (const p of this.pens) if (p.animals.length) { p.food = Math.max(0, p.food - dt / (DAY * 2.4)); if (p.pump) { const was = this.murk(p); p.filter = Math.max(0, p.filter - dt / (DAY * 5)); if (this.murk(p) > was) { this.fresh = true; if (was) this.say('A tank filter broke: the water gets dirty. A zookeeper can repair it'); } } this.live(p, dt); if ((p.nextDung -= dt) <= 0) { p.nextDung = (50 + this.random() * 30) / p.animals.length ** .5; if (p.dung.length < 12 && p.animals.some(a => !KINDS[a.kind].water) && this.home(p, -1).cells.length) { const s = this.home(p, -1).spot(this.random); p.dung.push(s); } } }
     if (this.crowd) { this.crowd = false; this.fresh = true; this.changed(); } // fresh: the page has to look who lives here
     if ((this.feelIn -= dt) <= 0) { this.feelIn = 1; this.feel(); if (this.pens.some(p => p.animals.some(a => a.sick))) this.calm = 0; this.aim(); }
     const pull = [...this.shown].reduce((s, [k, m]) => s + KINDS[k].appeal * m / 100 * this.draw(+k), 0) + [...new Set(this.extras.map(e => e.type))].reduce((n, t) => n + (this.ways[t] ? EXTRAS[t].pull || 0 : 0), 0), want = this.shown.size ? Math.min(80, (5 + pull * .72) * (.25 + 1.1 * this.fame)) : 0;
@@ -467,31 +471,48 @@ class Zoo {
   }
 
   cure(a) { if (!a.sick || a.loose) return; a.sick = false; this.cured++; a.health = Math.max(a.health, .5); this.say(`The vet cured ${a.name} the ${KINDS[a.kind].name.toLowerCase()}`); }
+  /** Where the filter of a tank stands, in metres: in a corner or at an edge of the tank, near the keeper's gate. */
+  pumpSpot(p) {
+    const ramp = this.rampOf(p), wet = (x, z) => x >= p.x0 && z >= p.z0 && x <= p.x1 && z <= p.z1 && this.soil[z * COLS + x] === TANK, [dx, dz] = p.door ? p.door.slice(1) : [p.x0, p.z0]; let best = null, low = 1e9;
+    for (const [x, z] of this.tiles(p)) if (wet(x, z) && !(x === dx && z === dz) && !(ramp && x === ramp.tile[0] + ramp.dir[0] && z === ramp.tile[1] + ramp.dir[1])) { const l = SIDES.filter(([a, b]) => !wet(x + a, z + b)), a = l.reduce((n, q) => n + q[0], 0), b = l.reduce((n, q) => n + q[1], 0), d = Math.hypot(x - dx, z - dz) + (a && b ? 0 : a || b ? 6 : 50); if (d < low) { low = d; const m = middle(x, z); best = [m[0] + a * .62, m[1] + b * .62]; } }
+    return best;
+  }
+  /** 0 clear water, 1 cloudy, 2 dirty: the filter stands still. */
+  murk(p) { return !p.pump || p.filter > .3 ? 0 : p.filter > .1 ? 1 : 2; }
+  /** Does the keeper's gate lead straight into a tank? */
+  wetDoor(p) { return !!p.door && this.soil[p.door[2] * COLS + p.door[1]] === TANK; }
+  /** Metres from the glass at the gate, inward, and sideways from the middle of the gate. */
+  atGate(p, x, z) { const [i, a, b] = p.door, [gx, gz] = middle(i % COLS, i / COLS | 0), [cx, cz] = middle(a, b), u = (cx - gx) / TILE, v = (cz - gz) / TILE; return [(x - gx) * u + (z - gz) * v - TILE / 2, Math.abs((z - gz) * u - (x - gx) * v)]; }
+  /** How high a worker stands, and whether they swim: up the steps, over the glass, onto the deck, into the water. */
+  footing(w) {
+    const p = w.task?.pen; if (!p || !this.wetDoor(p)) return { y: 0, swim: false }; const [u, side] = this.atGate(p, w.x, w.z), level = this.levelOf(p), deck = level + DECK;
+    if (side < .7 && u < 1) return { y: deck * limit((u + .5) / .5, 0, 1), swim: false }; const x = Math.floor((w.x - WEST) / TILE), z = Math.floor((w.z - NORTH) / TILE);
+    return this.penAt(x, z) === p && this.soil[z * COLS + x] === TANK ? { y: level - 1.2 * limit((Math.hypot(u, side) - 1) / 1.5, .15, 1), swim: true } : { y: 0, swim: false };
+  }
   /* ----- workers find their own work. They walk along `way`, in metres. ----- */
   work(w, dt) {
     if (w.wait > 0) { w.wait -= dt; return; }
-    if (w.way.length) { const [x, z] = w.way[0], d = Math.hypot(x - w.x, z - w.z), s = 2.4 * dt; if (d <= s) { [w.x, w.z] = w.way.shift(); } else { w.x += (x - w.x) / d * s; w.z += (z - w.z) / d * s; } return; }
+    if (w.way.length) { const [x, z] = w.way[0], d = Math.hypot(x - w.x, z - w.z), climbs = w.task?.pen && this.wetDoor(w.task.pen) && Math.abs(this.atGate(w.task.pen, w.x, w.z)[0]) < .6, s = (climbs ? .6 : 2.4) * dt; if (d <= s) { [w.x, w.z] = w.way.shift(); } else { w.x += (x - w.x) / d * s; w.z += (z - w.z) / d * s; } return; }
     const t = w.task, tx = Math.floor((w.x - WEST) / TILE), tz = Math.floor((w.z - NORTH) / TILE), along = field => { let q = [tx, tz]; while ((q = this.down(field, ...q))) w.way.push(middle(...q)); };
     if (t?.pen) {
       const p = t.pen, inner = this.penAt(tx, tz) === p; if (!this.pens.includes(p) || !p.door || t.step !== 'go' && !inner && t.step !== 'out') { w.task = null; return; }
-      const gate = middle(p.door[0] % COLS, p.door[0] / COLS | 0), home = this.home(p, -1), to = q => { w.way = home.route([w.x, w.z], q); };
-      if (t.step === 'go') { if (tz * COLS + tx !== p.door[0]) { w.task = null; return; }
-        // no land behind the gate: everything is done from the path, over the glass
-        if (this.soil[p.door[2] * COLS + p.door[1]] === TANK) { if (w.job === 'vet') { for (const a of p.animals) this.cure(a); } else { p.food = 1; p.dung = []; } w.wait = 4; w.task = null; return; } w.way = [middle(p.door[1], p.door[2])]; t.step = 'in'; }
-      else if (t.step === 'in' && w.job === 'vet') { if (p.animals.some(a => a.sick && !a.loose)) { to(home.near((home.box[0] + home.box[2]) / 2, (home.box[1] + home.box[3]) / 2)); t.step = 'cure'; } else { to(middle(p.door[1], p.door[2])); w.way.push(gate); t.step = 'out'; } }
+      const gate = middle(p.door[0] % COLS, p.door[0] / COLS | 0), dives = this.wetDoor(p), home = this.home(p, dives ? -2 : -1), inside = middle(p.door[1], p.door[2]).map((v, i) => dives ? gate[i] + (v - gate[i]) * .75 : v), to = q => { w.way = home.route([w.x, w.z], q); };
+      if (t.step === 'go') { if (tz * COLS + tx !== p.door[0]) { w.task = null; return; } w.way = [inside]; t.step = 'in'; }
+      else if (t.step === 'in' && w.job === 'vet') { if (p.animals.some(a => a.sick && !a.loose)) { to(home.near((home.box[0] + home.box[2]) / 2, (home.box[1] + home.box[3]) / 2)); t.step = 'cure'; } else { to(inside); w.way.push(gate); t.step = 'out'; } }
       else if (t.step === 'cure') { const a = p.animals.find(a => a.sick && !a.loose); if (a) this.cure(a); w.wait = 3; t.step = 'in'; }
-      else if (t.step === 'in') { if (p.food < .9) { to(home.near((home.box[0] + home.box[2]) / 2, (home.box[1] + home.box[3]) / 2)); t.step = 'feed'; } else if (p.dung.length) { t.dung = p.dung.reduce((a, b) => Math.hypot(a[0] - w.x, a[1] - w.z) < Math.hypot(b[0] - w.x, b[1] - w.z) ? a : b); to(t.dung); t.step = 'sweep'; } else { to(middle(p.door[1], p.door[2])); w.way.push(gate); t.step = 'out'; } }
+      else if (t.step === 'in') { if (p.food < .9) { to(home.near((home.box[0] + home.box[2]) / 2, (home.box[1] + home.box[3]) / 2)); t.step = 'feed'; } else if (p.dung.length) { t.dung = p.dung.reduce((a, b) => Math.hypot(a[0] - w.x, a[1] - w.z) < Math.hypot(b[0] - w.x, b[1] - w.z) ? a : b); to(t.dung); t.step = 'sweep'; } else if (p.pump && p.filter < .55) { to(home.near(...p.pump)); t.step = 'repair'; } else { to(inside); w.way.push(gate); t.step = 'out'; } }
       else if (t.step === 'sweep') { const i = p.dung.indexOf(t.dung); if (i >= 0) p.dung.splice(i, 1); w.wait = 1; t.step = 'in'; }
+      else if (t.step === 'repair') { if (this.murk(p)) this.fresh = true; p.filter = 1; w.wait = 3; t.step = 'in'; }
       else if (t.step === 'feed') { p.food = 1; w.wait = 2.5; t.step = 'in'; } else w.task = null;
       return;
     }
     if (!this.hasPath(tx, tz)) { let best = GATE, d = 1e9; for (let i = 0; i < this.path.length; i++) if (this.path[i]) { const q = [i % COLS, i / COLS | 0], e = Math.hypot(q[0] - tx, q[1] - tz); if (e < d) { d = e; best = q; } } w.way = [middle(...best)]; return; } // the path or pen was taken away
     const here = tz * COLS + tx;
     if (w.job === 'cleaner') { if (this.litter[here]) { this.dirt -= this.litter[here]; this.litter[here] = 0; w.wait = 1.5; return; } if (this.dirt) { const far = this.flood([here]); let best = -1; for (let i = 0; i < far.length; i++) if (this.litter[i] && far[i] > 0 && (best < 0 || far[i] < far[best])) best = i; if (best >= 0) { along(this.flood([best])); return; } } }
-    else if (w.job === 'vet') { const busy = new Set(this.staff.map(o => o.task?.pen)), p = this.pens.filter(p => p.door && p.toDoor[here] >= 0 && !busy.has(p) && p.animals.some(a => a.sick && !a.loose)).sort((a, b) => a.toDoor[here] - b.toDoor[here])[0]; if (p) { w.task = { pen: p, step: 'go' }; along(p.toDoor); return; } }
+    else if (w.job === 'vet') { const busy = new Set(this.staff.filter(o => o.job === w.job).map(o => o.task?.pen)), p = this.pens.filter(p => p.door && p.toDoor[here] >= 0 && !busy.has(p) && p.animals.some(a => a.sick && !a.loose)).sort((a, b) => a.toDoor[here] - b.toDoor[here])[0]; if (p) { w.task = { pen: p, step: 'go' }; along(p.toDoor); return; } }
     else {
       for (const a of this.runaways) { const field = this.flood([a.loose.z * COLS + a.loose.x]), d = field[here]; if (d < 0) continue; if (d < 2) { this.caught(a, `A zookeeper brought ${a.name} home`); w.wait = 2; } else { along(field); w.way.length = Math.min(3, w.way.length); } return; }
-      const tied = this.pens.some(p => p.keeper === w.id), busy = new Set(this.staff.map(o => o.task?.pen)), urgent = p => Math.max(1.5 * (1 - p.food), p.dung.length / 8);
+      const tied = this.pens.some(p => p.keeper === w.id), busy = new Set(this.staff.filter(o => o.job === w.job).map(o => o.task?.pen)), urgent = p => Math.max(1.5 * (1 - p.food), p.dung.length / 8, p.pump ? .65 * (1 - p.filter) : 0);
       const p = this.pens.filter(p => p.animals.length && p.door && p.toDoor[here] >= 0 && !busy.has(p) && (tied ? p.keeper === w.id : !p.keeper) && urgent(p) > .45).sort((a, b) => urgent(b) - b.toDoor[here] * .006 - urgent(a) + a.toDoor[here] * .006)[0];
       if (p) { w.task = { pen: p, step: 'go' }; along(p.toDoor); return; }
     }
@@ -501,7 +522,7 @@ class Zoo {
   /* ----- saving. What comes back from storage is not trusted. ----- */
   save() {
     const { money, day, clock, fame, hungry, stars, yesterday, today, area: a, bought, terrain, water, flip } = this; return { v: 2, money, day, clock, fame, hungry, stars, yesterday, today, area: [a.x0, a.z0, a.x1], bought, terrain, water, flip, dried: this.dried, born: this.born, cured: this.cured, calm: this.calm, goals: this.goals, sold: this.sold, soldYesterday: this.soldYesterday, extras: this.extras.map(e => [e.type, e.x, e.z, e.fee, e.sold, e.before]), path: this.path.join(''), soil: this.soil.join(''), staff: this.staff.map(w => w.job),
-      pens: this.pens.map(p => [p.x0, p.z0, p.x1, p.z1, p.land, p.animals.map(a => [a.kind, a.id, a.name, a.sex, a.age, a.food, a.health, a.sick, a.parents, a.due, a.rest, a.dad, a.saved]), p.things.map(t => [t.type, t.x, t.z]), p.food, p.dung.length, this.staff.findIndex(w => w.id === p.keeper), p.tall]) };
+      pens: this.pens.map(p => [p.x0, p.z0, p.x1, p.z1, p.land, p.animals.map(a => [a.kind, a.id, a.name, a.sex, a.age, a.food, a.health, a.sick, a.parents, a.due, a.rest, a.dad, a.saved]), p.things.map(t => [t.type, t.x, t.z]), p.food, p.dung.length, this.staff.findIndex(w => w.id === p.keeper), p.tall ?? null, p.filter]) };
   }
   static load(d, random) {
     if (!d || typeof d.path !== 'string' || !Array.isArray(d.pens)) return null; const num = (v, a, b, o) => Number.isFinite(v) ? limit(v, a, b) : o, int = v => Number.isInteger(v) ? v : -1, list = (v, n) => Array.isArray(v) ? v.slice(0, n) : [], old = d.v === 1, own = (o, k) => typeof k === 'string' && Object.hasOwn(o, k);
@@ -517,7 +538,7 @@ class Zoo {
       if (!old) { if (typeof d.soil === 'string' && d.soil.length === COLS * ROWS) for (const [, , i] of z.tiles(p)) z.soil[i] = limit(+d.soil[i] || 0, 0, TANK) | 0; for (const t of list(q[6], 400)) if (Array.isArray(t) && own(THINGS, t[0])) z.place(t[0], int(t[1]), int(t[2])); }
       // no buying rules here: an animal you own never gets lost
       if ([0, 1, 2].includes(q[10])) p.tall = q[10];
-      z.changed(p); for (const [k, id, name, sex, age, food, health, sick, parents, due, rest, dad, saved] of animals) if (z.count < 90) { const o = id === undefined ? {} : { name: word(name), sex: sex === 'm' ? 'm' : 'f', age: num(age, 0, 1e6, ADULT + 1), food: num(food, 0, 1, 1), health: num(health, .05, 1, 1), sick: sick === true, parents: list(parents, 2).map(kin), due: num(due, 0, 2, 0), rest: num(rest, -1, 3, 1), dad: dad ? kin(dad) : undefined, saved: saved === true || undefined }, a = z.add(k, p, o); if (int(id) > 0) was.set(id, a.id); } z.changed(p); if (old) z.decorate(p); p.food = old ? 1 : num(q[7], 0, 1, 1); if (!old) { for (let i = num(q[8], 0, 12, 0); i >= 1; i--) p.dung.push(z.home(p, -1).spot(z.random)); p.keeper = z.staff[int(q[9])]?.id || 0; }
+      z.changed(p); for (const [k, id, name, sex, age, food, health, sick, parents, due, rest, dad, saved] of animals) if (z.count < 90) { const o = id === undefined ? {} : { name: word(name), sex: sex === 'm' ? 'm' : 'f', age: num(age, 0, 1e6, ADULT + 1), food: num(food, 0, 1, 1), health: num(health, .05, 1, 1), sick: sick === true, parents: list(parents, 2).map(kin), due: num(due, 0, 2, 0), rest: num(rest, -1, 3, 1), dad: dad ? kin(dad) : undefined, saved: saved === true || undefined }, a = z.add(k, p, o); if (int(id) > 0) was.set(id, a.id); } z.changed(p); if (old) z.decorate(p); p.food = old ? 1 : num(q[7], 0, 1, 1); if (!old) { for (let i = num(q[8], 0, 12, 0); i >= 1; i--) p.dung.push(z.home(p, -1).spot(z.random)); p.keeper = z.staff[int(q[9])]?.id || 0; p.filter = num(q[11], 0, 1, 1); }
     }
     for (const p of z.pens) for (const a of p.animals) for (const q of [...a.parents, ...(a.dad ? [a.dad] : [])]) q[0] = was.get(q[0]) || 0;
     for (const q of list(d.extras, 600)) if (Array.isArray(q) && own(EXTRAS, q[0])) if (!z.addExtra(q[0], int(q[1]), int(q[2]), true)) Object.assign(z.extras.at(-1), { fee: [0, 1, 2].includes(q[3]) ? q[3] : 1, sold: num(q[4], 0, 1e6, 0), before: num(q[5], 0, 1e6, 0) });
@@ -525,4 +546,4 @@ class Zoo {
     Object.assign(z, { goals: [...new Set(list(d.goals, 99))].filter(id => GOALS.some(g => g[0] === id)), cured: Math.floor(num(d.cured, 0, 1e6, 0)), calm: Math.floor(num(d.calm, 0, 1e6, 0)), born: Math.floor(num(d.born, 0, 1e6, 0)), sold: num(d.sold, 0, 1e6, 0), soldYesterday: num(d.soldYesterday, 0, 1e6, 0), money: num(d.money, 0, 1e8, 4200), day: Math.floor(num(d.day, 1, 1e6, 1)), clock: num(d.clock, 0, DAY, 0), fame: num(d.fame, 0, 1, .5), hungry: d.hungry === true, stars: Math.floor(num(d.stars, 0, 5, 0)), yesterday: num(d.yesterday, -1e8, 1e8, 0), today: num(d.today, -1e8, 1e8, 0) }); z.changed(); return z;
   }
 }
-if (typeof module !== 'undefined') module.exports = { Zoo, KINDS, LANDS, STARS, PRICE, COLS, ROWS, GATE, DAY, THINGS, TERRAINS, SIZES, JOBS, EXTRAS, ADULT, GOALS, FEES, FOODS, PLACES, TANK, HEIGHTS, DEPTH };
+if (typeof module !== 'undefined') module.exports = { Zoo, KINDS, LANDS, STARS, PRICE, COLS, ROWS, GATE, DAY, THINGS, TERRAINS, SIZES, JOBS, EXTRAS, ADULT, GOALS, FEES, FOODS, OLD, PLACES, TANK, HEIGHTS, DEPTH };
