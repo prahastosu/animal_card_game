@@ -51,6 +51,8 @@ def logo_pieces(name, color):
     for kind, d in POWERS[name]:
         for m in D4:
             p = outline(d, m)
+            if p.is_empty:                              # a flat shape draws nothing
+                continue
             key = (kind, round(p.centroid.x), round(p.centroid.y), round(p.area))
             if key not in seen:
                 seen.add(key)
