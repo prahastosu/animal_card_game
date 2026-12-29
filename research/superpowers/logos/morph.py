@@ -10,7 +10,7 @@ SOURCE = pathlib.Path("geo.py").read_text()
 exec(SOURCE.split("def read_list")[0])
 exec(SOURCE[SOURCE.index("def outline"):SOURCE.index("def svg(")])
 random.seed(7)
-N, DUR = 90, 11
+N, DUR = 150, 11
 # rest, rest, one point, five moments of the effect, one point, rest, rest
 TIMES = [0, .12, .2, .3, .41, .52, .63, .74, .84, .93, 1]
 
@@ -100,9 +100,19 @@ def telepathy():
         for j, r in enumerate((31, 22, 13)):                    # two minds; rings swell as each speaks or hears
             def ring_(k, x=x, r=r, j=j, side=side):
                 swell = max(0, 1 - abs(k - (side * 4)) / 1.6) if True else 0
-                return circle(x, 0, r + swell * (9 - j * 2)), 0.0, .7 + swell * 1.3
+                return circle(x, 0, r + swell * (4 - j)), 0.0, .7 + swell * 1.3
             actors.append(ring_)
         actors.append(lambda k, x=x, side=side: (circle(x, 0, 6 if k == side * 4 else 3.5), 1.0, 0))
+    for side, x in ((1, -58), (-1, 58)):                        # a fine profile round each mind, facing the other
+        face = [(-20, 66), (-19, 44), (-32, 30), (-40, 10), (-41, -10), (-33, -30), (-16, -42), (6, -44), (24, -36),
+                (35, -20), (37, -6), (46, 11), (37, 15), (38, 22), (34, 26), (36, 32), (30, 44), (14, 44), (13, 66)]
+        ends = [face[0]] + face + [face[-1]]                     # Catmull-Rom: a smooth curve through the points
+        smooth = [tuple(.5 * (2*b[n] + (c[n]-a[n])*t + (2*a[n]-5*b[n]+4*c[n]-d[n])*t*t + (3*b[n]-a[n]-3*c[n]+d[n])*t**3) for n in (0, 1))
+                  for a, b, c, d in zip(ends, ends[1:], ends[2:], ends[3:]) for t in (i / 6 for i in range(6))] + [face[-1]]
+        line = [(x + side * px, py) for px, py in smooth]
+        # out along the profile and back a hair inside it, so it stays an open line, not a filled head
+        ribbon = line + [(px, py + .7) for px, py in reversed(line)]
+        actors.append(lambda k, r=even(ribbon): (r, .7, .3))
     for j in range(4):                                          # threads of thought between them
         def thread(k, j=j):
             swing = 17 * math.sin(k * .9 + j * 1.6)
