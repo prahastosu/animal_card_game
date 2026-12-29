@@ -1,37 +1,6 @@
 """Morph cards for Forces & Energy, written to forces.html. Run with python3 -B."""
 from engine import *
 
-# ---- extra shapes ----------------------------------------------------------
-def box(x, y, w, h, turn=0):
-    c, s = math.cos(math.radians(turn)), math.sin(math.radians(turn))
-    return even([(x + dx * c - dy * s, y + dx * s + dy * c) for dx, dy in ((-w/2, -h/2), (w/2, -h/2), (w/2, h/2), (-w/2, h/2))])
-
-def line(pts, w=1.3):
-    """An open stroke as a thin ribbon."""
-    return even(list(pts) + [(x + w * .6, y + w) for x, y in reversed(pts)])
-
-def curve(f, steps=40):
-    return [f(i / steps) for i in range(steps + 1)]
-
-def seg(a, b, w=1.3):
-    return line(curve(lambda t: (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), 8), w)
-
-def poly(x, y, r, sides, turn=0.0):
-    return even([(x + r * math.cos(turn + TAU * i / sides), y + r * math.sin(turn + TAU * i / sides)) for i in range(sides)])
-
-def sector(x, y, r0, r1, a0, a1):
-    """A slice of a ring."""
-    a = [a0 + (a1 - a0) * i / 16 for i in range(17)]
-    return even([(x + r1 * math.cos(t), y + r1 * math.sin(t)) for t in a] + [(x + r0 * math.cos(t), y + r0 * math.sin(t)) for t in reversed(a)])
-
-def add(actors, make):
-    actors.append(make)
-
-def each(actors, items, make):
-    """One actor for each item; make(k, *item)."""
-    for item in items:
-        actors.append(lambda k, item=item: make(k, *item))
-
 # ---- scenes ----------------------------------------------------------------
 def lightning():
     main = [(2, -50), (-14, -12), (4, -14), (-18, 30), (-2, 26), (-10, 80)]

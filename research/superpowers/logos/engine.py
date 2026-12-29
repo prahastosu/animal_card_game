@@ -56,6 +56,16 @@ def blot(x, y, r, seed, wobble=.22):
 def add(actors, make, *args):
     actors.append(lambda k: make(k, *args))
 
+def sector(x, y, r0, r1, a0, a1):
+    """A slice of a ring."""
+    a = [a0 + (a1 - a0) * i / 16 for i in range(17)]
+    return even([(x + r1 * math.cos(t), y + r1 * math.sin(t)) for t in a] + [(x + r0 * math.cos(t), y + r0 * math.sin(t)) for t in reversed(a)])
+
+def each(actors, items, make):
+    """One actor for each item; make(k, *item)."""
+    for item in items:
+        actors.append(lambda k, item=item: make(k, *item))
+
 # ---- page ------------------------------------------------------------------
 SCALE = 4
 
