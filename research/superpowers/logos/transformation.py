@@ -6,22 +6,23 @@ def star(x, y, r, inner, points, turn=-math.pi / 2):
                   y + (r if i % 2 == 0 else inner) * math.sin(turn + i * math.pi / points)) for i in range(points * 2)])
 
 def shapeshifting():
-    def form(k, r):
-        if k == 0:
-            return circle(0, 0, r)
-        if k == 1:
-            return poly(0, 0, r * 1.15, 3, -math.pi / 2)
+    # you (left) study someone else (right) and turn into their twin
+    def own(k, r):
+        if k <= 1:
+            return circle(-44, 0, r)
         if k == 2:
-            return poly(0, 0, r * 1.1, 4, math.pi / 4)
-        if k == 3:
-            return star(0, 0, r * 1.3, r * .55, 5)
-        return even([(r * 1.3 * math.cos(t) * abs(math.sin(2 * t)) ** .3, r * 1.3 * math.sin(t) * abs(math.sin(2 * t)) ** .3) for t in (TAU * (i + .5) / 60 for i in range(60))])
+            return poly(-44, 0, r * 1.1, 5, -math.pi / 2)
+        return star(-44, 0, r * 1.3, r * .6, 5)
     a = []
-    for r, al, w in ((66, .12, 1.4), (48, .25, 1), (30, .5, .8), (14, 1, 0)):
-        add(a, lambda k, r=r, al=al, w=w: (form(k, r), al, w))
-    for i in range(16):
-        u = i * TAU / 16
-        add(a, lambda k, u=u, i=i: (circle(88 * math.cos(u + k * .3), 88 * math.sin(u + k * .3), 1.6 + (i + k) % 4 * .7), .7, 0))
+    for r, al, w in ((34, .15, 1.5), (20, .4, .8), (8, 1, 0)):
+        add(a, lambda k, r=r, al=al, w=w: (own(k, r), al, w))
+        add(a, lambda k, r=r, al=al, w=w: (star(44, 0, r * 1.3, r * .6, 5), al, w))
+    for y in (-18, 0, 18):                                   # the study: lines reaching from them to you
+        add(a, lambda k, y=y: (seg((-6, y), (6 if k == 0 else -2, y), 1), .8 if k in (1, 2) else 0, 0))
+    add(a, lambda k: (seg(([44, 30, -30, -44, -44][k], -58), ([44, 30, -30, -44, -44][k], 58), 1.4), .8 if k in (1, 2, 3) else 0, 0))
+    for i in range(12):
+        u = i * TAU / 12
+        add(a, lambda k, u=u: (circle(-44 + 56 * math.cos(u + k * .3), 56 * math.sin(u + k * .3), 2.4 if k in (2, 3) else .1), .7, 0))
     return a
 
 def elasticity():
@@ -178,21 +179,30 @@ def fusion():
             add(a, lambda k, side=side, y=y: (seg((side * (gap[k] + 40), y), (side * (gap[k] + 58), y), 1), .6 if k < 3 else 0, 0))
     return a
 
-def hair_control():
-    a = [lambda k: (dome(0, -48, 30, 30), .9, 0), lambda k: (circle(0, -86, 6), 1, 0)]
-    reach = [0, .25, .65, 1.0, 1.0]
-    for i in range(11):                                      # strands that reach and take hold
-        s = (i - 5) / 5
-        def strand(k, s=s, i=i):
-            goal = (34 * math.cos(math.pi / 2 + s * 2.2), 52 - 20 * math.sin(math.pi / 2 + s * 2.2)) if abs(s) < .7 else (s * 86, 66)
-            start = (s * 27, -48)
-            end = (s * 46 + (goal[0] - s * 46) * reach[k], 52 + (goal[1] - 52) * reach[k])
-            f = lambda t: (start[0] + (end[0] - start[0]) * t + math.sin(math.pi * t) * (s * 34 + 9 * math.sin(t * 6 + k + i)),
-                           start[1] + (end[1] - start[1]) * t)
-            return line(curve(f, 60), 1.6 if i % 2 else 2.6), 1 if i % 2 == 0 else .6, 0
-        a.append(strand)
-    add(a, lambda k: (poly(0, 48, 17, 6, k * .25), .35, 1.6))
-    add(a, lambda k: (diamond(0, 48, 7, 1.3), 1, 0))
+def extra_body_parts():
+    grow = [.08, .4, .75, 1.0, 1.0]
+    a = [lambda k: (circle(0, 8, 22), .3, 1.8), lambda k: (circle(0, 8, 9), 1, 0)]
+    arms = ((-1, (-62, -30)), (1, (62, -30)), (-1, (-58, 56)), (1, (58, 56)))
+    for n, (side, (tx, ty)) in enumerate(arms):              # new arms unfold, each ending in a hand
+        def tip(k, side=side, tx=tx, ty=ty, n=n):
+            g = grow[max(0, k - n // 2)]
+            return tx * g, 8 + (ty - 8) * g + 5 * math.sin(k + n)
+        def limb(k, side=side, tip=tip):
+            x, y = tip(k)
+            return line(curve(lambda t: (side * 18 + (x - side * 18) * t + side * 14 * math.sin(math.pi * t), 8 + (y - 8) * t)), 4), 1, 0
+        a.append(limb)
+        add(a, lambda k, tip=tip: (circle(*tip(k), 8), .5, 1.2))
+        for f in (-.6, 0, .6):
+            def finger(k, f=f, side=side, tip=tip, n=n):
+                x, y = tip(k)
+                u = math.atan2(y - 8, x - side * 18) + f
+                return seg((x + 7 * math.cos(u), y + 7 * math.sin(u)), (x + 19 * math.cos(u), y + 19 * math.sin(u)), 2.6), 1 if grow[k] > .3 else 0, 0
+            a.append(finger)
+    for i, (x, y, size) in enumerate(((0, -34, 20), (-32, -66, 13), (32, -66, 13), (0, 68, 14))):   # eyes open one by one
+        def eye(k, x=x, y=y, size=size, i=i):
+            return lens(x - size, y, 0, size * 2, size * .55 * (1 if k > i else .06)), .15, 1.3
+        a.append(eye)
+        add(a, lambda k, x=x, y=y, size=size, i=i: (circle(x, y, size * .32 if k > i else .1), 1, 0))
     return a
 
 def symbiotic_bonding():
@@ -221,6 +231,6 @@ def symbiotic_bonding():
 SCENES = {"Shapeshifting": shapeshifting, "Elasticity": elasticity, "Size change": size_change,
           "Body substance change": body_substance_change, "Density control": density_control, "Intangibility": intangibility,
           "Invisibility": invisibility, "Duplication": duplication, "Body splitting": body_splitting, "Fusion": fusion,
-          "Hair control": hair_control, "Symbiotic bonding": symbiotic_bonding}
+          "Extra body parts": extra_body_parts, "Symbiotic bonding": symbiotic_bonding}
 
 build("Body Transformation", "transformation", COLORS[3], SCENES)

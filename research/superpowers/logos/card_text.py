@@ -44,7 +44,7 @@ Adhesion|pull|Cling to any surface. Walls and ceilings become floors.
 Matter eating|pull|Chew and digest anything at all, whether stone, steel or stranger things.
 Conditional empowerment|build|Grow stronger when a trigger is met, such as rage, pain, moonlight or victory.
 
-Shapeshifting|breathe|Take another form, along with its natural traits. Face, body and claws all follow.
+Shapeshifting|breathe|Become a copy of someone or something else and gain what that form can naturally do. Made for disguise and stealth.
 Elasticity|shake|Stretch, squash and spring back like rubber. Reach and bounce have few limits.
 Size change|breathe|Grow to tower over buildings or shrink to slip through a keyhole.
 Body substance change|flash|Turn your own body into another material, such as stone, metal or flame.
@@ -54,7 +54,7 @@ Invisibility|fade|Vanish from sight. Others look right through the user.
 Duplication|build|Split into several complete selves, each able to think and act.
 Body splitting|burst|Come apart on purpose and control every piece, then join up again.
 Fusion|pull|Merge two or more beings into one with the gifts of each.
-Hair control|ripple|Grow and move hair like extra limbs. It can grip, block or lash.
+Extra body parts|build|Grow parts your body never had, such as eyes, arms, wings or a tail, and use them as your own.
 Symbiotic bonding|beat|Host a living partner and share in its strength.
 
 Healing|build|Restore the health of others. Cuts close and sickness lifts.

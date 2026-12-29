@@ -81,7 +81,7 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 
 ## Body Transformation
 
-- **Shapeshifting**: take the form and natural traits of others (animal forms, claws, extra limbs, disguise)
+- **Shapeshifting**: become a copy of someone or something else (disguise, stealth, animal forms)
 - **Elasticity**: stretch and rebound like rubber
 - **Size change**: grow giant or shrink tiny
 - **Body substance change**: turn own body into a material or element (metal skin, stone body, fire form)
@@ -91,7 +91,7 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 - **Duplication**: split into several complete selves (cloning)
 - **Body splitting**: detach and control body parts (dispersing into a swarm)
 - **Fusion**: merge beings into one (chimeras)
-- **Hair control**: grow and move hair as a limb
+- **Extra body parts**: grow and control added parts (extra eyes, arms, wings, tails, moving hair)
 - **Symbiotic bonding**: gain power by hosting a living partner
 
 ## Life & Biology

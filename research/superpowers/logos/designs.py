@@ -102,7 +102,7 @@ POWERS = {
 "duplication": [circ(x,y,14) for x,y in ((0,-48),(34,-16),(52,30))] + [arc(x,y+34,22,-60,60) for x,y in ((0,-48),(34,-16),(52,30))] + [circ(x,y,6) for x,y in ((0,-48),(34,-16),(52,30))],
 "body-splitting": [arc(dx,dy,r,a,a+44) + [(dx,dy)] + [P(a,r,dx,dy)] for a,dx,dy in ((0,3,-16),(46,14,-12),(92,16,3),(138,6,16)) for r in (52,36)] + [circ(0,0,7)],
 "fusion": [arc(x,y,r,0,360) for y in (-30,30) for x,r in ((0,10),(0,20))] + [C(lambda t,k=k: (k*(sin(pi*t)**.5)*(1-.28*sin(pi*t)**8*0 - .25*(1-abs(2*t-1))**6), -k*1.55*cos(pi*t)),60) for k in (34,42,50)],
-"hair-control": [cub((i*3,-70),(20+i*13,-40-i*6),(-10+i*9,20),(i*14,72-i*i*1.4)) for i in R(6)] + [arc(0,-52,22,0,90)],
+"extra-body-parts": [cub((i*3,-70),(20+i*13,-40-i*6),(-10+i*9,20),(i*14,72-i*i*1.4)) for i in R(6)] + [arc(0,-52,22,0,90)],
 "symbiotic-bonding": [C(lambda t,k=k,s=s: (k*abs(sin(3*pi*t + s)), -72+144*t),90) for k in (34,) for s in (0,pi/2)] + [L((0,y),(34*abs(sin(3*pi*(y+72)/144)),y)) for y in R(-64,70,12)] + [ell(0,0,56,74)],
 # life
 "healing": [L((0,-s*3),(s,-s*3),(s,-s),(s*3,-s),(s*3,s),(s,s),(s,s*4.2),(0,s*4.2)) for s in (8,13,18)] + [circ(0,0,4), arc(0,-6,70,35,80)],
