@@ -23,35 +23,43 @@ def lightning():
     return a
 
 def magnetism():
-    pull = [0, .25, .6, .9, 1.0]
+    # nails, a ring and a cog fly to the magnet
+    pull = [0, .2, .5, .8, 1.0]
     a = []
     add(a, lambda k: (even([(34 * math.cos(math.pi * i / 30), 44 + 40 * math.sin(math.pi * i / 30)) for i in range(31)]
                            + [(-34, 6), (-16, 6)] + [(16 * math.cos(math.pi - math.pi * i / 30), 44 + 20 * math.sin(math.pi - math.pi * i / 30)) for i in range(31)]
                            + [(16, 6), (34, 6)]), .9, 0))
     each(a, [(-25,), (25,)], lambda k, x: (box(x, 0, 18, 6), .4, .8))
-    for r in (24, 40, 58, 76):                               # field lines arching from pole to pole
-        add(a, lambda k, r=r: (line(curve(lambda t: (-25 * math.cos(math.pi * t) * (1 + r / 60 * math.sin(math.pi * t)), -6 - r * math.sin(math.pi * t))), .9), min(1, .15 + pull[k]), 0))
-    for i in range(22):                                      # filings drawn onto the field
-        x, y = random.uniform(-88, 88), random.uniform(-90, -20)
-        u, r, spin = (i % 11 + .5) / 11, (24, 40, 58, 76)[i % 4], random.uniform(0, 180)
-        tx, ty = -25 * math.cos(math.pi * u) * (1 + r / 60 * math.sin(math.pi * u)), -6 - r * math.sin(math.pi * u)
-        add(a, lambda k, x=x, y=y, tx=tx, ty=ty, u=u, spin=spin:
-            (box(x + (tx - x) * pull[k], y + (ty - y) * pull[k], 9, 2.4, spin + (-90 + 180 * u - spin) * pull[k]), .95, 0))
+    at = lambda k, x, y, tx, ty: (x + (tx - x) * pull[k], y + (ty - y) * pull[k])
+    for x, y, tx, ty, spin in ((-78, -70, -30, -18, 60), (74, -62, 27, -20, -50), (-82, -10, -38, 6, 100)):      # nails
+        def nail(k, x=x, y=y, tx=tx, ty=ty, spin=spin):
+            cx, cy = at(k, x, y, tx, ty)
+            u = math.radians(spin * (1 - pull[k]) - 90)
+            c, s = math.cos(u), math.sin(u)
+            return even([(cx + px * c - py * s, cy + px * s + py * c) for px, py in ((-16, -2), (12, -2), (12, -7), (16, -7), (16, 7), (12, 7), (12, 2), (-16, 2), (-22, 0))]), 1, 0
+        a.append(nail)
+    add(a, lambda k: (circle(*at(k, 6, -84, 0, -34), 11), 0, 4))
+    add(a, lambda k: (even([(at(k, 78, 4, 40, 4)[0] + (13 if i % 2 else 9) * math.cos(TAU * i / 16 + k), at(k, 78, 4, 40, 4)[1] + (13 if i % 2 else 9) * math.sin(TAU * i / 16 + k)) for i in range(16)]), .5, 1.4))
+    for r in (26, 44, 62):
+        add(a, lambda k, r=r: (line(curve(lambda t: (-25 * math.cos(math.pi * t) * (1 + r / 60 * math.sin(math.pi * t)), -6 - r * math.sin(math.pi * t))), .8), .2 + .5 * pull[k], 0))
     return a
 
 def light():
-    a = []
-    prism = [(-2, -46), (38, 26), (-42, 26)]
-    add(a, lambda k: (even(prism), .12, 1.4))
-    add(a, lambda k: (even([(-2, -30), (24, 18), (-28, 18)]), .08, .6))
-    reach = [.05, .3, 1, 1, 1]
-    add(a, lambda k: (seg((-96, 18), (-96 + 76 * min(1, reach[k] * 3), -8 - (k - 2) * .6), 3), 1, 0))
-    for i in range(7):                                       # the fan of split light
-        end = (96, -30 + i * 14)
-        add(a, lambda k, end=end, i=i: (even([(18, -8), (18 + (end[0] - 18) * reach[k], -8 + (end[1] - 5 + (k % 2) * 3 + 8) * reach[k]),
-                                              (18 + (end[0] - 18) * reach[k], -8 + (end[1] + 5 + 8) * reach[k])]), 1 - i * .13, 0))
-    each(a, [(-70, -50), (-40, -72), (44, -62), (70, 58), (10, 62), (-60, 62)],
-         lambda k, x, y: (poly(x, y, 0.1 if k < 2 else 3 + (k + int(x)) % 3 * 2, 4), .8, 0))
+    # loose rays are bent at will and gathered into one hard beam
+    focus = [0, .15, .5, 1.0, 1.0]
+    a = [lambda k: (circle(-56, 0, [10, 17, 19, 21, 21][k]), 1, 0)]
+    for i in range(12):
+        u = i * TAU / 12
+        def ray(k, u=u):
+            start = (-56 + 24 * math.cos(u), 24 * math.sin(u))
+            loose = (-56 + 50 * math.cos(u), 50 * math.sin(u))
+            end = [loose[n] + ((64, 0)[n] - loose[n]) * focus[k] for n in (0, 1)]
+            mid = (-56 + 44 * math.cos(u), 44 * math.sin(u))
+            return line(curve(lambda t: tuple((1-t)**2 * start[n] + 2*t*(1-t) * mid[n] + t*t * end[n] for n in (0, 1))), 1.8 if k else 1), .85, 0
+        a.append(ray)
+    add(a, lambda k: (seg((64, 0), (64 + (34 if k >= 3 else 1), 0), 6), 1 if k >= 3 else 0, 0))
+    for r in (10, 19):
+        add(a, lambda k, r=r: (circle(64, 0, r if k >= 3 else 2), 0, 1.6 if k >= 3 else 0))
     return a
 
 def darkness():
@@ -95,24 +103,24 @@ def vibration():
     return a
 
 def radiation():
-    beat = [.9, 1.0, 1.1, 1.0, 1.08]
-    a = []
-    add(a, lambda k: (circle(0, 0, 11 * beat[k]), 1, 0))
-    for i in range(3):
-        u = -math.pi / 2 + i * TAU / 3
-        add(a, lambda k, u=u: (sector(0, 0, 18, 44 * beat[k], u - math.pi / 6, u + math.pi / 6), .85, 0))
-    each(a, [(52, .7), (64, .4)], lambda k, r, al: (circle(0, 0, r * beat[k]), 0, al))
-    for i in range(6):                                       # wave-like rays between the blades
-        u = -math.pi / 2 + i * TAU / 6 + TAU / 12
-        def ray(k, u=u):
-            far = [56, 68, 84, 94, 94][k]
-            f = lambda t: (((20 + (far - 20) * t) * math.cos(u) - 5 * math.sin(t * 4 * TAU - k * 2) * math.sin(u)),
-                           ((20 + (far - 20) * t) * math.sin(u) + 5 * math.sin(t * 4 * TAU - k * 2) * math.cos(u)))
-            return line(curve(f, 60), 1), .7 if k else 0, 0
+    # an unseen glow passes straight through a thick wall and changes what is behind it
+    far = [-34, -4, 26, 70, 92]
+    a = [lambda k: (circle(-62, 0, 14 + k % 2 * 3), 1, 0)]
+    for r in (22, 30):
+        add(a, lambda k, r=r: (circle(-62, 0, r + k % 2 * 4), 0, 1.2))
+    add(a, lambda k: (box(0, 0, 18, 136), .25, 1.6))
+    for y in (-46, -23, 0, 23, 46):
+        add(a, lambda k, y=y: (seg((-9, y), (9, y), .8), .8, 0))
+    for y in (-44, -15, 15, 44):
+        def ray(k, y=y):
+            f = lambda t: (-40 + (far[k] + 40) * t, y * (.4 + .9 * t) + 5 * math.sin(t * 22 - k * 2))
+            return line(curve(f, 70), 1.6), .9, 0
         a.append(ray)
-    for i in range(18):
-        u = i * 2.4
-        add(a, lambda k, u=u, i=i: (circle((30 + (k * 17 + i * 11) % 66) * math.cos(u), (30 + (k * 17 + i * 11) % 66) * math.sin(u), 1.2 + i % 3 * .7), .9 if k > 1 else 0, 0))
+    for i, (x, y) in enumerate(((48, -34), (66, 6), (46, 42))):           # round things come out warped
+        def thing(k, x=x, y=y, i=i):
+            warp = 0 if far[k] < x else .45
+            return even([(x + 13 * (1 + warp * math.sin(3 * u + i)) * math.cos(u), y + 13 * (1 + warp * math.sin(5 * u)) * math.sin(u)) for u in (TAU * j / 30 for j in range(30))]), .7 if warp else .15, 1.4
+        a.append(thing)
     return a
 
 def kinetic_control():
@@ -180,22 +188,25 @@ def explosion():
     return a
 
 def telekinesis():
-    lift = [0, 30, 70, 96, 86]
-    a = []
-    eye = lambda h: [(x, 66 - h * math.sin(math.pi * (x + 34) / 68)) for x in range(-34, 35, 4)]
-    open_ = [2, 14, 20, 20, 18]
-    add(a, lambda k: (even(eye(open_[k]) + [(x, 132 - y) for x, y in reversed(eye(open_[k]))][1:-1]), .08, 1.3))
-    add(a, lambda k: (circle(0, 66, min(11, open_[k] * .6)), .25, 1.2))
-    add(a, lambda k: (circle(0, 66, min(5, open_[k] * .3)), 1, 0))
-    things = [(-52, 22, 4, 0), (-16, 30, 6, 1), (20, 26, 3, 2), (56, 24, 5, 3)]
-    for x, size, sides, i in things:                         # things rise and turn
-        def thing(k, x=x, size=size, sides=sides, i=i):
-            y = 26 - lift[k] * (.7 + .14 * ((i * 3) % 4))
-            return poly(x, y, size * .62, sides, k * .5 * (1 if i % 2 else -1) + i), .35, 1.3
+    # a still head, and a cup, a book and a key float round it
+    lift = [0, 18, 46, 62, 56]
+    a = [lambda k: (head(-4, 40, .9), .9, .3)]
+    add(a, lambda k: (diamond(-4, 26, [2, 5, 8, 9, 9][k], 1.3), 1, 0))
+    shapes = (((-12, -10), (12, -10), (10, 12), (-10, 12)),                                   # cup
+              ((-17, -12), (0, -8), (17, -12), (17, 10), (0, 14), (-17, 10)),                 # book
+              ((-18, -3), (4, -3), (6, -9), (16, -9), (18, 0), (16, 9), (6, 9), (4, 3), (-8, 3), (-8, 9), (-13, 9), (-13, 3), (-18, 3)))  # key
+    for i, (x, pts) in enumerate(zip((-62, 6, 62), shapes)):
+        def place(k, x=x, i=i):
+            return x, 66 - lift[k] * (1.5, 2.2, 1.3)[i]
+        def thing(k, pts=pts, i=i, place=place):
+            x, y = place(k)
+            u = lift[k] / 120 * (1 if i % 2 else -1)
+            return even([(x + px * math.cos(u) - py * math.sin(u), y + px * math.sin(u) + py * math.cos(u)) for px, py in pts]), .45, 1.6
         a.append(thing)
-        add(a, lambda k, x=x, i=i: (seg((x * .25, 46), (x, 40 - lift[k] * (.7 + .14 * ((i * 3) % 4))), .6), .45 if k else 0, 0))
-    add(a, lambda k: (line([(-84, 42), (-38, 42)], 1.2), .6, 0))
-    add(a, lambda k: (line([(38, 42), (84, 42)], 1.2), .6, 0))
+        add(a, lambda k, place=place: (circle(*place(k), 24 if k else 2), 0, .7 if k else 0))
+        add(a, lambda k, place=place: (seg((-4, 26), (place(k)[0], place(k)[1] + 14), .5), .35 if k else 0, 0))
+    add(a, lambda k: (line([(-90, 80), (-40, 80)], 1.2), .6, 0))
+    add(a, lambda k: (line([(34, 80), (90, 80)], 1.2), .6, 0))
     return a
 
 def force_field():

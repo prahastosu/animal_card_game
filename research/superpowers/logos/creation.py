@@ -34,20 +34,23 @@ def transmutation():
     return a
 
 def erasure():
-    gone = [0, .2, .5, .8, 1.0]                              # a sweep, and nothing is left, not even a trace
-    a = []
-    for col in range(7):
-        for row in range(7):
-            x, y = -54 + col * 18, -54 + row * 18
-            if abs(col - 3) + abs(row - 3) <= 4:
-                left = lambda k, col=col: gone[k] * 9 > col + 1
-                add(a, lambda k, x=x, y=y, left=left: (box(x, y, .2 if left(k) else 15, .2 if left(k) else 15), 0 if left(k) else .75, 0))
-    add(a, lambda k: (box([-84, -48, -8, 40, 84][k], 0, 9, 150), .5 if 0 < k < 4 else 0, 1 if 0 < k < 4 else 0))
-    add(a, lambda k: (line([(-86, 76), (86, 76)], 1.2), .6, 0))
+    # one thing of three is wiped out of the world; the others never notice
+    gone = [0, .2, .55, 1.0, 1.0]
+    a = [lambda k: (poly(-60, 30, 24, 3, -math.pi / 2), .5, 1.6), lambda k: (box(60, 32, 38, 38), .5, 1.6)]
+    for row in range(9):
+        for col in range(5):
+            x, y = -20 + col * 10, -38 + row * 10
+            left = lambda k, row=row, col=col: gone[k] * 11 > row + col * .4 + .5
+            add(a, lambda k, x=x, y=y, left=left: (box(x, y, .2 if left(k) else 10.6, .2 if left(k) else 10.6), 0 if left(k) else .75, 0))
+    for i in range(28):                                               # the dashed space where it was
+        u = i * TAU / 28
+        add(a, lambda k, u=u: (seg((31 * math.cos(u), 2 + 52 * math.sin(u)), (31 * math.cos(u + .12), 2 + 52 * math.sin(u + .12)), 1.6), .8 if k >= 3 else 0, 0))
+    add(a, lambda k: (line([(-90, 56), (90, 56)], 1.4), .8, 0))
+    add(a, lambda k: (box(0, -50 + 96 * gone[k], 78, 7), .9 if 0 < k < 3 else 0, 0))
     return a
 
 def decay():
-    rot = [0, .18, .45, .75, 1.0]                            # a column crumbles to a heap
+    rot = [0, .14, .3, .46, .6]                            # a column rots from the top and is left a crumbling stump
     a = []
     for row in range(8):
         for col in range(3):

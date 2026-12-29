@@ -34,17 +34,27 @@ def omniscience():
     return a
 
 def matter_manipulation():
-    cube = [(x * 22 - 33, y * 22 - 33) for y in range(4) for x in range(4)]
-    ball = [(0, 0)] * 0 + [(r * math.cos(i * TAU / n), r * math.sin(i * TAU / n)) for n, r in ((4, 16), (12, 52)) for i in range(n)]
-    heap = [(-78 + i * 26, 60) for i in range(7)] + [(-65 + i * 26, 37) for i in range(6)] + [(-26 + i * 26, 14) for i in range(3)]
-    line_ = [(72 * math.cos(i * TAU / 16), 72 * math.sin(i * TAU / 16)) for i in range(16)]
-    shapes = [cube, ball, heap, line_, cube]                 # the same particles, rebuilt as anything
+    # the same grains become a house, a tree, a key, a cup
+    def spread(pts, n=36):
+        ends = list(zip(pts, pts[1:]))
+        sizes = [math.dist(p, q) for p, q in ends]
+        out = []
+        for i in range(n):
+            d = (i + .5) * sum(sizes) / n
+            for (p, q), s in zip(ends, sizes):
+                if d <= s:
+                    out.append((p[0] + (q[0] - p[0]) * d / s, p[1] + (q[1] - p[1]) * d / s))
+                    break
+                d -= s
+        return out
+    heap = [(-72 + (i % 9) * 18 + (i // 9) * 9, 62 - (i // 9) * 17) for i in range(36)]
+    house = spread([(-48, 62), (-48, -8), (-64, -8), (0, -68), (64, -8), (48, -8), (48, 62), (12, 62), (12, 22), (-12, 22), (-12, 62), (-48, 62)])
+    tree = spread([(-8, 70), (-8, 28), (-52, 28), (-24, -6), (-42, -6), (0, -72), (42, -6), (24, -6), (52, 28), (8, 28), (8, 70), (-8, 70)])
+    key = spread([(-20, -4), (60, -4), (60, 26), (46, 26), (46, 10), (34, 10), (34, 22), (20, 22), (20, 10), (-20, 10), (-34, 28), (-60, 28), (-74, 3), (-60, -22), (-34, -22), (-20, -4)])
+    shapes = [heap, house, tree, key, house]
     a = []
-    for i in range(16):
-        add(a, lambda k, i=i: (circle(*shapes[k][i], 9 if k != 3 else 6), .3 + (i % 3) * .3, .9))
-    for i in range(16):
-        j = (i + 1) % 16
-        add(a, lambda k, i=i, j=j: (seg(shapes[k][i], shapes[k][j], .6), .4 if k == 3 else 0, 0))
+    for i in range(36):
+        add(a, lambda k, i=i: (circle(*shapes[k][i], 6.5), .35 + (i % 3) * .3, .9))
     return a
 
 def energy_manipulation():
@@ -107,35 +117,39 @@ def space_manipulation():
     return a
 
 def psionics():
-    lift = [0, 14, 40, 56, 50]                               # one mind, every mental art at once
-    a = [lambda k: (head(-4, 34, 1.05), .85, .3)]
-    for r in (8, 17, 27):
-        add(a, lambda k, r=r: (circle(-6, 18, r + (k % 3) * 2), 0, 1.3 if k else .4))
-    add(a, lambda k: (diamond(-6, 18, 6, 1.3), 1, 0))
-    for i, (x, sides) in enumerate(((-66, 4), (-32, 3), (28, 5), (66, 6))):    # things rise round it
-        add(a, lambda k, x=x, sides=sides, i=i: (poly(x, 42 - lift[k] * (1.2 + (i % 2) * .7), 11, sides, k * .6 + i), .4, 1.2))
-    for side in (-1, 1):
-        for n in range(3):
-            add(a, lambda k, side=side, n=n: (sector(-6, 14, 56 + n * 14, 58 + n * 14, (0 if side > 0 else math.pi) - .45, (0 if side > 0 else math.pi) + .45), (1 - n * .25) if k > n else 0, 0))
+    # one mind reads another, lifts things, sees afar and shields itself
+    on = [0, 1, 2, 3, 4]
+    a = [lambda k: (head(-4, 40, .85), .9, .3)]
+    add(a, lambda k: (diamond(-6, 26, 7, 1.3), 1, 0))
+    add(a, lambda k: (head(70, 4, .42, -1) if on[k] >= 1 else circle(70, 4, .2), .85 if on[k] >= 1 else 0, .3 if on[k] >= 1 else 0))     # reads another
+    for n in (1, 2, 3):
+        add(a, lambda k, n=n: (sector(-6, 26, 20 + n * 11, 22 + n * 11, -.75, .15) if on[k] >= 1 else circle(-6, 26, .2), .9 if on[k] >= 1 else 0, 0))
+    for i, (x, sides) in enumerate(((-72, 4), (-54, 3))):            # lifts things
+        add(a, lambda k, x=x, sides=sides, i=i: (poly(x, 62 - min(k, 3) * (20 + i * 12), 12, sides, k * .5), .5 if on[k] >= 2 else .2, 1.4))
+    add(a, lambda k: (lens(-24, -66, 0, 40, 14 if on[k] >= 3 else .3), .15 if on[k] >= 3 else 0, 1.6 if on[k] >= 3 else 0))       # sees afar
+    add(a, lambda k: (circle(-4, -66, 6 if on[k] >= 3 else .2), 1, 0))
+    add(a, lambda k: (circle(-4, 14, 90 if on[k] >= 4 else 4), 0, 2 if on[k] >= 4 else 0))   # shields itself
     return a
 
 def magic():
-    drawn = [0, .3, .65, 1.0, 1.0]                           # a wand draws a sign, and it answers
-    pts = [(56 * math.cos(-math.pi / 2 + i * 6 * math.pi / 7), -14 + 56 * math.sin(-math.pi / 2 + i * 6 * math.pi / 7)) for i in range(8)]
+    # a wand traces a star in a circle, throwing sparks, and the sign wakes
+    drawn = [.2, .45, .75, 1.0, 1.0]
+    pts = [(52 * math.cos(-math.pi / 2 + i * 4 * math.pi / 5), -18 + 52 * math.sin(-math.pi / 2 + i * 4 * math.pi / 5)) for i in range(6)]
     def tip(k):
-        t = drawn[k] * 7
-        i = min(6, int(t))
-        f = t - i
-        return (pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f)
-    a = [lambda k: (circle(0, -14, 66), .1 if k >= 3 else 0, 1.4 if k >= 3 else 0)]
-    for i in range(7):
-        add(a, lambda k, i=i: (seg(pts[i], pts[i + 1], 1.3) if drawn[k] * 7 > i + .5 else circle(*pts[i], .2), 1 if drawn[k] * 7 > i + .5 else 0, 0))
-    add(a, lambda k: (seg(tip(k), (tip(k)[0] * .3 + 44, tip(k)[1] * .3 + 72), 3), 1, 0))
-    add(a, lambda k: (poly(*tip(k), 6, 4, 0), 1, 0))
+        t = drawn[k] * 5
+        i = min(4, int(t))
+        return tuple(pts[i][n] + (pts[i + 1][n] - pts[i][n]) * (t - i) for n in (0, 1))
+    a = [lambda k: (circle(0, -18, 64), .12 if k >= 3 else .03, 2)]
+    for i in range(5):
+        add(a, lambda k, i=i: (seg(pts[i], pts[i + 1], 2.6), 1 if drawn[k] * 5 >= i + 1 else .18, 0))
+    add(a, lambda k: (seg(tip(k), (tip(k)[0] * .4 + 46, tip(k)[1] * .4 + 76), 7), 1, 0))
+    add(a, lambda k: (diamond(*tip(k), 11, 1.3), 1, 0))
+    for i in range(10):
+        u = i * 2.4
+        add(a, lambda k, u=u, i=i: (diamond(tip(k)[0] + (14 + i * 3) * math.cos(u + k), tip(k)[1] + (14 + i * 3) * math.sin(u + k), 2.5 + i % 3 if k < 3 else .2, 1.8), .9 if k < 3 else 0, 0))
     for i in range(14):
         u = i * TAU / 14
-        add(a, lambda k, u=u, i=i: (diamond((74 + i % 2 * 12) * math.cos(u), -14 + (74 + i % 2 * 12) * math.sin(u), 4 + i % 3 if k >= 3 else .2, 1.7), .9, 0))
-    add(a, lambda k: (diamond(0, -14, 15 if k == 4 else .2, 1.4), 1, 0))
+        add(a, lambda k, u=u, i=i: (diamond((78 + i % 2 * 10) * math.cos(u), -18 + (78 + i % 2 * 10) * math.sin(u), 4 + i % 3 if k >= 3 else .2, 1.7), .9, 0))
     return a
 
 def concept_manipulation():
@@ -157,23 +171,17 @@ def concept_manipulation():
     return a
 
 def power_creation():
-    made = [0, .2, .55, 1.0, 1.0]                            # something with no name yet is forged and joins the others
+    # out of loose sparks a power nobody has seen is forged, big and bright
+    made = [.25, .45, .75, 1.0, 1.08]
     a = []
-    old = [(-66, 3), (-33, 4), (0, 20), (33, 6)]
-    for x, sides in old:
-        add(a, lambda k, x=x, sides=sides: (poly(x, 62, 13, sides, -math.pi / 2), .25, 1.2))
-    add(a, lambda k: (circle(66, 62, 15), 0, 1 if k < 4 else 0))
-    spot = lambda k: (66, 62) if k == 4 else (0, -24)
-    size = lambda k: .26 if k == 4 else max(.04, made[k])
-    for r, inner, n, al, turn in ((50, .72, 9, .15, 0), (34, .45, 5, .5, .6), (16, .5, 3, 1, 0)):
-        add(a, lambda k, r=r, inner=inner, n=n, al=al, turn=turn: (even([(spot(k)[0] + size(k) * (r if i % 2 == 0 else r * inner) * math.cos(turn + i * math.pi / n + k * .3),
-                                                                          spot(k)[1] + size(k) * (r if i % 2 == 0 else r * inner) * math.sin(turn + i * math.pi / n + k * .3)) for i in range(n * 2)]), al if k else 0, 1.2 if al < 1 and k else 0))
-    for i in range(20):
+    for r, inner, n, al, turn in ((60, .72, 9, .15, 0), (42, .45, 5, .5, .6), (20, .5, 3, 1, 0)):
+        add(a, lambda k, r=r, inner=inner, n=n, al=al, turn=turn: (even([(made[k] * (r if i % 2 == 0 else r * inner) * math.cos(turn + i * math.pi / n + k * .3),
+                                                                          -12 + made[k] * (r if i % 2 == 0 else r * inner) * math.sin(turn + i * math.pi / n + k * .3)) for i in range(n * 2)]), al, 1.4 if al < 1 else 0))
+    for i in range(24):
         u = i * 2.4
-        def fleck(k, u=u, i=i):
-            r = [88, 68, 46, 62, 70][k] - i % 3 * 7
-            return diamond(r * math.cos(u + k * .8), -24 + r * .8 * math.sin(u + k * .8), 2 + i % 3 if k < 4 else .2, 1.6), .9 if 0 < k < 4 else 0, 0
-        a.append(fleck)
+        add(a, lambda k, u=u, i=i: (diamond(([90, 72, 56, 76, 82][k] - i % 3 * 5) * math.cos(u + k * .8), -12 + ([90, 72, 56, 76, 82][k] - i % 3 * 5) * math.sin(u + k * .8), 2 + i % 3, 1.6), .9, 0))
+    for x, sides in ((-60, 3), (-20, 4), (20, 20), (60, 6)):         # the old, ordinary ones
+        add(a, lambda k, x=x, sides=sides: (poly(x, 84, 10, sides, -math.pi / 2), .2, 1.2))
     return a
 
 SCENES = {"Reality warping": reality_warping, "Omniscience": omniscience, "Matter manipulation": matter_manipulation,

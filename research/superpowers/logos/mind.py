@@ -83,21 +83,24 @@ def dream_control():
     return a
 
 def sleep():
-    open_ = [20, 14, 7, 1, 1]                                # the eye grows heavy and shuts
+    # eyes close, the moon comes up, stars come out
+    open_ = [20, 14, 7, 1, 1]
+    up = [0, .3, .65, 1.0, 1.0]
     a = []
-    lid = lambda h: [(x, 6 - h * (1 - (x / 56) ** 2)) for x in range(-56, 57, 7)]
-    add(a, lambda k: (even(lid(open_[k]) + [(x, 12 - y) for x, y in reversed(lid(open_[k]))][1:-1]), .1, 1.6))
-    add(a, lambda k: (circle(0, 6, min(14, open_[k] * .75)), 1 if open_[k] > 2 else 0, 0))
-    add(a, lambda k: (line([(x, 6 + max(3, open_[k]) * (1 - (x / 56) ** 2)) for x in range(-56, 57, 7)], 2.4), 1, 0))
-    for x in (-36, -18, 0, 18, 36):
-        add(a, lambda k, x=x: (seg((x, 9 + max(3, open_[k]) * (1 - (x / 56) ** 2)), (x * 1.22, 22 + max(3, open_[k]) * (1 - (x / 56) ** 2)), 1.2), .9 if k >= 2 else 0, 0))
-    for n, (x, y, s) in enumerate(((22, -34, 8), (40, -56, 11), (62, -80, 15))):
-        add(a, lambda k, x=x, y=y, s=s, n=n: (line([(x - s, y - s), (x + s, y - s), (x - s, y + s), (x + s, y + s)], 2.4), 1 if k > n + 1 else 0, 0))
-    for i in range(12):
-        x = -86 + (i * 41) % 90
-        add(a, lambda k, x=x, i=i: (circle(x, -84 + (i * 29) % 60, 1 + i % 3 if k >= 3 else .1), .7, 0))
-    for y in (62, 76):
-        add(a, lambda k, y=y: (line(curve(lambda t: (-84 + 168 * t, y + (7 - k * 1.4) * math.sin(t * 5 * math.pi + k + y)), 70), 1), .5, 0))
+    for side in (-1, 1):
+        x0 = side * 34
+        lid = lambda h, x0=x0: [(x0 + x, 34 - h * (1 - (x / 24) ** 2)) for x in range(-24, 25, 4)]
+        add(a, lambda k, lid=lid: (even(lid(open_[k]) + [(x, 68 - y) for x, y in reversed(lid(open_[k]))][1:-1]), .1, 1.4))
+        add(a, lambda k, x0=x0: (circle(x0, 34, min(9, open_[k] * .6)), 1 if open_[k] > 2 else 0, 0))
+        add(a, lambda k, x0=x0: (line([(x0 + x, 34 + max(3, open_[k]) * (1 - (x / 24) ** 2)) for x in range(-24, 25, 4)], 2.6), 1, 0))
+        for dx in (-12, 0, 12):
+            add(a, lambda k, x0=x0, dx=dx: (seg((x0 + dx, 37 + max(3, open_[k]) * .8), (x0 + dx * 1.3, 48 + max(3, open_[k]) * .8), 1.4), .9 if k >= 2 else 0, 0))
+    moon = lambda y: even([(24 * math.cos(u), y + 24 * math.sin(u)) for u in (math.pi / 3 + i * (4 * math.pi / 3) / 20 for i in range(21))]
+                          + [(20 + 21 * math.cos(u), y + 21 * math.sin(u)) for u in (math.radians(262 - i * 164 / 12) for i in range(13))])
+    add(a, lambda k: (moon(4 - 56 * up[k]), up[k], 0))
+    for x, y, r in ((-68, -52, 7), (-44, -80, 5), (58, -70, 8), (72, -30, 5), (-72, -12, 4)):
+        add(a, lambda k, x=x, y=y, r=r: (diamond(x, y, r if k >= 2 else .2, 1.8), 1, 0))
+    add(a, lambda k: (line(curve(lambda t: (-84 + 168 * t, 76 + (7 - k * 1.4) * math.sin(t * 5 * math.pi + k)), 70), 1.2), .6, 0))
     return a
 
 def mind_breaking():
@@ -151,19 +154,19 @@ def intellect_change():
     return a
 
 def imperceptibility():
-    fade = [1.0, .65, .3, .08, 0]                            # they stop noticing: the gaze slides past
-    a = [lambda k: (head(0, 8, .9), fade[k] * .9, .3 * fade[k])]
+    # someone stands in plain sight, and every gaze bends away from them
+    bend = [0, .3, .7, 1.0, 1.0]
+    a = [lambda k: (person(0, 14, 34), .9 - .65 * bend[k], 1.4)]
     for side in (-1, 1):
-        for y in (-44, 44):
-            look = [0, .2, .5, .8, 1.0]
-            def eye(k, side=side, y=y):
-                return lens(side * 72 - 14, y, 0, 28, 9), .12, 1.2
-            a.append(eye)
-            add(a, lambda k, side=side, y=y, look=look: (circle(side * 72 + side * look[k] * 6, y - math.copysign(look[k] * 3, -y), 4), 1, 0))
-            add(a, lambda k, side=side, y=y: (seg((side * 54, y * .82), (side * 30, y * .4), .7), fade[k] * .8, 0))
-    for i in range(30):
-        u = i * 2.4
-        add(a, lambda k, u=u, i=i: (circle(34 * math.cos(u) * (1 + k * .12), 8 + 44 * math.sin(u) * (1 + k * .12), 1.4 if 0 < k < 4 else .1), .7 * (1 - fade[k] * .5), 0))
+        for y in (-46, 50):
+            add(a, lambda k, side=side, y=y: (lens(side * 74 - 15, y, 0, 30, 11), .12, 1.4))
+            add(a, lambda k, side=side, y=y: (circle(side * 74 - side * 5 * (1 - bend[k]), y + (-4 if y > 0 else 4) * (1 - bend[k]) + (6 if y > 0 else -6) * bend[k], 5), 1, 0))
+            def gaze(k, side=side, y=y):
+                start, up = (side * 58, y * .92), -1 if y < 0 else 1
+                end = (side * (14 - 2 * bend[k]) * (1 - bend[k]) - side * 58 * bend[k], y * .2 * (1 - bend[k]) + up * 74 * bend[k])
+                mid = (side * 30 * (1 - bend[k]) + side * 6 * bend[k], y * .6 * (1 - bend[k]) + up * 78 * bend[k])
+                return line(curve(lambda t: tuple((1-t)**2 * start[n] + 2*t*(1-t) * mid[n] + t*t * end[n] for n in (0, 1))), 1.2), .8, 0
+            a.append(gaze)
     return a
 
 SCENES = {"Telepathy": telepathy, "Mind control": mind_control, "Memory change": memory_change, "Emotion control": emotion_control,

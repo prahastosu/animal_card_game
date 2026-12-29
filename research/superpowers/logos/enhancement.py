@@ -8,19 +8,19 @@ def arrow(x, y, u, size=1.0):
                  for px, py in ((0, 0), (-13, -7), (-10, -1.5), (-34, -1.5), (-34, 1.5), (-10, 1.5), (-13, 7))])
 
 def super_strength():
-    lift = [0, 0, 58, 96, 0]
-    bend = [0, 14, 12, 2, -5]
-    y = lambda k: 58 - lift[k]
-    bar = lambda t, k: (-84 + 168 * t, y(k) + bend[k] * (abs(2 * t - 1) ** 2 - .35))
-    a = [lambda k: (line(curve(lambda t: bar(t, k)), 4), 1, 0)]
+    # one small figure lifts a whole mountain
+    lift = [0, 4, 30, 50, 48]
+    a = []
+    add(a, lambda k: (even([(-86, 26 - lift[k]), (-48, -10 - lift[k]), (-30, 0 - lift[k]), (2, -40 - lift[k]), (26, -10 - lift[k]), (46, -22 - lift[k]), (86, 26 - lift[k]),
+                            (40, 34 - lift[k]), (0, 28 - lift[k]), (-42, 36 - lift[k])]), .45, 2))
+    add(a, lambda k: (person(0, 62, 22), .95, 0))
     for side in (-1, 1):
-        for off, w, h, al in ((62, 14, 62, .85), (76, 9, 46, .5), (87, 5, 28, 1)):
-            add(a, lambda k, side=side, off=off, w=w, h=h, al=al: (box(side * off, y(k) + bend[k] * .5, w, h), al, 0))
-    add(a, lambda k: (line([(-92, 90), (92, 90)], 1.6), .9, 0))
-    for i, x in enumerate((-78, -60, -34, 34, 60, 78)):      # the floor gives way when it lands
-        add(a, lambda k, x=x, i=i: (line([(x, 91), (x + 5, 97 + i % 3 * 3), (x - 3, 104)], 1), .9 if k == 4 else 0, 0))
-    for x in (-24, 0, 24):
-        add(a, lambda k, x=x: (seg((x, y(k) + 14), (x, y(k) + 14 + [1, 8, 30, 40, 1][k]), 1.2), .5 if k in (1, 2, 3) else 0, 0))
+        add(a, lambda k, side=side: (seg((side * 16, 66), (side * 24, 30 - lift[k]), 5), 1, 0))
+    add(a, lambda k: (line([(-90, 86), (90, 86)], 2), .9, 0))
+    for i, x in enumerate((-58, -36, 36, 58)):                        # the ground cracks
+        add(a, lambda k, x=x: (line([(x, 87), (x + 6, 95), (x - 2, 104)], 1.2), .9 if k >= 2 else 0, 0))
+    for i, x in enumerate((-60, -20, 30, 66)):                        # rocks shake loose
+        add(a, lambda k, x=x, i=i: (poly(x, 36 - lift[k] + (k * 13 + i * 7) % 30, 4.5 if k >= 2 else .2, 5, i + k), .8, 0))
     return a
 
 def super_speed():
@@ -53,18 +53,17 @@ def invulnerability():
     return a
 
 def stamina():
-    loop = lambda t: (76 * math.sin(TAU * t), -22 + 34 * math.sin(2 * TAU * t))
-    a = [lambda k: (line(curve(loop, 80), 2), .5, 0)]
-    for i in range(3):                                       # runners that never slow
-        for n in range(4):
-            add(a, lambda k, i=i, n=n: (circle(*loop((i / 3 + k * .19 - n * .028) % 1), 7 - n * 1.6), 1 - n * .24, 0))
-    def beat(k):
-        pts = []
-        for j in range(-90, 91, 3):
-            d = ((j + 90 - k * 36) % 60) - 30
-            pts.append((j, 62 - (26 if abs(d) < 2 else -12 if 2 <= d < 6 else 6 if -9 < d < -4 else 0)))
-        return line(pts, 1.4), .9, 0
-    a.append(beat)
+    # four start together; three tire and stop, one never does
+    a = []
+    lanes = (-54, -18, 18, 54)
+    where = ([0, 40, 68, 80, 84], [0, 36, 56, 62, 62], [0, 30, 40, 42, 42], [0, 44, 90, 134, 178])
+    for n, (y, run) in enumerate(zip(lanes, (where[0], where[1], where[3], where[2]))):
+        add(a, lambda k, y=y: (line([(-80, y + 13), (80, y + 13)], .8), .5, 0))
+        x = lambda k, run=run: -70 + run[k] % 150
+        tired = lambda k, n=n: 0 if n == 2 else max(0, k - 1) / 3
+        add(a, lambda k, x=x, y=y, tired=tired, n=n: (circle(x(k), y + tired(k) * 5, 10, 10 - tired(k) * 5), 1 if n == 2 else .7 - tired(k) * .5, 1.2))
+        for t in (1, 2, 3):
+            add(a, lambda k, x=x, y=y, t=t, n=n: (seg((x(k) - 12 - t * 9, y - 6 + t * 4), (x(k) - 12 - t * 9 - 7, y - 6 + t * 4), 1.6), .9 if n == 2 and k else 0, 0))
     return a
 
 def agility():
@@ -115,19 +114,19 @@ def immortality():
     return a
 
 def self_sustenance():
-    a = [lambda k: (circle(0, 0, [20, 23, 20, 23, 20][k]), 1, 0), lambda k: (circle(0, 0, 34), .15, 1)]
-    for i in range(3):                                       # a cycle that feeds itself
-        u = i * TAU / 3
-        add(a, lambda k, u=u: (sector(0, 0, 55, 63, u + k * .5, u + k * .5 + 1.65), .85, 0))
-        def head(k, u=u):
-            v = u + k * .5 + 1.65
-            at = lambda r, w: (r * math.cos(w), r * math.sin(w))
-            return even([at(48, v), at(70, v), at(59, v + .28)]), 1, 0
-        a.append(head)
-    add(a, lambda k: (circle(0, 0, 84), 0, .7))
-    for i in range(12):
-        u = i * TAU / 12
-        add(a, lambda k, u=u, i=i: (circle(43 * math.cos(u - k * .4), 43 * math.sin(u - k * .4), 2 + (i + k) % 3 * .8), .7, 0))
+    # food, water and air drift past unneeded; the light within never dims
+    a = [lambda k: (person(0, 16, 46), .12, 1.8)]
+    add(a, lambda k: (circle(0, 28, 13 + k % 2 * 2), 1, 0))
+    for i in range(8):
+        u = i * TAU / 8
+        add(a, lambda k, u=u: (seg((18 * math.cos(u), 28 + 18 * math.sin(u)), ((24 + k % 2 * 4) * math.cos(u), 28 + (24 + k % 2 * 4) * math.sin(u)), 1.6), 1, 0))
+    drift = [0, 4, 10, 18, 26]
+    things = (lambda x, y: even([(x, y - 14), (x + 11, y + 2), (x, y + 10), (x - 11, y + 2)]),          # water
+              lambda x, y: circle(x, y, 12, 11),                                                        # food
+              lambda x, y: line([(x - 14, y), (x - 6, y - 5), (x + 2, y), (x + 10, y - 5), (x + 16, y - 2)], 3))   # air
+    for (x, y, side), make in zip(((-68, -40, -1), (66, -30, 1), (-66, 34, -1)), things):
+        add(a, lambda k, x=x, y=y, side=side, make=make: (make(x + side * drift[k], y - drift[k] * .4), .55 - k * .08, 1.2))
+        add(a, lambda k, x=x, y=y, side=side: (seg((x + side * drift[k] - 15, y - drift[k] * .4 - 15), (x + side * drift[k] + 15, y - drift[k] * .4 + 15), 2), .9 if k >= 1 else 0, 0))
     return a
 
 def environmental_adaptation():

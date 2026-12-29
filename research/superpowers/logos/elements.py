@@ -3,39 +3,38 @@ from engine import *
 
 # ---- scenes ----------------------------------------------------------------
 def cold():
-    grow = [.2, .55, .85, 1.0, 1.04]
-    a = []
+    # the mercury drops, and ice grows up round everything
+    level = [-44, -20, 4, 28, 40]
+    ice = [0, .3, .65, 1.0, 1.0]
+    a = [lambda k: (even([(-60, -68), (-52, -76), (-40, -76), (-32, -68), (-32, 36), (-24, 52), (-28, 68), (-46, 76), (-64, 68), (-68, 52), (-60, 36)]), .06, 1.8)]
+    add(a, lambda k: (box(-46, (level[k] + 56) / 2, 10, 56 - level[k]), 1, 0))
+    add(a, lambda k: (circle(-46, 58, 13), 1, 0))
+    for y in (-52, -28, -4, 20):
+        add(a, lambda k, y=y: (seg((-30, y), (-18, y), 1.4), .8, 0))
+    for i, (x, h) in enumerate(((0, 46), (18, 78), (38, 58), (58, 96), (78, 40))):
+        add(a, lambda k, x=x, h=h: (even([(x - 11, 76), (x - 4, 76 - h * ice[k] * .7), (x, 76 - max(.5, h * ice[k])), (x + 6, 76 - h * ice[k] * .6), (x + 11, 76)]), .3, 1.2 if k else 0))
     for i in range(6):
-        ang = i * TAU / 6 - math.pi / 2
-        at = lambda d, u=ang: (d * math.cos(u), d * math.sin(u))
-        add(a, lambda k, at=at: (seg(at(8), at(90 * grow[k]), 2.2), 1, 0))
-        for d, length in ((32, 26), (54, 20), (72, 12)):
-            for turn in (-.9, .9):
-                add(a, lambda k, at=at, d=d, length=length, turn=turn, u=ang:
-                    (lens(*at(d * grow[k]), u + turn, length * max(grow[k] - .15, .02), 2.4), .55, .6))
-        add(a, lambda k, at=at: (poly(*at(94 * grow[k]), 1 + 4 * grow[k], 6), 0, 1))
-    add(a, lambda k: (poly(0, 0, 8 + 8 * grow[k], 6, math.pi / 6), .2, 1.2))
-    for i in range(10):
-        x, y = random.uniform(-90, 90), random.uniform(-90, 60)
-        add(a, lambda k, x=x, y=y: (diamond(x, y + k * 7, 2 + (k % 2), 1.6), .8, 0))
+        u = i * TAU / 6 - math.pi / 2
+        add(a, lambda k, u=u: (seg((42, -50), (42 + max(1, 30 * ice[k]) * math.cos(u), -50 + max(1, 30 * ice[k]) * math.sin(u)), 2), 1 if k else 0, 0))
+        add(a, lambda k, u=u: (lens(42 + 14 * ice[k] * math.cos(u), -50 + 14 * ice[k] * math.sin(u), u + .8, 12 * max(.02, ice[k]), 2.2), .6 if k else 0, 0))
+    add(a, lambda k: (line([(-84, 77), (90, 77)], 1.4), .8, 0))
     return a
 
 def water():
+    # water pulled up out of the pool into a great curling wave
+    rise = [8, 40, 82, 104, 92]
     a = []
-    drop = [(-66, 11), (6, 11), (52, 2), (52, .2), (-70, 6)]
-    add(a, lambda k: (flame(0, drop[k][0] + drop[k][1], drop[k][1] * 2, drop[k][1] * 3.4), 1, 0))
-    for j in range(5):                                       # ripples spreading on the surface
-        def ripple(k, j=j):
-            r = max(0, (k - 1) * 30 - j * 17)
-            return circle(0, 56, max(r, .5), max(r * .26, .2)), 0, 1.5 - r / 90 if r else 0
-        a.append(ripple)
-    for x, h in ((-30, 34), (-14, 56), (14, 50), (32, 30), (-46, 16), (48, 18)):
-        def splash(k, x=x, h=h):
-            r, y = (3.6, 56 - h) if k == 2 else (2.2, 56 - h * .45) if k == 3 else (.1, 56)
-            return circle(x * (1 + (k == 3) * .5), y, r), 1, 0
-        a.append(splash)
-    for row, alpha in ((74, .7), (84, .45), (94, .25)):
-        add(a, lambda k, row=row, alpha=alpha: (line(curve(lambda t: (-90 + 180 * t, row + 4 * math.sin(t * 3 * TAU + k * 1.3 + row))), 1.4), alpha, 0))
+    for n, (al, w) in enumerate(((.35, 1.4), (.6, 1.2), (.9, 1))):
+        def wave(k, n=n, al=al, w=w):
+            h = rise[k] * (1 - n * .2)
+            pts = [(-88, 62), (-60, 62 - h * .2), (-30, 62 - h * .7), (0, 62 - h), (30, 62 - h * .95), (48, 62 - h * .72),
+                   (42, 62 - h * .55), (28, 62 - h * .62), (22, 62 - h * .72), (8, 62 - h * .66), (0, 62 - h * .4), (14, 62 - h * .12), (50, 62), (88, 62)]
+            return even(pts), al, w
+        a.append(wave)
+    for i, (x, y) in enumerate(((58, -26), (68, -4), (56, 14), (72, 30), (44, -40), (66, 48))):
+        add(a, lambda k, x=x, y=y, i=i: (flame(x + k * 2, y + (k + i) % 3 * 5, 7, 11) if k >= 2 else circle(x, 60, .2), 1, 0))
+    for row, al in ((72, .7), (84, .4)):
+        add(a, lambda k, row=row, al=al: (line(curve(lambda t: (-90 + 180 * t, row + 4 * math.sin(t * 3 * TAU + k * 1.3 + row))), 1.4), al, 0))
     return a
 
 def air():
@@ -67,26 +66,25 @@ def earth():
     return a
 
 def metal():
+    # liquid metal: a puddle stands up, hardens into a cog, then draws out into a blade
     a = []
-    def blade(k):                                            # a bead of metal drawn out into a blade
-        half = [24, 14, 11, 11, 11][k]
-        top = [-24, -58, -92, -92, -92][k]
-        low = [24, 30, 28, 28, 28][k]
-        return even([(0, top), (half, top + (low - top) * [.5, .3, .16, .16, .16][k]), (half * .72, low), (-half * .72, low), (-half, top + (low - top) * [.5, .3, .16, .16, .16][k])]), 1, 0
-    a.append(blade)
-    add(a, lambda k: (seg((0, [0, -40, -76, -76, -76][k]), (0, [1, 24, 22, 22, 22][k]), 1.2) , 0 if k < 2 else .9, 0))
-    add(a, lambda k: (box(0, 33, [8, 24, 58, 58, 58][k], 7), 1, 0))
-    add(a, lambda k: (box(0, [20, 46, 54, 54, 54][k], 8, [4, 16, 32, 32, 32][k]), .75, 0))
-    add(a, lambda k: (diamond(0, [22, 58, 77, 77, 77][k], [2, 6, 9, 9, 9][k]), 1, 0))
-    add(a, lambda k: (diamond(13, -50, [.1, .1, .1, 11, 3][k], 1.9), 1, 0))        # the glint
-    for i in range(10):
-        ang = i * TAU / 10
-        def shard(k, ang=ang):
-            u, r = ang + k * .5, [58, 62, 70, 74, 78][k]
-            return lens(r * math.cos(u), r * math.sin(u), u + math.pi / 2, [20, 16, 12, 12, 12][k], 3), .45, .7
-        a.append(shard)
-    for r in (64, 84):
-        add(a, lambda k, r=r: (circle(0, 0, r), 0, .5 if k else .1))
+    def body(k):
+        if k == 0:
+            pts = [(62 * math.cos(u), 58 + 14 * math.sin(u)) for u in (TAU * i / 48 for i in range(48))]
+        elif k == 1:
+            pts = [(34 * math.cos(u) * (1 + .1 * math.sin(5 * u)), 26 + 44 * math.sin(u)) for u in (TAU * i / 48 for i in range(48))]
+        elif k in (2, 3):
+            pts = [((52 if i % 4 < 2 else 38) * math.cos(TAU * i / 40 + k * .3), (52 if i % 4 < 2 else 38) * math.sin(TAU * i / 40 + k * .3)) for i in range(40)]
+        else:
+            pts = [(0, -90), (14, -66), (11, 30), (34, 30), (34, 40), (7, 40), (7, 68), (-7, 68), (-7, 40), (-34, 40), (-34, 30), (-11, 30), (-14, -66)]
+        return even(pts), .85, 1.2
+    a.append(body)
+    add(a, lambda k: (circle(0, 0, 15 if k in (2, 3) else .2), 0, 3 if k in (2, 3) else 0))
+    add(a, lambda k: (line(curve(lambda t: (-82 + 164 * t, 72 + 3 * math.sin(t * 9 + k))), 1.6), .8, 0))
+    for i, (x, y) in enumerate(((-58, 36), (-40, 10), (48, 24), (62, 48), (-66, -10))):     # drops of it flying up to join
+        add(a, lambda k, x=x, y=y, i=i: (circle(x * max(.3, 1 - k * .25), y - k * 6, 7 - i % 3 * 2 if k < 3 else .2), 1 if k < 3 else 0, 0))
+    for p in ((-24, -30), (30, -62)):
+        add(a, lambda k, p=p: (diamond(*p, 10 if k >= 3 else .2, 1.9), 1, 0))
     return a
 
 def plants():

@@ -5,21 +5,16 @@ def cross(x, y, r, t):
     return even([(x + px, y + py) for px, py in ((-t, -r), (t, -r), (t, -t), (r, -t), (r, t), (t, t), (t, r), (-t, r), (-t, t), (-r, t), (-r, -t), (-t, -t))])
 
 def healing():
-    gap = [26, 18, 9, 2, 0]                                  # a torn leaf draws itself together
-    a = []
-    for side in (-1, 1):
-        def half(k, side=side):
-            edge = [(side * (gap[k] + (gap[k] > 0) * (6 if i % 2 else -2)), -66 + i * 16) for i in range(9)]
-            outer = [(side * (gap[k] + 52 * math.sin(math.pi * t) ** .8), 62 - 128 * t) for t in (i / 24 for i in range(1, 24))]
-            return even(edge + outer), .3, 1.6
-        a.append(half)
-        for y in (-34, -6, 22):
-            add(a, lambda k, side=side, y=y: (seg((side * (gap[k] + 3), y + 14), (side * (gap[k] + 34), y - 6), 1), .8, 0))
-    for y in (-42, -16, 10, 36):                             # stitches of light
-        add(a, lambda k, y=y: (seg((-10, y), (10, y + 6), 1.8), .9 if k == 2 else .35 if k == 3 else 0, 0))
-    add(a, lambda k: (cross(0, -84, [.3, 4, 8, 11, 13][k], [.1, 1.3, 2.6, 3.6, 4][k]), 1, 0))
-    for r in (30, 52, 74):
-        add(a, lambda k, r=r: (circle(0, 0, r + k * 6), 0, .7 if k >= 3 else 0))
+    # a hurt, slumped figure: the cuts close and it stands tall
+    well = [0, .2, .5, .85, 1.0]
+    a = [lambda k: (person(0, 14 + 12 * (1 - well[k]), 60), .1 + .2 * well[k], 2)]
+    for i, (x, y, turn) in enumerate(((-18, 38, 35), (20, 52, -40), (6, -26, 20), (-10, 60, -15))):
+        y_ = lambda k, y=y: y + 12 * (1 - well[k])
+        add(a, lambda k, x=x, y_=y_, turn=turn, i=i: (box(x, y_(k), 30 * max(.02, 1 - well[k] * 1.2 + i * .05), 4, turn), 1 if well[k] < .8 else 0, 0))
+        add(a, lambda k, x=x, y_=y_: (cross(x, y_(k), 9 if 2 <= k <= 3 else .2, 3 if 2 <= k <= 3 else .1), 1, 0))
+    for i in range(10):
+        u = i * TAU / 10
+        add(a, lambda k, u=u, i=i: (cross((78 - k * 3) * math.cos(u), 8 + (84 - k * 3) * math.sin(u), 6 if k else .2, 2 if k else .1), .9 if k else 0, 0))
     return a
 
 def resurrection():
@@ -40,19 +35,17 @@ def resurrection():
     return a
 
 def life_force_control():
-    a = []
-    for x in (-56, 56):                                      # life flows from one vessel to the other
-        add(a, lambda k, x=x: (circle(x, 10, 30), 0, 1.6))
-    fill = [1.0, .75, .5, .25, .08]
-    add(a, lambda k: (circle(-56, 10, 26 * fill[k]), .9, 0))
-    add(a, lambda k: (circle(56, 10, 26 * (1.08 - fill[k])), .9, 0))
-    for n, lift in enumerate((-58, -40, 40)):
-        arc_ = lambda t, lift=lift: (-56 + 112 * t, 10 + lift * math.sin(math.pi * t))
-        add(a, lambda k, arc_=arc_: (line(curve(arc_), .8), .45, 0))
-        for m in range(3):
-            add(a, lambda k, arc_=arc_, n=n, m=m: (circle(*arc_((k * .17 + m / 3 + n * .11) % 1), 4.5 - m), .9 if 0 < k else 0, 0))
-    add(a, lambda k: (dome(0, -58, 9 + k % 2 * 2, 9), .5, 1))
-    add(a, lambda k: (line(curve(lambda t: (-90 + 180 * t, 72 + 7 * math.sin(t * 6 * math.pi - k * 1.5) * math.sin(math.pi * t)), 80), 1.2), .7, 0))
+    # one flower wilts as its life is drawn into another, which blooms
+    drain = [0, .25, .5, .8, 1.0]
+    a = [lambda k: (line([(-90, 78), (90, 78)], 1.6), .9, 0)]
+    for side, life in ((-1, lambda k: 1 - drain[k]), (1, lambda k: .1 + .9 * drain[k])):
+        top = lambda k, side=side, life=life: (side * 54 + side * 30 * (1 - life(k)), -34 + 80 * (1 - life(k)))
+        add(a, lambda k, side=side, top=top: (line(curve(lambda t: (side * 54 + (top(k)[0] - side * 54) * t * t, 78 + (top(k)[1] - 78) * math.sin(t * math.pi / 2))), 3), 1, 0))
+        for i in range(6):
+            add(a, lambda k, i=i, top=top, life=life: (lens(*top(k), i * TAU / 6 + (1 - life(k)) * (1.57 - i * TAU / 6) * .8, 10 + 22 * life(k), 3 + 7 * life(k)), .25 + .5 * life(k), 1))
+        add(a, lambda k, top=top, life=life: (circle(*top(k), 5 + 5 * life(k)), 1, 0))
+    for m in range(7):
+        add(a, lambda k, m=m: (circle(-46 + 92 * ((k * .19 + m / 7) % 1), -30 - 40 * math.sin(math.pi * ((k * .19 + m / 7) % 1)) + drain[k] * 8, 4.5 if 0 < k < 4 else .2), .9, 0))
     return a
 
 def age_change():
@@ -192,20 +185,18 @@ def fertility():
     return a
 
 def evolution():
-    a = []
-    for i, (x, sides, r) in enumerate(((-70, 30, 8), (-38, 3, 13), (-2, 4, 16), (36, 6, 20), (76, 8, 24))):
-        def form(k, i=i, x=x, sides=sides, r=r):             # each step more complex than the last
-            here = i <= k
-            return poly(x if here else -70, 40 - i * 22 if here else 40, r if here else .2, sides, -math.pi / 2), .25, 1.6 if here else 0
-        a.append(form)
-        def inner(k, i=i, x=x, sides=sides, r=r):
-            here = i <= k
-            return poly(x if here else -70, 40 - i * 22 if here else 40, r * .42 if here else .2, sides if i < 4 else 4, math.pi / 4), 1 if here else 0, 0
-        a.append(inner)
-    add(a, lambda k: (line([(-84, 62), (86, -40)], 1.2), .5, 0))
-    for i in range(16):
-        x = -80 + i * 11
-        add(a, lambda k, x=x, i=i: (circle(x, 80, 2.4), 1 if i < (k + 1) * 3.2 else .2, 0))
+    # one living shape passes through cell, fish, crawler and flyer
+    cell = [(30 * math.cos(u), 30 * math.sin(u)) for u in (TAU * i / 40 for i in range(40))]
+    fish = [(64, 0), (40, -20), (6, -26), (-30, -10), (-60, -28), (-50, 0), (-60, 28), (-30, 10), (6, 26), (40, 20)]
+    crawler = [(70, -6), (50, -18), (30, -10), (36, -36), (22, -34), (12, -12), (-20, -12), (-34, -34), (-46, -30), (-36, -8), (-78, 4), (-36, 10), (-46, 34), (-30, 34), (-18, 14), (14, 14), (24, 36), (38, 34), (32, 10), (56, 8)]
+    flyer = [(0, -30), (8, -20), (40, -46), (86, -40), (60, -24), (68, -16), (40, -6), (44, 2), (10, 6), (14, 30), (0, 20), (-14, 30), (-10, 6), (-44, 2), (-40, -6), (-68, -16), (-60, -24), (-86, -40), (-40, -46), (-8, -20)]
+    forms = [cell, fish, fish, crawler, flyer]
+    a = [lambda k: (even(forms[k]), .55, 2)]
+    add(a, lambda k: (circle(*[(0, 0), (40, -6), (40, -6), (54, -10), (0, -18)][k], [9, 5, 5, 4, 4][k]), 1, 0))
+    for i, x in enumerate((-60, -20, 20, 60)):                        # the stages reached
+        add(a, lambda k, x=x, i=i: (circle(x, 68, 8), 1 if i <= (0, 1, 1, 2, 3)[k] else .1, 1.4))
+    for x in (-40, 0, 40):
+        add(a, lambda k, x=x: (line([(x - 9, 68), (x + 9, 68)], 1.2), .7, 0))
     return a
 
 def life_creation():

@@ -77,6 +77,12 @@ def head(x, y, size=1.0, side=1, w=.8):
     pts = [(x + side * size * px, y + size * py) for px, py in smooth]
     return even(pts + [(px, py + w) for px, py in reversed(pts)])
 
+def person(x, y, r):
+    """Head and shoulders, the one shape every page uses for a human."""
+    head_ = [(x + .38 * r * math.cos(u), y - .62 * r + .38 * r * math.sin(u)) for u in (math.radians(124 + i * 292 / 24) for i in range(25))]
+    side = [(x + px * r, y + py * r) for px, py in ((.24, -.3), (.56, -.2), (.76, 0), (.8, .3), (.8, 1), (-.8, 1), (-.8, .3), (-.76, 0), (-.56, -.2), (-.24, -.3))]
+    return even(head_ + side)
+
 # ---- page ------------------------------------------------------------------
 SCALE = 4
 

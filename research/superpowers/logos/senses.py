@@ -74,22 +74,17 @@ def supernatural_sensing():
     return a
 
 def finding():
-    turn = [-2.6, 1.9, -1.2, -.55, -.72]                     # the needle swings, then settles on it
-    goal = (60, -54)
-    a = [lambda k: (circle(-8, 12, 62), .06, 1.6), lambda k: (circle(-8, 12, 7), 1, 0)]
-    for i in range(16):
-        u = i * TAU / 16
-        add(a, lambda k, u=u, i=i: (seg((-8 + (52 if i % 4 else 46) * math.cos(u), 12 + (52 if i % 4 else 46) * math.sin(u)),
-                                        (-8 + 58 * math.cos(u), 12 + 58 * math.sin(u)), 1), .8, 0))
-    for sign, al in ((1, 1.0), (-1, .35)):
-        def needle(k, sign=sign, al=al):
-            u = turn[k]
-            at = lambda d, w: (-8 + sign * d * math.cos(u) - w * math.sin(u), 12 + sign * d * math.sin(u) + w * math.cos(u))
-            return even([at(48, 0), at(0, 8), at(0, -8)]), al, .8
-        a.append(needle)
-    add(a, lambda k: (diamond(*goal, 12 if k >= 3 else 6, 1.3), 1 if k >= 2 else .25, 0))
-    for r in (20, 29):
-        add(a, lambda k, r=r: (circle(*goal, r if k >= 3 else 3), 0, .9 if k >= 3 else 0))
+    # among many alike, the right one is known at once
+    a = []
+    spots = [(x, y) for y in (-56, 0, 56) for x in (-56, 0, 56)]
+    goal = 5
+    for i, (x, y) in enumerate(spots):
+        add(a, lambda k, x=x, y=y, i=i: (box(x, y + 6, 36, 30), (.75 if k >= 3 else .1) if i == goal else .1, 1.6))
+        lid = lambda k, i=i: 14 if i == goal and k >= 3 else 0
+        add(a, lambda k, x=x, y=y, lid=lid: (box(x + lid(k) * .6, y - 13 - lid(k), 40, 8, -lid(k) * 1.6), .5, 1.2))
+    path_ = [(-56, -52), (0, 6), (-56, 62), (56, 6), (56, 6)]
+    add(a, lambda k: (circle(*path_[k], 27), 0, 3 if k else 0))
+    add(a, lambda k: (diamond(56, -34 if k >= 3 else 6, 11 if k >= 3 else .2, 1.3), 1 if k >= 3 else 0, 0))
     return a
 
 def truth_sense():
@@ -166,21 +161,27 @@ def perfect_memory():
     return a
 
 def instant_learning():
+    # shown once, slowly, on the left; done at once, on the right
+    sign = [(-26, 40), (-26, -40), (0, -10), (26, -40), (26, 40), (0, 14), (-26, 40)]
+    def stroke(x0, t):
+        n = t * (len(sign) - 1)
+        i = min(int(n), len(sign) - 2)
+        tip = [sign[i][j] + (sign[i + 1][j] - sign[i][j]) * (n - i) for j in (0, 1)]
+        pts = [(x0 + px, py) for px, py in sign[:i + 1]] + [(x0 + tip[0], tip[1])]
+        return pts + [pts[-1]] * (len(sign) + 1 - len(pts)), (x0 + tip[0], tip[1])
+    shown = [.15, .5, 1.0, 1.0, 1.0]
+    copied = [0, 0, 0, 1.0, 1.0]
     a = []
-    shape = lambda x, k, s: (poly(x, -14, 30 * s, 5, -math.pi / 2), poly(x, -14, 14 * s, 3, math.pi / 2))
-    add(a, lambda k: (shape(-48, k, 1)[0], .2, 1.6))         # shown once
-    add(a, lambda k: (shape(-48, k, 1)[1], 1, 0))
-    built = [0, .0, .6, 1.0, 1.0]                            # and it is yours
-    add(a, lambda k: (shape(48, k, max(.04, built[k]))[0], .2 if built[k] else 0, 1.6 if built[k] else 0))
-    add(a, lambda k: (shape(48, k, max(.04, built[k]))[1], 1 if built[k] else 0, 0))
-    for i in range(5):
-        u = -math.pi / 2 + i * TAU / 5
-        p = (-48 + 30 * math.cos(u), -14 + 30 * math.sin(u))
-        q = (48 + 30 * math.cos(u), -14 + 30 * math.sin(u))
-        add(a, lambda k, p=p, q=q, i=i: (circle(p[0] + (q[0] - p[0]) * min(1, k / 2), p[1] + (q[1] - p[1]) * min(1, k / 2) - 30 * math.sin(math.pi * min(1, k / 2)), 3.5 if 0 < k < 3 else .2), .9, 0))
-    add(a, lambda k: (box(0, 54, 150, 7), .15, 1))
-    add(a, lambda k: (box(-75 + [2, 12, 90, 150, 150][k] / 2, 54, [2, 12, 90, 150, 150][k], 7), 1, 0))
-    add(a, lambda k: (line([(-22, 76), (-6, 88), (24, 66)], 4), 1 if k >= 3 else 0, 0))
+    add(a, lambda k: (line(stroke(-48, shown[k])[0], 4), 1, 0))
+    add(a, lambda k: (circle(*stroke(-48, shown[k])[1], 9 if k < 2 else .2), 0, 2 if k < 2 else 0))
+    add(a, lambda k: (line(stroke(48, max(.01, copied[k]))[0], 4), 1 if copied[k] else 0, 0))
+    add(a, lambda k: (seg((0, -66), (0, 66), .8), .6, 0))
+    add(a, lambda k: (eye(48, -68, 18, 2 if k == 3 else 8), .2, 1.4))
+    add(a, lambda k: (circle(48 - (6 if k < 3 else 0), -68, 3), 1, 0))
+    add(a, lambda k: (diamond(-48, 68, 9, 1.3), .5, 1))
+    for n in range(8):
+        u = n * TAU / 8
+        add(a, lambda k, u=u: (seg((48 + 42 * math.cos(u), 52 * math.sin(u)), (48 + 54 * math.cos(u), 66 * math.sin(u)), 2), 1 if k == 3 else 0, 0))
     return a
 
 def combat_mastery():

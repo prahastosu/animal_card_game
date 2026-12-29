@@ -70,42 +70,38 @@ def pocket_dimension():
     return a
 
 def omnipresence():
-    far = [0, .4, .75, 1.0, 1.08]
-    spots = [(0, 0)] + [(36 * math.cos(u), 36 * math.sin(u)) for u in (i * TAU / 6 for i in range(6))] + \
-            [(74 * math.cos(u), 74 * math.sin(u)) for u in (i * TAU / 12 + .26 for i in range(12))]
+    # the very same person stands in every place on the map at once
     a = []
-    for i, (x, y) in enumerate(spots):                       # one, then everywhere at once
-        r = 14 if i == 0 else 9 if i < 7 else 7
-        add(a, lambda k, x=x, y=y, r=r: (diamond(x * min(1, far[k] * 1.4), y * min(1, far[k] * 1.4), r if k or (x, y) == (0, 0) else .2, 1.3), 1 if (x, y) == (0, 0) else .7, 0))
-        add(a, lambda k, x=x, y=y, r=r: (circle(x * min(1, far[k] * 1.4), y * min(1, far[k] * 1.4), r * 1.6 if k >= 2 else .2), 0, .8 if k >= 2 else 0))
-    for i in range(1, 7):
-        add(a, lambda k, x=spots[i][0], y=spots[i][1]: (seg((0, 0), (x * far[k], y * far[k]), .6), .4 if k else 0, 0))
-    add(a, lambda k: (circle(0, 0, 92), 0, .8 if k >= 3 else 0))
+    spots = ((0, 14), (-58, -46), (60, -50), (-62, 58), (58, 56))
+    there = [1, 1, 3, 5, 5]
+    for i, (x, y) in enumerate(spots):
+        add(a, lambda k, x=x, y=y, i=i: (person(x, y, 20) if i < there[k] else circle(x, y, .2), .85 if i < there[k] else 0, 0))
+        add(a, lambda k, x=x, y=y: (line([(x - 28, y + 22), (x + 28, y + 22)], 1.8), .9, 0))
+    add(a, lambda k: (even([(-90, -24), (-74, -46), (-62, -24)]), .25, 1.2))        # mountain
+    add(a, lambda k: (circle(86, -40, 11), .25, 1.2))                               # tree
+    add(a, lambda k: (seg((86, -29), (86, -26), 2), 1, 0))
+    add(a, lambda k: (even([(-40, 80), (-40, 66), (-30, 56), (-20, 66), (-20, 80)]), .25, 1.2))   # house
+    add(a, lambda k: (line(curve(lambda t: (16 + 30 * t, 76 + 4 * math.sin(t * 4 * math.pi + k))), 1.4), .8, 0))   # sea
+    for x, y in spots[1:]:
+        add(a, lambda k, x=x, y=y: (line([(0, 14), (x * .5, y * .5 + 7), (x, y)], .6), .35 if 0 < k < 4 else 0, 0))
     return a
 
 def time_control():
-    hand = [-1.57, .5, .5, -.9, -1.57]                       # forward, stopped, then wound back
-    a = [lambda k: (circle(0, 0, 74), .07, 1.8), lambda k: (circle(0, 0, 6), 1, 0)]
-    for i in range(12):
-        u = i * TAU / 12
-        add(a, lambda k, u=u, i=i: (seg((62 * math.cos(u), 62 * math.sin(u)), ((70 if i % 3 else 72) * math.cos(u), (70 if i % 3 else 72) * math.sin(u)), 2.6 if i % 3 == 0 else 1.2), .9, 0))
-    for lag, al in ((0, 1.0), (.3, .35), (.6, .15)):
-        def minute(k, lag=lag, al=al):
-            u = hand[k] - (lag if k in (1,) else -lag if k in (3,) else 0)
-            return seg((0, 0), (56 * math.cos(u), 56 * math.sin(u)), 2.4), al if not lag or k in (1, 3) else 0, 0
-        a.append(minute)
-    add(a, lambda k: (seg((0, 0), (36 * math.cos(hand[k] * .4 - 1), 36 * math.sin(hand[k] * .4 - 1)), 3.6), 1, 0))
-    for x in (-9, 9):                                        # the pause
-        add(a, lambda k, x=x: (box(x, 30, 9, 26), 1 if k == 2 else 0, 0))
-    for side in (-1, 1):
-        def arrow_(k, side=side):
-            u = [0, 1.0, 1.0, -1.0, 0][k]
-            v = -math.pi / 2 + side * 1.5 + u
-            at = lambda r, w: (r * math.cos(w), r * math.sin(w))
-            d = .16 if k < 3 else -.16
-            return even([at(79, v), at(93, v), at(86, v + d)]), 1 if k else 0, 0
-        a.append(arrow_)
-        add(a, lambda k, side=side: (sector(0, 0, 85, 87, -math.pi / 2 + side * 1.5 + [0, 1.0, 1.0, -1.0, 0][k] - .7, -math.pi / 2 + side * 1.5 + [0, 1.0, 1.0, -1.0, 0][k]), .6 if k else 0, 0))
+    # sand falls, hangs still in the air, then runs back up
+    top = [44, 30, 30, 40, 50]
+    a = [lambda k: (even([(-50, -78), (50, -78), (50, -70), (8, -4), (8, 4), (50, 70), (50, 78), (-50, 78), (-50, 70), (-8, 4), (-8, -4), (-50, -70)]), .05, 2.4)]
+    add(a, lambda k: (even([(-top[k] * .62, -6 - top[k]), (top[k] * .62, -6 - top[k]), (4, -10), (-4, -10)]), .6, 0))
+    pile = [20, 34, 34, 24, 14]
+    add(a, lambda k: (even([(-44, 70), (0, 70 - pile[k]), (44, 70)]), .6, 0))
+    y = [(0, 0), (1, 14), (1, 14), (1, 2), (1, -12)]
+    for i in range(7):
+        add(a, lambda k, i=i: (circle((i % 3 - 1) * 2.5, -4 + i * 6.5 + y[k][1] * .6, 3.4), 1, 0))
+    for x in (-9, 9):
+        add(a, lambda k, x=x: (box(70 + x, 0, 9, 34), 1 if k == 2 else 0, 0))
+    def turn_arrow(k):
+        x, d = -70, -1 if k >= 3 else 1
+        return even([(x - 4, -26 * d), (x + 4, -26 * d), (x + 4, 10 * d), (x + 13, 10 * d), (x, 30 * d), (x - 13, 10 * d), (x - 4, 10 * d)]), 0 if k == 2 else .9, 0
+    a.append(turn_arrow)
     return a
 
 SCENES = {"Flight": flight, "Teleportation": teleportation, "Dimension travel": dimension_travel,

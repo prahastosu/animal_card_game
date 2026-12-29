@@ -6,21 +6,20 @@ def soul(x, y, size, sway=0.0):
     return flame(x, y + size, size * 1.1, size * 2.4, sway)
 
 def vessel(x, y, s=1.0):
-    """An empty body: a tall capsule."""
-    top = [(x + 22 * s * math.cos(math.pi + math.pi * i / 20), y - 24 * s + 22 * s * math.sin(math.pi + math.pi * i / 20)) for i in range(21)]
-    low = [(x + 22 * s * math.cos(math.pi * i / 20), y + 24 * s + 22 * s * math.sin(math.pi * i / 20)) for i in range(21)]
-    return even(top + low)
+    """A body with no soul drawn in it."""
+    return person(x, y, 44 * s)
 
 def soul_control():
-    pulled = [0, .35, .7, 1.0, .5]                           # drawn out of the body, held, and put back
-    a = [lambda k: (vessel(-38, 30, 1.1), .1, 1.6)]
-    add(a, lambda k: (soul(-38 + 76 * pulled[k], 26 - 68 * pulled[k], 15, 6 * math.sin(k * 2)), 1, 0))
-    add(a, lambda k: (line(curve(lambda t: (-38 + 76 * pulled[k] * t, 26 - 68 * pulled[k] * t - 14 * math.sin(math.pi * t) * pulled[k])), 1), .6 if k else 0, 0))
-    for i, r in enumerate((24, 32)):
-        add(a, lambda k, r=r: (sector(-38 + 76 * pulled[k], 26 - 68 * pulled[k], r, r + 2, -.6 + k, 3.2 + k), .8 if 0 < k else 0, 0))
-    for n in range(3):
-        add(a, lambda k, n=n: (seg((66, 14 + n * 20), (30 + pulled[k] * 4, -34 + n * 4), 1.4), .5 if k in (1, 2, 3) else 0, 0))
-    add(a, lambda k: (circle(66, 40, 8), .8, 0))
+    # a hand draws the soul out of a body and holds it
+    pulled = [0, .35, .7, 1.0, .9]
+    at = lambda k: (-44 + 82 * pulled[k], 38 - 74 * pulled[k])
+    a = [lambda k: (person(-44, 30, 44), .25 - .18 * pulled[k], 1.8)]
+    add(a, lambda k: (soul(at(k)[0], at(k)[1] - 4, 14, 6 * math.sin(k * 2)), 1, 0))
+    add(a, lambda k: (line(curve(lambda t: (-44 + (at(k)[0] + 44) * t, 38 + (at(k)[1] - 38) * t - 16 * math.sin(math.pi * t) * pulled[k])), 1.2), .7 if k else 0, 0))
+    add(a, lambda k: (sector(at(k)[0], at(k)[1], 26, 33, -.35, math.pi + .35) if k else circle(60, 40, 6), .85, 0))     # the cupped palm
+    for n, u in enumerate((-.35, math.pi + .35, -.9)):               # fingers
+        add(a, lambda k, u=u: (lens(at(k)[0] + 29 * math.cos(u), at(k)[1] + 29 * math.sin(u), -math.pi / 2 + (.3 if math.cos(u) < 0 else -.3), 22 if k else .2, 5 if k else .1), .85, 0))
+    add(a, lambda k: (seg((at(k)[0] + 12, at(k)[1] + 30), (76, 52), 9 if k else 1), .85 if k else 0, 0))
     return a
 
 def necromancy():
@@ -71,15 +70,17 @@ def astral_projection():
     return a
 
 def possession():
-    enter = [0, .4, .8, 1.0, 1.0]                            # one spirit slips into another body and takes over
-    a = [lambda k: (vessel(34, 8, 1.35), .5 if k >= 3 else .08, 1.8)]
-    add(a, lambda k: (soul(-66 + 100 * enter[k], 6 - 20 * math.sin(math.pi * enter[k]), 17 - 4 * enter[k], -7 * (k < 3)), 1, 0))
-    add(a, lambda k: (soul(34 + 34 * enter[k], 6 + 54 * enter[k], 12 * (1 - enter[k] * .6)), .45 * (1 - enter[k] * .5), .8))
+    # a spirit leaves its own body, enters another, and moves that one's arms
+    enter = [0, .35, .75, 1.0, 1.0]
+    a = [lambda k: (person(-52, 36, 34), .3 - .22 * enter[k], 1.6)]
+    add(a, lambda k: (person(40, 20, 50), .12 + .4 * (k >= 3), 2))
+    add(a, lambda k: (soul(-52 + 92 * enter[k], 34 - 40 * math.sin(math.pi * enter[k]) - 2 * enter[k], 15, -7 * (k < 3)), 1, 0))
     for side in (-1, 1):
-        add(a, lambda k, side=side: (circle(34 + side * 11, -34, 4 if k >= 3 else 1.4), 1, 0))
-        add(a, lambda k, side=side: (seg((34 + side * 30, -4), (34 + side * [34, 34, 36, 64, 58][k], [30, 30, 24, -26, 12][k]), 3), 1 if k >= 3 else .35, 0))
-    for n in (1, 2, 3):
-        add(a, lambda k, n=n: (circle(-66 + 100 * enter[max(0, k - n)], 6 - 20 * math.sin(math.pi * enter[max(0, k - n)]), 6 - n), .5 - n * .1 if 0 < k < 4 else 0, 0))
+        add(a, lambda k, side=side: (circle(40 + side * 8, -12, 4 if k >= 3 else .2), 1, 0))
+        add(a, lambda k, side=side: (seg((40 + side * 32, 36), (40 + side * (44 if k < 3 else 56), 68 if k < 3 else (-6 if (side < 0) == (k == 3) else 34)), 5), .9, 0))
+    for side in (-1, 1):                                              # strings from the new master
+        add(a, lambda k, side=side: (line([(40 + side * 8, -84), (40 + side * 56, -6 if (side < 0) == (k == 3) else 34)], .8), .8 if k >= 3 else 0, 0))
+    add(a, lambda k: (line([(20, -84), (60, -84)], 3), 1 if k >= 3 else 0, 0))
     return a
 
 def reincarnation():
@@ -154,19 +155,16 @@ def curses():
     return a
 
 def purification():
-    clean = [0, 14, 42, 76, 98]                              # light spreads out and the stains are gone
-    a = []
-    for i in range(16):
-        u, r = i * 2.4, 22 + (i * 17) % 62
-        x, y = r * math.cos(u), r * math.sin(u)
-        add(a, lambda k, x=x, y=y, r=r, i=i: (blot(x, y, 8 + i % 4 * 2 if clean[k] < r else .2, i + 30, .35), .6, 0))
-        add(a, lambda k, x=x, y=y, r=r: (diamond(x, y, 6 if 0 <= clean[k] - r < 30 else .2, 2), 0, 1 if 0 <= clean[k] - r < 30 else 0))
-    for f, w in ((1.0, 2.2), (.82, 1), (.64, .6)):
-        add(a, lambda k, f=f, w=w: (circle(0, 0, max(2, clean[k] * f)), 0, w if 0 < k < 4 else 0))
-    add(a, lambda k: (circle(0, 0, [8, 12, 14, 14, 16][k]), 1, 0))
-    for i in range(8):
-        u = i * TAU / 8
-        add(a, lambda k, u=u: (seg((22 * math.cos(u), 22 * math.sin(u)), ((22 + [2, 6, 12, 18, 30][k]) * math.cos(u), (22 + [2, 6, 12, 18, 30][k]) * math.sin(u)), 1.8), .9, 0))
+    # light rises through a stained figure and washes it clean
+    line_y = [88, 52, 14, -26, -72]
+    a = [lambda k: (person(0, 16, 62), .1, 2)]
+    for i, (x, y) in enumerate(((-28, 62), (20, 70), (2, 46), (-18, 30), (30, 40), (14, 14), (-32, 46), (0, -34), (-9, -20), (10, -26))):
+        add(a, lambda k, x=x, y=y, i=i: (blot(x, y, 10 - i % 3 * 2 if y < line_y[k] else .2, i + 30, .4), .8 if y < line_y[k] else 0, 0))
+        add(a, lambda k, x=x, y=y: (diamond(x, y, 7 if 0 <= y - line_y[k] < 44 else .2, 2), 0, 1.4 if 0 <= y - line_y[k] < 44 else 0))
+    add(a, lambda k: (line([(-70, line_y[k]), (70, line_y[k])], 3), 1 if 0 < k < 4 else 0, 0))
+    for i in range(9):
+        u = math.pi + i * math.pi / 8
+        add(a, lambda k, u=u: (seg((64 * math.cos(u), -20 + 64 * math.sin(u)), (86 * math.cos(u), -20 + 86 * math.sin(u)), 2), 1 if k == 4 else 0, 0))
     return a
 
 SCENES = {"Soul control": soul_control, "Necromancy": necromancy, "Mediumship": mediumship, "Astral projection": astral_projection,

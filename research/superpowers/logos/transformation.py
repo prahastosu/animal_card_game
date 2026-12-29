@@ -148,35 +148,39 @@ def duplication():
     return a
 
 def body_splitting():
-    out = [0, 20, 36, 16, 0]
-    turn = [0, .2, .9, 1.4, TAU / 6]
+    # a person comes apart in pieces that move on their own, then fit back
+    out = [0, .45, 1.0, .7, 0]
     a = []
-    add(a, lambda k: (circle(0, 0, 9), 1, 0))
-    for i in range(6):
-        u = i * TAU / 6
-        def piece(k, u=u, i=i):
-            v = u + turn[k]
-            mid = v + TAU / 12
-            dx, dy = out[k] * math.cos(mid), out[k] * math.sin(mid)
-            a_ = [v + .04 + (TAU / 6 - .08) * j / 14 for j in range(15)]
-            return even([(dx + 50 * math.cos(t), dy + 50 * math.sin(t)) for t in a_] + [(dx + 17 * math.cos(t), dy + 17 * math.sin(t)) for t in reversed(a_)]), .85 if i % 2 else .4, 1
-        a.append(piece)
-    for r in (26, 92):
-        add(a, lambda k, r=r: (circle(0, 0, r), 0, .6 if 0 < k < 4 else 0))
+    pieces = (([(16 * math.cos(u), -58 + 16 * math.sin(u)) for u in (TAU * i / 24 for i in range(24))], 0, -28, .3),
+              ([(-18, -38), (18, -38), (18, 14), (-18, 14)], 0, 0, 0),
+              ([(-21, -36), (-33, -34), (-40, 14), (-30, 16)], -44, -6, -.8),
+              ([(21, -36), (33, -34), (40, 14), (30, 16)], 44, -14, .9),
+              ([(-18, 17), (-2, 17), (-6, 76), (-18, 76)], -30, 12, .5),
+              ([(2, 17), (18, 17), (18, 76), (6, 76)], 30, 16, -.4))
+    for i, (pts, dx, dy, turn) in enumerate(pieces):
+        cx, cy = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+        def part(k, pts=pts, dx=dx, dy=dy, turn=turn, cx=cx, cy=cy):
+            f = out[k]
+            u = turn * f
+            return even([(cx + (px - cx) * math.cos(u) - (py - cy) * math.sin(u) + dx * f, cy + (px - cx) * math.sin(u) + (py - cy) * math.cos(u) + dy * f) for px, py in pts]), .6, 1.4
+        a.append(part)
+        add(a, lambda k, cx=cx, cy=cy, dx=dx, dy=dy: (seg((cx, cy), (cx + dx * out[k], cy + dy * out[k]), .6), .4 if 0 < k < 4 else 0, 0))
     return a
 
 def fusion():
+    # two people walk together and become one larger being
     gap = [62, 38, 16, 0, 0]
     a = []
-    add(a, lambda k: (circle(-gap[k], 0, 36 if k < 4 else 44), .3, 1.6))
-    add(a, lambda k: (poly(gap[k], 0, 44, 3, -math.pi / 2 + (0 if k < 4 else math.pi)), .3, 1.6))
-    add(a, lambda k: (star(0, 0, 54 if k >= 3 else 2, 27 if k >= 3 else 1, 6), .85 if k >= 3 else 0, 0))
-    add(a, lambda k: (circle(0, 0, 12 if k >= 3 else .1), 1, 0))
-    for r in (64, 80):
-        add(a, lambda k, r=r: (circle(0, 0, r if k >= 3 else 3), 0, (1.2 if r == 64 else .6) if k >= 3 else 0))
+    for side, al in ((-1, .25), (1, .8)):
+        add(a, lambda k, side=side, al=al: (person(side * gap[k], 22, 34) if k < 3 else person(0, 14, 56), al if k < 3 else .3, 1.6))
+    add(a, lambda k: (box(0, 46, 2, 46) if k >= 3 else circle(0, 46, .2), 1 if k >= 3 else 0, 0))
+    add(a, lambda k: (circle(-13, 34, 9 if k >= 3 else .2), 0, 2.4 if k >= 3 else 0))
+    add(a, lambda k: (diamond(14, 34, 10 if k >= 3 else .2, 1.3), 1 if k >= 3 else 0, 0))
+    for r in (74, 90):
+        add(a, lambda k, r=r: (circle(0, 8, r if k >= 3 else 3), 0, 1 if k >= 3 else 0))
     for side in (-1, 1):
-        for y in (-20, 0, 20):
-            add(a, lambda k, side=side, y=y: (seg((side * (gap[k] + 40), y), (side * (gap[k] + 58), y), 1), .6 if k < 3 else 0, 0))
+        for y in (0, 24, 48):
+            add(a, lambda k, side=side, y=y: (seg((side * (gap[k] + 36), y), (side * (gap[k] + 54), y), 1.2), .7 if 0 < k < 3 else 0, 0))
     return a
 
 def extra_body_parts():

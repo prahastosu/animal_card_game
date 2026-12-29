@@ -2,11 +2,11 @@
 
 One file, not links, because a page opened from a phone attachment cannot follow links to its neighbours.
 """
-import html, pathlib, re, subprocess
+import base64, gzip, html, json, pathlib, re, subprocess
 
 PAGES = "elements forces enhancement transformation life mind senses travel creation soul powers fate umbrella".split()
 
-tabs, templates, titles = "", "", []
+tabs, packed, titles = "", {}, []
 for name in PAGES:
     page = pathlib.Path(name + ".html").read_text()
     heading = re.search(r"<h1>(.*?)</h1>", page)[1]
@@ -14,7 +14,7 @@ for name in PAGES:
     cards = re.findall(r"<article>.*?</article>", page, re.S)
     titles += [html.unescape(t) for t in re.findall(r"<h2>(.*?)</h2>", page)]
     tabs += f'<button data-t="{name}" style="--c:{color}">{heading} <small>{len(cards)}</small></button>'
-    templates += f'<template id="{name}" data-c="{color}">{"".join(cards)}</template>'
+    packed[name] = [color, "".join(cards)]
 
 names = re.findall(r"^- \*\*(.+?)\*\*:", pathlib.Path("../superpowers.md").read_text(), re.M)
 assert sorted(titles) == sorted(names), set(titles) ^ set(names)
@@ -28,22 +28,29 @@ style += """
 
 script = """<script>
 const main = document.querySelector('main'), tabs = [...document.querySelectorAll('button')];
+let pages;
 const seen = new IntersectionObserver(es => es.forEach(e => e.target[e.isIntersecting ? 'unpauseAnimations' : 'pauseAnimations']()));
 function open_(name) {
-  const t = document.getElementById(name);
+  const [color, cards] = pages[name];
   seen.disconnect();
-  main.replaceChildren(t.content.cloneNode(true));
-  main.querySelectorAll('article').forEach(a => a.style.setProperty('--c', t.dataset.c));
+  main.innerHTML = cards;
+  main.querySelectorAll('article').forEach(a => a.style.setProperty('--c', color));
   main.querySelectorAll('svg').forEach(s => seen.observe(s));
   tabs.forEach(b => b.setAttribute('aria-pressed', b.dataset.t === name));
 }
 tabs.forEach(b => b.onclick = () => open_(b.dataset.t));
-open_(tabs[0].dataset.t);
+(async () => {
+  const bytes = Uint8Array.from(atob(document.getElementById('data').textContent), c => c.charCodeAt(0));
+  pages = await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
+  open_(tabs[0].dataset.t);
+})().catch(() => main.textContent = 'This browser cannot open the cards. Try an up-to-date Chrome.');
 </script>"""
+
+data = base64.b64encode(gzip.compress(json.dumps(packed).encode(), mtime=0)).decode()
 
 pathlib.Path("all.html").write_text(
     '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-    f'<title>Superpowers</title><style>{style}</style><h1>Superpowers · {len(titles)}</h1><nav>{tabs}</nav><main></main>{templates}{script}')
+    f'<title>Superpowers</title><style>{style}</style><h1>Superpowers · {len(titles)}</h1><nav>{tabs}</nav><main></main><script id="data" type="text/plain">{data}</script>{script}')
 
 CHECK = """
 const { chromium } = require('playwright');
@@ -51,6 +58,7 @@ const { chromium } = require('playwright');
   const b = await chromium.launch(), page = await b.newPage({ viewport: { width: 390, height: 800 } });
   const errors = []; page.on('pageerror', e => errors.push(String(e)));
   await page.goto('file://' + process.cwd() + '/all.html');
+  await page.waitForSelector('article');
   let total = 0;
   for (const tab of await page.$$('button')) {
     await tab.click();

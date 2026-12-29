@@ -1,6 +1,6 @@
 """Morph cards for Powers over Powers, written to powers.html. Run with python3 -B.
 
-One convention across the page: a ring is a person, the four-point star inside it is their power.
+The four-point star on a person is their power.
 """
 from engine import *
 
@@ -10,7 +10,7 @@ def spark(x, y, r):
                   y + (r if i % 2 == 0 else r * .34) * math.sin(i * math.pi / 4 - math.pi / 2)) for i in range(8)])
 
 def holder(a, x, y, r, al=.08):
-    add(a, lambda k: (circle(x, y, r), al, 1.6))
+    add(a, lambda k: (person(x, y - .3 * r, 1.15 * r), al, 1.6))
 
 def power_copying():
     a = []
