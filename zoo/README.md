@@ -1,14 +1,16 @@
 # Zoo
 
-A zoo building game in the look of the first Zoo Tycoon with its expansions. Choose the land, lay paths, draw and decorate pens, buy thirty-nine kinds of animals from the land, the sea and fresh water, hire workers, build shops, rides and decorations for visitors, reach goals, and earn five stars. Open `index.html` in a browser. `android/build.sh` makes the Android app, see the notes at the top of that file.
+A zoo building game in the look of the first Zoo Tycoon with its expansions. Choose the land, lay paths, draw and decorate pens, buy forty-seven kinds of animals from the land, the sea and fresh water, fill five animal houses with thirty-four small kinds, hire workers, build shops, rides and decorations for visitors, reach goals, and earn five stars. Open `index.html` in a browser. `android/build.sh` makes the Android app, see the notes at the top of that file.
 
     node zoo/rules.test.js      # automatic players: choosing well wins, buying as much as possible or hiring nobody does not
-    node zoo/life.test.js [land or tanks]   # many minutes of animal life per animal, without a browser
-    node zoo/test.js [folder] [phone, desktop, small or sound] [hand, late, shops, tanks or full]   # plays in a browser, needs playwright; optionally saves screenshots
+    node zoo/life.test.js [pens, small or tanks] [Kind]   # many minutes of animal life per animal, without a browser
+    node zoo/small.test.js      # the small animals stay inside their glass cases and their feet do not slide
+    node zoo/test.js [folder] [phone, desktop, small or sound] [hand, late, shops, houses, tanks or full]   # plays in a browser, needs playwright; optionally saves screenshots
 
 - `game.js`: all rules, no drawing. Money, needs, visitors, workers, stars, saving. Every price and need is in the tables on top. `Home` is a pen as one kind of animal knows it: where it can walk, how deep the water is, and the way around things.
 - `animals.js`: 3D bodies built in code. `species()` takes a skeleton, rounded limbs and a `paint` function. `Animal.pose()` solves the legs from the feet up, so planted feet never slide. Bodies are shared: `cat` (tiger, lion, cheetah, jaguar, snow leopard, and the dog-like `canine`: wolf, arctic fox), `bear` (polar, brown, both pandas), `horse` (zebra, reindeer, moose), `heavy` (tapir, rhino, hippo, bison), `lizard` (komodo dragon, crocodile, tortoise), `wader` (ostrich, flamingo), `ape` (orangutan, gorilla). A kind with a `float` line can swim. `swimmer` (dolphins, orca, manatee, shark, arapaima) and `ray` have a `wave` and no legs: they move as a `Swimmer`, inside a tank only. A new kind goes at the end of both `KINDS` and `MAKERS`, because saved zoos store its number.
 - `scene.js`: ground, water, fences, plants, toys, visitors, workers, food, shaders.
+- `small.js`: the five animal houses and the bodies of the small animals in them. Their movement is a formula of the time, nothing is simulated; `GROWN` says how much larger than life-like each is drawn. Names, prices and houses are in `SMALL` in `game.js`; saves store the word.
 - `sound.js`: background sound made in code, no audio files: wind, birds and insects per terrain, water and visitors near the view.
 - `page.js`: camera, fingers, buttons, cards, the loop.
 
@@ -17,7 +19,8 @@ A zoo building game in the look of the first Zoo Tycoon with its expansions. Cho
 - Classic angled view, four-step turn, zoom. Real proportions. Sunny colours. Classic pixels.
 - For an adult player, phone first, Android app later.
 - The challenge is limited land, wages, and animals that need the right habitat and neighbours. Unhappy animals and litter drive visitors away. No full bankruptcy. No fighting.
-- First 12 animals: lion, plains zebra, giraffe, African elephant, Sumatran tiger, Bornean orangutan, Malayan tapir, Komodo dragon, polar bear, emperor penguin, giant panda, red panda. Then: white rhino, cheetah, gorilla, jaguar, brown bear, grey wolf, snow leopard, reindeer. Then: hippo, ostrich, giant tortoise, crocodile, flamingo, bison, moose, arctic fox.
+- First 12 animals: lion, plains zebra, giraffe, African elephant, Sumatran tiger, Bornean orangutan, Malayan tapir, Komodo dragon, polar bear, emperor penguin, giant panda, red panda. Then: white rhino, cheetah, gorilla, jaguar, brown bear, grey wolf, snow leopard, reindeer. Then: hippo, ostrich, giant tortoise, crocodile, flamingo, bison, moose, arctic fox. Then: camel, oryx (desert), kangaroo, cassowary, capybara, giant anteater, lynx, walrus.
+- Animal houses (Extras, Houses): insects, reptiles, aquarium, birds, small mammals. Six cases each, one kind to a case, bought one by one. No names, young or sickness, only food, which a zookeeper brings. Visitors walk past the cases and pay for what lives there. Hungry houses earn nothing. A wipe with Remove leaves a house with animals alone; its card removes it.
 - Buying asks first (how many, total price, warnings) and selling takes two taps. A pen takes no more animals than fit without standing inside each other. Saved animals always come back, whatever the buying rules say.
 - Visitors need a path from the gate to a pen; the pen's card can lay it. Remove takes away water (pens, lake, river) or anything else. Happy and sad faces show who likes a change.
 - Every animal walks, stands, eats, sleeps and plays. Those that swim well also swim. Orangutan and red panda climb the climbing frame.

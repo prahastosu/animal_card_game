@@ -1,0 +1,15 @@
+/* node small.test.js: every small animal stays inside its glass case, and standing feet do not slide. */
+'use strict';
+const vm = require('vm'), fs = require('fs'), assert = require('assert'), path = require('path');
+const box = { console, performance, Math, document: { createElement: () => ({ getContext: () => ({}) }) }, assert }; box.window = box; vm.createContext(box);
+for (const f of ['animals', 'game', 'scene', 'small']) vm.runInContext(fs.readFileSync(path.join(__dirname, f + '.js'), 'utf8').replace(/^if \(typeof module.*$/m, ''), box, { filename: f + '.js' });
+const bad = vm.runInContext(`(() => {
+  const bad = []; assert.deepStrictEqual(Object.keys(SMALLS).sort(), Object.keys(SMALL).sort()); for (const k in SMALL) assert(!EXTRAS[k] && EXTRAS[SMALL[k].hall].group === 'hall');
+  globalThis.upload = g => g; const bodies = {}; for (const k in SMALLS) { bodies[k] = critter(SMALLS[k].body); assert(bodies[k].v.every(Number.isFinite), k); assert(bodies[k].b.every((b, i) => i % 8 > 3 || b < 5), k); }
+  for (const k in SMALLS) for (const slot of [0, 2]) { const L = CASE[slot][3], far = [0, 0, 9, 0], e = { x: 0, z: 0, type: SMALL[k].hall, side: SIDES.findIndex(s => s[0] === 1), cases: Array(6).fill(null) }; e.cases[slot] = k; const [X, Z] = middleOf(e), [cx, cz, a] = CASE[slot], c = Math.cos(a), s = Math.sin(a), g = bodies[k]; tinies[k] = g; let slid = 0, before = null;
+    for (let t = 0; t < 90; t += .31) for (const r of residents(e, t)) for (let v = 0; v < g.n; v += 3) { const p = [0, 1, 2].map(j => g.v[v * 9 + j]), b = g.b[v * 8], q = at(r.b.subarray(b * 16, b * 16 + 16), p), w = at(r.w, q), dx = w[0] - X - cx, dz = w[2] - Z - cz, x = c * dx - s * dz, z = s * dx + c * dz; far[0] = Math.max(far[0], Math.abs(x) - L / 2); far[1] = Math.max(far[1], Math.abs(z) - .83); far[2] = Math.min(far[2], w[1] - CASE_Y); far[3] = Math.max(far[3], w[1] - CASE_Y - 1.8); }
+    // of the two sets of legs, one always stands: its foot must stay where it is (.1 m a second lets one sample at the change of feet pass)
+    if ([1, 2].every(b => g.b.some((v, i) => i % 8 === 0 && v === b)) && SMALLS[k].move(0, 0, 1).b[0][12] !== undefined && !['butterfly', 'bat', 'glider', 'macaw', 'toucan', 'hornbill', 'paradise', 'owl'].includes(k)) for (let t = 0; t < 60; t += .01) { const r = residents(e, t)[0], now = [1, 2].map(b => [r.b[b * 16 + 13], at(r.w, [r.b[b * 16 + 12], 0, 0])]); if (before) { let low = 9; for (let q = 0; q < 2; q++) if (now[q][0] < 1e-6 && before[q][0] < 1e-6) low = Math.min(low, Math.hypot(now[q][1][0] - before[q][1][0], now[q][1][2] - before[q][1][2])); if (low < 9) slid = Math.max(slid, low / .01); } before = now; }
+    if (far[0] > .04 || far[1] > .04 || far[2] < -.05 || far[3] > .05 || slid > .1) bad.push([k, L, 'x', far[0].toFixed(2), 'z', far[1].toFixed(2), 'low', far[2].toFixed(2), 'high', far[3].toFixed(2), 'slide', slid.toFixed(3)].join(' ')); }
+  return bad; })()`, box);
+assert.equal(bad.length, 0, '\n' + bad.join('\n')); console.log('small animals ok');

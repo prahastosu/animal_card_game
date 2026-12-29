@@ -18,10 +18,10 @@ Three goals at a time, a list of all animals, twelve shops, stalls and rides wit
 
 ## 4. Visitor reviews: built, waiting for a yes
 
-## 5. Desert and animals from missing continents
+## 5. Desert and animals from missing continents: built, waiting for a yes
 Pens: camel, oryx, kangaroo, cassowary, capybara, giant anteater, lynx, walrus. A desert ground for pens. Small animals go into buildings, not pens.
 
-## 6. Five exhibit buildings
+## 6. Five exhibit buildings: built, waiting for a yes
 Buy the building, then fill its six cases one by one. Simple moving animals without names, young or sickness, so that phones keep up. Open roof, a big net for birds.
 Insects and spiders; reptiles; fish; birds; small primates and mammals (tarsier, slow loris, marmoset, sugar glider, hedgehog, fruit bat, meerkat, fennec, lemur, koala: more than six to choose from).
 

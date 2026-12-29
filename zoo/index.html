@@ -30,9 +30,9 @@ canvas{display:block;touch-action:none;cursor:grab;image-rendering:pixelated}
 .set[hidden],#card[hidden]{display:none}
 .set small{font-size:12px;opacity:.85}
 .set i{width:22px;height:12px;border-radius:4px;border:1px solid #0004}
-.savanna{background:#cdb868}.jungle{background:#55903d}.forest{background:#94bd58}.snow{background:#fff}.water{background:#1f6fa0}.tank{background:linear-gradient(#bfeaf5 30%,#2f9fc4 30%)}.sand{background:#e6d19a}.mud{background:#6d4d32}
+.savanna{background:#cdb868}.jungle{background:#55903d}.forest{background:#94bd58}.desert{background:#e8d3a2}.snow{background:#fff}.water{background:#1f6fa0}.tank{background:linear-gradient(#bfeaf5 30%,#2f9fc4 30%)}.sand{background:#e6d19a}.mud{background:#6d4d32}
 .side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
-@media (max-width:429px){#tools button,#speed button{min-width:44px;padding:5px 2px}#bottom .row{gap:6px}}
+@media (max-width:429px){#sub2 button{padding:5px;font-size:13px}#tools button,#speed button{min-width:44px;padding:5px 2px}#bottom .row{gap:6px}}
 @media (max-width:379px){.side button{min-width:44px;padding:5px 1px}.board{min-width:130px;padding:8px 10px}}
 #sub{max-width:100%;overflow-x:auto}#sub button{flex:none;white-space:nowrap}
 .pick>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}.pick .act{flex:1}
@@ -108,6 +108,7 @@ button[aria-pressed="true"]{background:var(--accent);color:#fff}
 <script src="animals.js"></script>
 <script src="game.js"></script>
 <script src="scene.js"></script>
+<script src="small.js"></script>
 <script src="sound.js"></script>
 <script src="page.js"></script>
 </body>

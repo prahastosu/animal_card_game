@@ -10,7 +10,7 @@ cd "$(dirname "$0")"
 SDK=/usr/lib/android-sdk/platforms/android-23/android.jar
 KEY=(-storepass zoo-game -keypass zoo-game)
 rm -rf out && mkdir -p out/classes out/assets
-cp -r ../index.html ../{animals,game,scene,sound,page}.js ../fonts out/assets/
+cp -r ../index.html ../{animals,game,scene,small,sound,page}.js ../fonts out/assets/
 javac -nowarn -source 8 -target 8 -bootclasspath "$SDK" -d out/classes src/com/zoogame/app/*.java
 dalvik-exchange --dex --min-sdk-version=24 --output=out/classes.dex out/classes
 # Android 11+ needs resources.arsc stored uncompressed
