@@ -18,6 +18,8 @@ Three goals at a time, a list of all animals, twelve shops, stalls and rides wit
 
 ## 4. Visitor reviews: built, waiting for a yes
 
+Answers to reviews are promises, kept or broken: built, waiting for a yes.
+
 ## 5. Desert and animals from missing continents: built, waiting for a yes
 Pens: camel, oryx, kangaroo, cassowary, capybara, giant anteater, lynx, walrus. A desert ground for pens. Small animals go into buildings, not pens.
 
