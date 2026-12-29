@@ -132,7 +132,7 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 - **Clairvoyance**: see distant places (remote viewing)
 - **Supernatural sensing**: detect powers, magic, life or spirits (aura reading, soul sight)
 - **Finding**: always know where a sought thing is (tracking, dowsing)
-- **Lie detection**: know whether a statement is true
+- **Truth sense**: know whether something said or written is true, even if its author believes it (never answers your own questions)
 - **Appraisal**: see what a thing is, its value and its flaws (weak-point sight, status window)
 - **Omnilingualism**: understand every language
 - **Super intelligence**: think far beyond human level (genius invention, parallel thinking)

@@ -89,7 +89,7 @@ Postcognition|pull|Read the past from a place or an object.
 Clairvoyance|ripple|See places far away without leaving your seat.
 Supernatural sensing|ripple|Notice hidden powers, magic, life and spirits.
 Finding|pull|Always know where to look for what you seek.
-Lie detection|shake|Know at once whether a statement is true.
+Truth sense|shake|Know whether anything said or written is true, even when its author believes it. It never answers questions of your own.
 Appraisal|flash|Look at anything and know what it is, what it is worth and where it is weak.
 Omnilingualism|ripple|Understand every language, spoken or written.
 Super intelligence|flash|Think far beyond human limits, and solve what others cannot.

@@ -92,18 +92,23 @@ def finding():
         add(a, lambda k, r=r: (circle(*goal, r if k >= 3 else 3), 0, .9 if k >= 3 else 0))
     return a
 
-def lie_detection():
-    jag = [1, 1.5, 15, 24, 2]                                # a smooth line breaks when the lie comes
-    a = []
-    add(a, lambda k: (line(curve(lambda t: (-92 + 184 * t, -34 + (jag[k] * math.sin(t * 34 + k) * math.exp(-((t - .5) * 4) ** 2)) + 5 * math.sin(t * 9 + k)), 110), 1.8), 1, 0))
-    add(a, lambda k: (line([(-92, -34), (92, -34)], .6), .3, 0))
-    for side in (-1, 1):                                     # the true word and the false one
-        add(a, lambda k, side=side: (circle(side * 44, 36, 26), .28 if (side < 0 and k == 1) or (side > 0 and k in (2, 3)) else .05, 1.6))
-    add(a, lambda k: (line([(-58, 36), (-48, 47), (-28, 24)], 4), 1 if k >= 1 else .2, 0))
-    for d in (-1, 1):
-        add(a, lambda k, d=d: (seg((32, 36 - 12 * d), (56, 36 + 12 * d), 4), 1 if k >= 2 else .2, 0))
-    for x in (-70, -35, 0, 35, 70):
-        add(a, lambda k, x=x: (box(x, 80, 3, 3 + (jag[k] * .5 if abs(x) < 40 else 2)), .7, 0))
+def truth_sense():
+    # a written page is read line by line; what is false breaks apart
+    scan = [-62, -38, 2, 42, 66]
+    a = [lambda k: (box(0, 0, 124, 156), .05, 1.4)]
+    for n, (y, wide) in enumerate(((-52, 88), (-28, 96), (-4, 76), (20, 92), (44, 84), (64, 52))):
+        false = n in (2, 4)
+        for part in range(4):
+            x = -48 + part * wide / 4
+            def word(k, x=x, y=y, wide=wide, n=n, false=false, part=part):
+                read = scan[k] > y
+                broke = read and false
+                dy = (7 if part % 2 else -5) if broke else 0
+                return box(x + wide / 8 - 2, y + dy, wide / 4 - 4, 6, (16 if part % 2 else -13) if broke else 0), .35 if broke or not read else 1, .9 if broke else 0
+            a.append(word)
+    add(a, lambda k: (line([(-76, scan[k]), (76, scan[k])], 1.8), .9 if 0 < k < 4 else 0, 0))
+    for side in (-1, 1):
+        add(a, lambda k, side=side: (diamond(side * 80, scan[k], 5 if 0 < k < 4 else .2, 1.4), 1, 0))
     return a
 
 def appraisal():
@@ -204,7 +209,7 @@ def combat_mastery():
     return a
 
 SCENES = {"Super senses": super_senses, "Precognition": precognition, "Postcognition": postcognition, "Clairvoyance": clairvoyance,
-          "Supernatural sensing": supernatural_sensing, "Finding": finding, "Lie detection": lie_detection, "Appraisal": appraisal,
+          "Supernatural sensing": supernatural_sensing, "Finding": finding, "Truth sense": truth_sense, "Appraisal": appraisal,
           "Omnilingualism": omnilingualism, "Super intelligence": super_intelligence, "Perfect memory": perfect_memory,
           "Instant learning": instant_learning, "Combat mastery": combat_mastery}
 
