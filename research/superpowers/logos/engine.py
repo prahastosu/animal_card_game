@@ -66,6 +66,17 @@ def each(actors, items, make):
     for item in items:
         actors.append(lambda k, item=item: make(k, *item))
 
+FACE = [(-20, 66), (-19, 44), (-32, 30), (-40, 10), (-41, -10), (-33, -30), (-16, -42), (6, -44), (24, -36),
+        (35, -20), (37, -6), (46, 11), (37, 15), (38, 22), (34, 26), (36, 32), (30, 44), (14, 44), (13, 66)]
+
+def head(x, y, size=1.0, side=1, w=.8):
+    """The same fine profile as on the Telepathy card, facing right when side is 1."""
+    ends = [FACE[0]] + FACE + [FACE[-1]]
+    smooth = [tuple(.5 * (2*b[n] + (c[n]-a[n])*t + (2*a[n]-5*b[n]+4*c[n]-d[n])*t*t + (3*b[n]-a[n]-3*c[n]+d[n])*t**3) for n in (0, 1))
+              for a, b, c, d in zip(ends, ends[1:], ends[2:], ends[3:]) for t in (i / 6 for i in range(6))] + [FACE[-1]]
+    pts = [(x + side * size * px, y + size * py) for px, py in smooth]
+    return even(pts + [(px, py + w) for px, py in reversed(pts)])
+
 # ---- page ------------------------------------------------------------------
 SCALE = 4
 
@@ -146,9 +157,6 @@ def build(title, name, color, scenes):
     # cards off the screen stop moving, to save the phone's battery and keep scrolling smooth
     PAUSE = ("<script>const seen=new IntersectionObserver(es=>es.forEach(e=>e.target[e.isIntersecting?'unpauseAnimations':'pauseAnimations']()));"
              "document.querySelectorAll('svg').forEach(s=>seen.observe(s))</script>")
-    page = (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-            f'<title>Elements &amp; Materials</title><style>{STYLE}</style><h1>Elements &amp; Materials</h1>'
-            + "".join(card(t, s) for t, s in scenes.items()) + PAUSE)
     page = (f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
             f'<title>{html.escape(title)}</title><style>{STYLE}</style><h1>{html.escape(title)}</h1>'
             + "".join(card(t, s) for t, s in scenes.items()) + PAUSE)
