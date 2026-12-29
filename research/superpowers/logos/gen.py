@@ -27,30 +27,32 @@ CATEGORIES = {
     "senses": [ "M-30 -52Q0 -82 30 -52Q0 -22 -30 -52Z", circ(0,-52,10), circ(0,-52,4), "M0 0L30 -52", "M0 -24L18 -18" ],
 }
 
-# Powers: one abstract quarter (mostly u>=0, v<=0) built from repeated curves, mirrored on
-# both axes, then turned 45 degrees, so the mirror lines are the two diagonals.
-def fire():      # tongues bursting from one ember, longest in the middle
-    return [f"M0 -4C{8+i*13} {-12-i} {-6+i*5} {-40+i*3} {i*11} {-80+i*i*3+i*4}" for i in range(6)]
+# Powers: abstract right half (x>=0) built from repeated curves, mirrored, then turned
+# 45 degrees, so the only mirror line is a diagonal.
+def fire():      # tongues fanning upward from one ember, longest in the middle
+    d = [f"M0 56C{8+i*13} {44-i*3} {-6+i*5} {4+i*3} {i*11} {-74+i*i*3.2+i*4}" for i in range(6)]
+    return d + [f"M0 56C{14+i*13} {56-i} {20+i*12} {30-i*4} {14+i*11} {2-i*3}" for i in range(5)]
 
-def water():     # stacked swells
-    return [f"M0 {y}C{w*.25} {y} {w*.3} {y+13} {w*.55} {y+10}S{w*.8} {y-10} {w} {y}"
-            for y, w in ((-64+i*11, 62-abs(i-3)*8) for i in range(6))]
+def water():     # stacked swells, each one narrower as it sinks
+    return [f"M0 {y}C{w*.25} {y} {w*.3} {y+16} {w*.55} {y+12}S{w*.8} {y-12} {w} {y}"
+            for y, w in ((-52+i*13, 70-abs(i-3)*9) for i in range(9))]
 
 def telepathy(): # two mirrored sources whose rings interfere
     return [circ(30, 0, r) for r in (4, 10, 18, 27, 37, 48)]
 
-def mind_control():  # rings dragged toward one point, held by threads
-    return ([circ(0, -66+i*9, 6+i*9) for i in range(5)] +
-            [f"M0 -72Q{18+i*13} {-44+i*5} {6+i*10} 0" for i in range(5)])
+def mind_control():  # off-centre rings dragged toward one point, held by threads
+    return ([circ(0, -44+i*10, 8+i*10.5) for i in range(6)] +
+            [f"M0 -72Q{18+i*14} {-30+i*6} {6+i*9} {62-i*7}" for i in range(5)])
 
 def lie_detection():  # a calm rhythm that breaks into a jagged one
-    rows = (-52, -37, -22, -7)
-    calm = [f"M0 {y}Q14 {y-9} 28 {y}" for y in rows]
-    broken = [f"M28 {y}L34 {y-10}L40 {y+7}L47 {y-13}L54 {y+6}L60 {y-3}H{72+y*.3}" for y in rows]
-    return calm + broken + ["M28 -64V0"]
+    calm = [f"M0 {y}Q14 {y-9} 28 {y}" for y in range(-48, 49, 16)]
+    broken = [f"M28 {y}L34 {y-11}L40 {y+9}L47 {y-15}L54 {y+7}L60 {y-4}H{74-abs(y)*.3}" for y in range(-48, 49, 16)]
+    return calm + broken + ["M28 -66V66"]
 
-def appraisal():  # sight lines weaving a facet: string art
-    return [f"M0 {-78+i*9.75}L{i*6} 0" for i in range(9)] + [circ(0, -30, 8)]
+def appraisal():  # sight lines weaving a facet: string art, taller above than below
+    d = [f"M0 {-72+i*9}L{i*7} 0" for i in range(9)]
+    d += [f"M0 {44-i*5.5}L{i*7} 0" for i in range(9)]
+    return d + [circ(0, -20, 9)]
 
 POWERS = {"fire": ("elements", fire()), "water": ("elements", water()), "telepathy": ("mind", telepathy()),
           "mind-control": ("mind", mind_control()), "lie-detection": ("senses", lie_detection()),
@@ -64,7 +66,7 @@ logos = {}
 for name, ds in CATEGORIES.items():
     logos[f"category-{name}"] = svg(COLOR[name], RING[name] + paths(ds, D4))
 for name, (cat, ds) in POWERS.items():
-    logos[f"power-{name}"] = svg(COLOR[cat], RING[cat] + f'<g transform="rotate(45) scale(.92)" stroke-width="1.7">{paths(ds, D4[:4])}</g>')
+    logos[f"power-{name}"] = svg(COLOR[cat], RING[cat] + f'<g transform="rotate(45) scale(.92)" stroke-width="1.7">{paths(ds, D4[:2])}</g>')
 
 for name, s in logos.items():
     pathlib.Path(f"{name}.svg").write_text(s)
@@ -79,7 +81,7 @@ def row(title, names):
 sheet = ('<body style="margin:24px;background:#f6f1e7;font:15px sans-serif;width:660px">'
          '<style>section{display:flex;flex-wrap:wrap;gap:20px}figure{margin:0;text-align:center;width:200px}div{display:flex;gap:12px;justify-content:center;align-items:center}</style>'
          + row("Categories: 4 mirror lines", [n for n in logos if n.startswith("category")])
-         + row("Powers: 2 diagonal mirror lines", [n for n in logos if n.startswith("power")]) + "</body>")
+         + row("Powers: 1 diagonal mirror line", [n for n in logos if n.startswith("power")]) + "</body>")
 
 RENDER = """
 const { chromium } = require('playwright');
@@ -111,5 +113,5 @@ with tempfile.TemporaryDirectory() as tmp:
         if name.startswith("category"):
             assert max(d.values()) < 1, name
         else:
-            assert max(d["d1"], d["d2"]) < 1 and max(d["x"], d["y"]) > 2, name
+            assert min(d["d1"], d["d2"]) < 1 and max(d["x"], d["y"]) > 2, name
 print("symmetry ok")
