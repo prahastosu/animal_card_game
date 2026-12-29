@@ -1,8 +1,12 @@
 // Plan model and geometry. No DOM here, so test.js can run it in Node.
 // All lengths are whole millimetres. y grows downwards, as on screen.
+if (typeof module !== 'undefined') globalThis.Items = require('./items.js');
 const Plan = (() => {
-  const GRID = 100, MARGIN = 100, MIN_OPENING = 400, MAX_WALLS = 600, LIMIT = 200000;
+  const GRID = 100, MARGIN = 100, MIN_OPENING = 400, MAX_WALLS = 600, MAX_ITEMS = 400, DECK = 150, LIMIT = 200000;
   const COLORS = ['#f3c9a5', '#b9d3ea', '#f2dc8c', '#d3c4e6', '#f0b7b4', '#bfdcc9', '#d9d4ca', '#a9d6d6'];
+  const PAINTS = ['#ffffff', '#f1e4c8', '#c8d6bd', '#bfd6e6', '#eec9c0', '#d08a68', '#c3c6ca', '#41597c'];
+  const PAINT_NAMES = ['Putih', 'Krem', 'Hijau muda', 'Biru muda', 'Merah muda', 'Terakota', 'Abu-abu', 'Biru tua'];
+  const FINISHES = ['Otomatis', 'Kayu terang', 'Kayu gelap', 'Keramik', 'Semen'];
   const DEFAULTS = {
     door: { w: 900, h: 2100, sill: 0 },
     window: { w: 1200, h: 1200, sill: 900 },
@@ -17,7 +21,71 @@ const Plan = (() => {
   const degree = (f, id) => f.walls.filter(w => w.a === id || w.b === id).length;
 
   function emptyPlan(name) {
-    return { v: 1, name, height: 3000, thick: 150, floors: [{ nodes: {}, walls: [], openings: [], rooms: [] }] };
+    return { v: 1, name, height: 3000, thick: 150, floors: [emptyFloor()] };
+  }
+  const emptyFloor = () => ({ nodes: {}, walls: [], openings: [], rooms: [], items: [] });
+  // From one floor's surface to the next: wall height plus the deck between them.
+  const rise = plan => plan.height + DECK;
+
+  // New floor above floor i, starting from the outer walls of floor i.
+  function addFloor(plan, i) {
+    const f = emptyFloor(), below = plan.floors[i];
+    for (const o of faces(below).outlines) {
+      const ids = o.loop.map(id => addNode(f, below.nodes[id]));
+      ids.forEach((a, k) => f.walls.push({ id: uid(), a, b: ids[(k + 1) % ids.length] }));
+    }
+    normalize(plan, f);
+    plan.floors.splice(i + 1, 0, f);
+  }
+
+  // ---- furniture ----
+  function newItem(type, x, y) {
+    const k = Items.catalog[type];
+    return { id: uid(), type, x: Math.round(x), y: Math.round(y), rot: 0, w: k.w, d: k.d, color: k.color };
+  }
+  const axes = it => { const a = it.rot * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return [{ x: c, y: s }, { x: -s, y: c }]; };
+  function corners(it) {
+    const [u, v] = axes(it);
+    return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => ({ x: it.x + (u.x * i * it.w + v.x * j * it.d) / 2, y: it.y + (u.y * i * it.w + v.y * j * it.d) / 2 }));
+  }
+  const onItem = (it, p) => { const [u, v] = axes(it), x = p.x - it.x, y = p.y - it.y; return Math.abs(x * u.x + y * u.y) <= it.w / 2 && Math.abs(x * v.x + y * v.y) <= it.d / 2; };
+
+  // Move an item to p: beds, cupboards and the like turn their back to a near wall, and nothing stands inside a wall.
+  function placeItem(plan, f, it, p) {
+    const half = plan.thick / 2, near = f.walls.map(w => ({ w, s: project(p, ...ends(f, w)) })).sort((a, b) => a.s.d - b.s.d)[0];
+    it.x = Math.round(p.x / 50) * 50; it.y = Math.round(p.y / 50) * 50;
+    if (Items.catalog[it.type].back && near && near.s.d > 1 && near.s.d < half + it.d / 2 + 300) {
+      const n = { x: (p.x - near.s.x) / near.s.d, y: (p.y - near.s.y) / near.s.d };
+      it.rot = (Math.round(Math.atan2(-n.x, n.y) * 180 / Math.PI) + 360) % 360;
+    }
+    const [u, v] = axes(it), reach = n => Math.abs(u.x * n.x + u.y * n.y) * it.w / 2 + Math.abs(v.x * n.x + v.y * n.y) * it.d / 2;
+    for (let pass = 0; pass < 2; pass++) for (const w of f.walls) {
+      const [a, b] = ends(f, w), d = direction(f, w), n = { x: -d.y, y: d.x }, L = dist(a, b);
+      const along = (it.x - a.x) * d.x + (it.y - a.y) * d.y, off = (it.x - a.x) * n.x + (it.y - a.y) * n.y, need = reach(n) + half;
+      if (along < 10 - reach(d) || along > L + reach(d) - 10 || Math.abs(off) > need + 100) continue;
+      const side = (p.x - a.x) * n.x + (p.y - a.y) * n.y < 0 ? -1 : 1;
+      it.x += n.x * (side * need - off); it.y += n.y * (side * need - off);
+    }
+    it.x = Math.round(it.x); it.y = Math.round(it.y);
+  }
+
+  // The part of polygon `loop` that a flight of stairs takes away, just inside its edge, or null.
+  function stairHole(it, loop) {
+    const cut = corners(it);
+    let out = loop;
+    cut.forEach((a, i) => {
+      const b = cut[(i + 1) % 4], side = p => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x), src = out;
+      out = [];
+      src.forEach((p, k) => {
+        const q = src[(k + 1) % src.length], sp = side(p), sq = side(q);
+        if (sp >= 0) out.push(p);
+        if ((sp >= 0) !== (sq >= 0)) out.push({ x: p.x + (q.x - p.x) * sp / (sp - sq), y: p.y + (q.y - p.y) * sp / (sp - sq) });
+      });
+    });
+    if (out.length < 3 || area(out) < 1e4) return null;
+    const mx = out.reduce((t, p) => t + p.x, 0) / out.length, my = out.reduce((t, p) => t + p.y, 0) / out.length;
+    out = out.map(p => ({ x: mx + (p.x - mx) * 0.99, y: my + (p.y - my) * 0.99 }));
+    return out.every(p => inside(p, loop)) ? out : null;
   }
 
   // Nearest point on the segment pq: along = distance from p, d = distance to c.
@@ -259,7 +327,7 @@ const Plan = (() => {
     const now = found.map((r, i) => {
       const used = c => [...f.rooms, ...info.filter(Boolean)].filter(o => o.color === c).length;
       const own = info[i] || (info[i] = { name: `Ruangan ${++n}`, color: COLORS.map((_, c) => c).sort((a, b) => used(a) - used(b))[0] });
-      return { name: own.name, color: own.color, nodes: [...new Set(r.loop)], ...labelPoint(r) };
+      return { name: own.name, color: own.color, finish: own.finish || 0, paint: own.paint || 0, nodes: [...new Set(r.loop)], ...labelPoint(r) };
     });
     // A room whose wall is missing for a moment keeps its name until something else covers its spot.
     const waiting = [...left].filter(o => !found.some(r => inside(o, r.poly))).slice(-50);
@@ -372,7 +440,7 @@ const Plan = (() => {
     const plan = { v: 1, name: text(raw.name, 'Denah'), height: num(raw.height, 2000, 6000), thick: num(raw.thick, 50, 400), floors: [] };
     if (!list(raw.floors).length) throw Error('tidak ada lantai');
     for (const r of raw.floors) {
-      const f = { nodes: Object.create(null), walls: [], openings: [], rooms: [] };
+      const f = { nodes: Object.create(null), walls: [], openings: [], rooms: [], items: [] };
       for (const [k, n] of list(Object.entries(r.nodes || {}))) f.nodes[id(k)] = { x: num(n?.x, -LIMIT, LIMIT), y: num(n?.y, -LIMIT, LIMIT) };
       for (const w of list(r.walls)) {
         if (!f.nodes[w?.a] || !f.nodes[w?.b]) throw Error('dinding tanpa sudut');
@@ -384,7 +452,13 @@ const Plan = (() => {
       });
       for (const m of list(r.rooms)) f.rooms.push({
         name: text(m?.name, 'Ruangan'), color: num(m.color, 0, COLORS.length - 1),
+        finish: num(m.finish ?? 0, 0, FINISHES.length - 1), paint: num(m.paint ?? 0, 0, PAINTS.length - 1),
         nodes: list(m.nodes).map(id), x: num(m.x, -LIMIT, LIMIT), y: num(m.y, -LIMIT, LIMIT),
+      });
+      // Plans saved before furniture existed have no items.
+      for (const t of list(r.items ?? [])) if (Object.hasOwn(Items.catalog, t?.type)) f.items.push({
+        id: id(t.id), type: t.type, x: num(t.x, -LIMIT, LIMIT), y: num(t.y, -LIMIT, LIMIT), rot: num(t.rot, 0, 359),
+        w: num(t.w, 200, 8000), d: num(t.d, 200, 8000), color: num(t.color, 0, Items.PAINT.length - 1),
       });
       normalize(plan, f);
       plan.floors.push(f);
@@ -392,28 +466,50 @@ const Plan = (() => {
     return plan;
   }
 
-  function sample() {
-    const plan = emptyPlan('Contoh rumah tipe 45'), f = plan.floors[0];
-    const wall = (x0, y0, x1, y1) => f.walls.push({ id: uid(), a: addNode(f, { x: x0, y: y0 }), b: addNode(f, { x: x1, y: y1 }) });
-    wall(0, 0, 7500, 0); wall(7500, 0, 7500, 6000); wall(7500, 6000, 0, 6000); wall(0, 6000, 0, 0);
-    wall(3000, 0, 3000, 6000); wall(0, 3000, 3000, 3000); wall(5700, 0, 5700, 2500); wall(5700, 2500, 7500, 2500);
+  // ---- made-up example homes ----
+  function draft(plan, f, walls, openings, rooms, items) {
+    for (const [x0, y0, x1, y1] of walls) f.walls.push({ id: uid(), a: addNode(f, { x: x0, y: y0 }), b: addNode(f, { x: x1, y: y1 }) });
     normalize(plan, f);
-    const open = (type, x, y, flip = 0, size = {}) => {
+    for (const [type, x, y, flip = 0, size = {}] of openings) {
       const w = f.walls.find(k => project({ x, y }, ...ends(f, k)).d < 1);
       f.openings.push({ id: uid(), wall: w.id, type, pos: Math.round(project({ x, y }, ...ends(f, w)).along), ...DEFAULTS[type], flip, ...size });
-    };
-    open('door', 4000, 6000, 2); open('window', 6000, 6000, 0, { w: 1800 }); open('window', 1500, 6000);
-    open('window', 1500, 0); open('door', 3000, 2300); open('door', 3000, 3700, 1);
-    open('door', 6500, 2500, 0, { w: 700 }); open('window', 6600, 0, 0, { w: 600, h: 500, sill: 1700 });
-    open('door', 3700, 0, 1, { w: 800 }); open('window', 4900, 0, 0, { w: 1000, h: 1000, sill: 1100 }); open('window', 7500, 4300);
-    for (const [x, y, name, color] of [[1500, 1500, 'Kamar anak', 1], [1500, 4500, 'Kamar utama', 0], [4500, 4500, 'Ruang tamu & dapur', 2], [6600, 1200, 'Kamar mandi', 7]]) {
-      faces(f).rooms.forEach((r, i) => { if (inside({ x, y }, r.poly)) Object.assign(f.rooms[i], { name, color }); });
     }
+    const found = faces(f).rooms;
+    for (const [x, y, name, color, finish = 0, paint = 0] of rooms) Object.assign(f.rooms[found.findIndex(r => inside({ x, y }, r.poly))], { name, color, finish, paint });
+    for (const [type, x, y, rot = 0, more = {}] of items) f.items.push({ ...newItem(type, x, y), rot, ...more });
     normalize(plan, f);
+  }
+  const frame = (w, h) => [[0, 0, w, 0], [w, 0, w, h], [w, h, 0, h], [0, h, 0, 0]];
+
+  function sample() {
+    const plan = emptyPlan('Contoh rumah tipe 45');
+    draft(plan, plan.floors[0], [...frame(7500, 6000), [3000, 0, 3000, 6000], [0, 3000, 3000, 3000], [5700, 0, 5700, 2500], [5700, 2500, 7500, 2500]],
+      [['door', 4000, 6000, 2], ['window', 6000, 6000, 0, { w: 1800 }], ['window', 1500, 6000], ['window', 1500, 0], ['door', 3000, 2300], ['door', 3000, 3700, 1],
+        ['door', 6500, 2500, 0, { w: 700 }], ['window', 6600, 0, 0, { w: 600, h: 500, sill: 1700 }], ['door', 3700, 0, 1, { w: 800 }], ['window', 4900, 0, 0, { w: 1000, h: 1000, sill: 1100 }], ['window', 7500, 4300]],
+      [[1500, 1500, 'Kamar anak', 1, 1, 3], [1500, 4500, 'Kamar utama', 0, 2, 2], [4500, 4500, 'Ruang tamu & dapur', 2, 1, 1], [6600, 1200, 'Kamar mandi', 7, 3, 0]],
+      [['bed1', 600, 1100], ['desk', 2300, 375], ['bed2', 1125, 4500, 90], ['wardrobe', 2175, 5625, 180, { w: 1300 }],
+        ['sink', 4800, 375], ['stove', 5325, 975, 90], ['fridge', 3415, 1500, 270], ['sofa', 6975, 4300, 90], ['rug', 5700, 4300, 90, { w: 1900 }], ['coffee', 5900, 4300, 90], ['tv', 3275, 5000, 270, { w: 1200 }], ['plant', 7125, 5625],
+        ['toilet', 7085, 1000, 90], ['basin', 6100, 315, 0, { w: 500 }], ['tree', -900, 7300]]);
     return plan;
   }
 
-  return { COLORS, DEFAULTS, GRID, MAX_WALLS, uid, dist, clamp, ends, wallLen, wallById, degree, emptyPlan, project, addNode, flipWall,
+  function sampleTall() {
+    const plan = emptyPlan('Contoh rumah 2 lantai');
+    draft(plan, plan.floors[0], [...frame(8000, 9000), [3200, 5400, 3200, 9000], [0, 5400, 3200, 5400], [5900, 0, 5900, 2400], [5900, 2400, 8000, 2400]],
+      [['door', 4100, 9000, 2, { w: 1000 }], ['window', 6300, 9000, 0, { w: 2200, h: 1600, sill: 600 }], ['window', 1600, 9000, 0, { w: 1600 }], ['door', 3200, 6300], ['door', 7200, 2400, 0, { w: 750 }], ['window', 7000, 0, 0, { w: 600, h: 500, sill: 1700 }], ['window', 2400, 0, 0, { w: 1800, h: 1000, sill: 1100 }], ['door', 5000, 0, 1], ['window', 8000, 6600, 0, { w: 2000 }], ['window', 0, 7200]],
+      [[1600, 7000, 'Kamar tamu', 0, 1, 2], [5000, 7000, 'Ruang keluarga', 2, 1, 1], [7000, 1000, 'Kamar mandi', 7, 3, 3]],
+      [['bed2', 1125, 7500, 90], ['wardrobe', 1500, 5775], ['sink', 1000, 375], ['stove', 1800, 375], ['counter', 2700, 375], ['fridge', 3650, 415], ['dining', 2600, 2500], ['chair', 2200, 3150, 180], ['chair', 3000, 3150, 180], ['chair', 2200, 1850], ['chair', 3000, 1850],
+        ['stairs', 575, 3850, 0, { d: 2900 }], ['sofa', 7475, 6600, 90], ['rug', 6000, 6600, 90], ['coffee', 6200, 6600, 90], ['tv', 3475, 7400, 270], ['armchair', 6200, 4900], ['plant', 7600, 8600], ['toilet', 7585, 700, 90], ['shower', 6425, 525], ['car', 10200, 6000], ['tree', -1500, 9000], ['tree', 10400, 700, 0, { w: 2000, d: 2000 }]]);
+    const up = emptyFloor();
+    plan.floors.push(up);
+    draft(plan, up, [...frame(8000, 9000), [4000, 5400, 4000, 9000], [0, 5400, 8000, 5400], [5000, 0, 5000, 2600], [5000, 2600, 8000, 2600]],
+      [['window', 2000, 9000, 0, { w: 1800 }], ['window', 6000, 9000, 0, { w: 1800 }], ['door', 3300, 5400, 2], ['door', 4800, 5400, 2], ['door', 5600, 2600, 0, { w: 750 }], ['window', 6500, 0, 0, { w: 600, h: 500, sill: 1700 }], ['window', 2500, 0, 0, { w: 2200 }], ['window', 8000, 7200], ['window', 0, 7200], ['window', 8000, 4000]],
+      [[2000, 7000, 'Kamar utama', 0, 2, 2], [6000, 7000, 'Kamar anak', 1, 1, 4], [2500, 4000, 'Ruang santai', 3, 1, 1], [6500, 1000, 'Kamar mandi atas', 7, 3, 3]],
+      [['bed2', 1125, 7200, 90], ['wardrobe', 1000, 5775], ['night', 300, 8450, 90], ['bed1', 7425, 6500], ['desk', 6000, 8625, 180], ['chair', 6000, 8100, 0], ['rug', 5600, 7200, 0, { w: 1500, d: 1200, color: 3 }], ['shelf', 2800, 235, 0], ['sofa', 2600, 4875, 180], ['lamp', 4000, 5100], ['tub', 6900, 450], ['toilet', 7585, 1700, 90], ['basin', 5400, 315]]);
+    return plan;
+  }
+
+  return { COLORS, PAINTS, PAINT_NAMES, FINISHES, DEFAULTS, GRID, DECK, MAX_WALLS, MAX_ITEMS, rise, addFloor, newItem, corners, onItem, placeItem, stairHole, sampleTall, uid, dist, clamp, ends, wallLen, wallById, degree, emptyPlan, project, addNode, flipWall,
     fitOpening, normalize, faces, roomViews, inset, inside, area, netArea, labelPoint, move, direction, setLength, lineNodes, snap, wallBlocks, clean, sample };
 })();
 if (typeof module !== 'undefined') module.exports = Plan;

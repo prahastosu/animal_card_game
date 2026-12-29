@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Denah rumah 3D</title>
-<meta name="claude:search" content="A house floor plan editor in Indonesian. Draw walls with a finger on a metric grid, add doors and windows, name rooms and see their area, then turn the house around as a 3D architect's model with cut-away walls. Yellow tracing-paper look, like a small Sweet Home 3D or floor planner.">
+<meta name="claude:search" content="A house floor plan editor in Indonesian. Draw walls with a finger on a metric grid, add doors, windows, furniture, stairs and floors, paint rooms, then turn the house around in 3D as an architect's model or in a realistic look with cut-away walls. Yellow tracing-paper look, like a small Sweet Home 3D or floor planner.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="style.css">
@@ -15,6 +15,8 @@
   <symbol id="i-wall" viewBox="0 0 24 24"><path d="M3 6h18v12H3zM3 12h18M9 6v6M15 12v6"/></symbol>
   <symbol id="i-door" viewBox="0 0 24 24"><path d="M5 21h15M7 21V3h10v18M14 12v1"/></symbol>
   <symbol id="i-window" viewBox="0 0 24 24"><path d="M4 4h16v14H4zM12 4v14M4 11h16M2 21h20"/></symbol>
+  <symbol id="i-item" viewBox="0 0 24 24"><path d="M5 11V7a2 2 0 012-2h10a2 2 0 012 2v4M3 12a2 2 0 014 0v3h10v-3a2 2 0 014 0v6H3zM6 18v2M18 18v2"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5 5 0 010 10H9"/></symbol>
   <symbol id="i-redo" viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5 5 0 000 10h5"/></symbol>
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
@@ -53,10 +55,18 @@
       <button id="out3" aria-label="Perkecil"><svg><use href="#i-minus"/></svg></button>
       <button id="fit3" aria-label="Kembali ke sudut awal"><svg><use href="#i-fit"/></svg></button>
     </div>
+    <div class="seg" id="looks" role="group" aria-label="Gaya">
+      <button data-look="plain" aria-pressed="true">Maket</button><button data-look="real" aria-pressed="false">Realistis</button>
+    </div>
     <div class="seg" id="cuts" role="group" aria-label="Tampilan dinding">
       <button data-cut="auto" aria-pressed="true">Otomatis</button><button data-cut="cut" aria-pressed="false">Potong 1 m</button><button data-cut="full" aria-pressed="false">Utuh</button><button data-cut="roof" aria-pressed="false">Atap</button>
     </div>
   </section>
+  <div id="floors" role="group" aria-label="Lantai">
+    <button id="down" aria-label="Turun satu lantai"><svg><use href="#i-down"/></svg></button>
+    <button id="level" aria-label="Atur lantai"></button>
+    <button id="up" aria-label="Naik satu lantai"><svg><use href="#i-up"/></svg></button>
+  </div>
 </main>
 
 <form id="panel" hidden></form>
@@ -66,9 +76,10 @@
   <button data-tool="wall" aria-pressed="false"><svg><use href="#i-wall"/></svg>Dinding</button>
   <button data-tool="door" aria-pressed="false"><svg><use href="#i-door"/></svg>Pintu</button>
   <button data-tool="window" aria-pressed="false"><svg><use href="#i-window"/></svg>Jendela</button>
+  <button data-tool="item" aria-pressed="false"><svg><use href="#i-item"/></svg>Barang</button>
   <i></i>
-  <button id="undo"><svg><use href="#i-undo"/></svg>Urung</button>
-  <button id="redo"><svg><use href="#i-redo"/></svg>Ulangi</button>
+  <button id="undo" aria-label="Urung"><svg><use href="#i-undo"/></svg>Urung</button>
+  <button id="redo" aria-label="Ulangi"><svg><use href="#i-redo"/></svg>Ulangi</button>
 </nav>
 <p id="toast" role="status" hidden></p>
 
@@ -81,7 +92,7 @@
   </div>
   <h2>Buka denah lain</h2>
   <ul id="list"></ul>
-  <div class="row"><button id="new">Denah baru</button><button id="example">Contoh tipe 45</button></div>
+  <div class="row"><button id="new">Denah baru</button><button id="example">Contoh tipe 45</button><button id="example2">Contoh 2 lantai</button></div>
   <h2>Cadangan</h2>
   <p>Salin datanya ke catatan Anda. Tempel lagi di sini untuk memulihkannya sebagai denah baru.</p>
   <label>Data denah<textarea id="data" rows="3" spellcheck="false"></textarea></label>
@@ -89,6 +100,7 @@
   <div class="row"><claude-share></claude-share><claude-comment></claude-comment></div>
 </dialog>
 
+<script src="items.js"></script>
 <script src="plan.js"></script>
 <script src="store.js"></script>
 <script src="view3d.js"></script>

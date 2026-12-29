@@ -90,6 +90,9 @@ const put = (f, w, o) => { const n = { id: P.uid(), wall: w.id, type: 'door', po
   assert.equal(P.faces(s.floors[0]).rooms.length, 4);
   assert.equal(s.floors[0].openings.length, 11);
   assert.deepEqual(JSON.parse(JSON.stringify(again)), JSON.parse(JSON.stringify(s)));
+  const old = JSON.parse(JSON.stringify(s)); // a plan saved by stage 1
+  for (const f of old.floors) { delete f.items; for (const r of f.rooms) { delete r.finish; delete r.paint; } }
+  assert.equal(P.clean(old).floors[0].items.length, 0);
   const bad = [null, {}, { v: 1 }, { ...s, height: 'x' }, { ...s, floors: [] }, { ...s, floors: [{ ...s.floors[0], walls: [{ id: 'q', a: 'no', b: 'no' }] }] },
     { ...s, floors: [{ ...s.floors[0], nodes: { '<img>': { x: 0, y: 0 } } }] }];
   for (const b of bad) assert.throws(() => P.clean(b));
@@ -101,5 +104,35 @@ const put = (f, w, o) => { const n = { id: P.uid(), wall: w.id, type: 'door', po
   assert.equal(P.faces(f).rooms.length, 144);
   assert.ok(ms < 1500, `normalize took ${ms} ms`);
   console.log(`144 rooms, ${f.walls.length} walls: ${ms.toFixed(0)} ms`);
+}
+{ // furniture: back to the near wall and flush, in a corner too, never through the wall
+  const [p, f] = plan(...box(0, 0, 4000, 3000)), it = P.newItem('wardrobe', 0, 0);
+  P.placeItem(p, f, it, { x: 2000, y: 400 }); assert.deepEqual([it.x, it.y, it.rot], [2000, 375, 0]);
+  P.placeItem(p, f, it, { x: 3700, y: 1500 }); assert.deepEqual([it.x, it.y, it.rot], [3625, 1500, 90]);
+  P.placeItem(p, f, it, { x: 150, y: 1600 }); assert.deepEqual([it.x, it.rot], [375, 270]);
+  P.placeItem(p, f, it, { x: 200, y: 2700 }); assert.ok(P.corners(it).every(c => c.x > 74 && c.y < 2926));
+  assert.ok(P.onItem(it, it) && !P.onItem(it, { x: 3000, y: 100 }));
+}
+{ // new floor: outer walls only; stairs open the floor above
+  const p = P.sample(); P.addFloor(p, 0);
+  assert.equal(p.floors.length, 2); assert.equal(p.floors[1].walls.length, 4); assert.equal(P.faces(p.floors[1]).rooms[0].area, 45e6);
+  const st = P.newItem('stairs', 1500, 2000), poly = P.faces(p.floors[1]).rooms[0].poly;
+  assert.ok(Math.abs(P.area(P.stairHole(st, poly)) / (3e6 * 0.9801) - 1) < 0.001);
+  assert.ok(P.area(P.stairHole({ ...st, x: 0 }, poly)) < 1.5e6);
+  assert.equal(P.stairHole({ ...st, x: -5000 }, poly), null);
+}
+{ // example homes: furniture stands clear of the walls, everything survives a save
+  for (const p of [P.sample(), P.sampleTall()]) {
+    assert.deepEqual(JSON.parse(JSON.stringify(P.clean(JSON.parse(JSON.stringify(p))))), JSON.parse(JSON.stringify(p)));
+    for (const f of p.floors) for (const it of f.items) for (const w of f.walls) for (const c of P.corners(it))
+      assert.ok(P.project(c, ...P.ends(f, w)).d >= p.thick / 2 - 2, `${p.name}: ${it.type} at ${it.x},${it.y} is inside a wall`);
+  }
+  const tall = P.sampleTall();
+  for (let i = 2; i < 10; i++) tall.floors.push(JSON.parse(JSON.stringify(tall.floors[1])));
+  console.log('10 furnished floors:', Math.round(JSON.stringify(tall).length / 1024), 'KB of 256 KB');
+}
+for (const k in Items.catalog) { // every part is a real box inside a sane size
+  const c = Items.catalog[k];
+  for (const [shape, role, x0, x1, y0, y1, z0, z1] of c.parts(c.w, c.d, c.h)) assert.ok('brco'.includes(shape) && (role === 'main' || Items.ROLES[role]) && x1 > x0 && y1 > y0 && z1 > z0, k);
 }
 console.log('ok');
