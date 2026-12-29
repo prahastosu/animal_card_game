@@ -32,6 +32,8 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 
 ## Elements & Materials
 
+Command the stuff the world is made of, from fire and water to metal.
+
 - **Fire**: create and control flame and heat (pyrokinesis, heat, plasma, blue fire, fire breath)
 - **Cold**: drain heat and freeze (cryokinesis; ice and snow are cold + water)
 - **Water**: control water as liquid or vapour (hydrokinesis, mist, bubbles, tides)
@@ -50,6 +52,8 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 
 ## Forces & Energy
 
+Bend the invisible pushes and flows behind movement.
+
 - **Lightning**: create and control electricity (electrokinesis)
 - **Magnetism**: control magnetic fields and what they pull
 - **Light**: create and bend light (photokinesis, lasers, holograms, colour change)
@@ -64,6 +68,8 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 - **Force field**: make solid energy (barriers, shields, energy constructs)
 
 ## Body Enhancement
+
+Your body does what it already does, far better.
 
 - **Super strength**: immense physical power (super punch, super leap, ground pound)
 - **Super speed**: move and react extremely fast (speedster, super reflexes)
@@ -81,6 +87,8 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 
 ## Body Transformation
 
+Your body becomes something it normally isn't.
+
 - **Shapeshifting**: become a copy of someone or something else (disguise, stealth, animal forms)
 - **Elasticity**: stretch and rebound like rubber
 - **Size change**: grow giant or shrink tiny
@@ -95,6 +103,8 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 - **Symbiotic bonding**: gain power by hosting a living partner
 
 ## Life & Biology
+
+Power over living things: healing, growth, sickness and death.
 
 - **Healing**: restore the health of others (curing)
 - **Resurrection**: bring the dead truly back to life, oneself included (revival)
@@ -112,6 +122,8 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 
 ## Mind
 
+Reach into thoughts, feelings, memories and dreams.
+
 - **Telepathy**: read, send and shield thoughts (mind reading, mind link, hive mind, mental shield)
 - **Mind control**: override someone's will (hypnosis, persuasion, truth compulsion)
 - **Memory change**: erase, alter or implant memories
@@ -125,6 +137,8 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 - **Imperceptibility**: minds fail to notice or remember you (presence erasure)
 
 ## Senses, Knowledge & Skill
+
+See, know and master what others cannot.
 
 - **Super senses**: sight, hearing, smell, touch and taste beyond normal (night, X-ray and thermal vision, echolocation)
 - **Precognition**: see the future (prophecy, danger sense)
@@ -142,6 +156,8 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 
 ## Travel, Space & Time
 
+Go where and when you want.
+
 - **Flight**: fly by one's own power (levitation, wings, air walking)
 - **Teleportation**: move instantly between places (portals, position swap, shadow travel)
 - **Dimension travel**: cross into other worlds or universes
@@ -150,6 +166,8 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 - **Time control**: slow, stop, rewind or travel time (chronokinesis, time travel, time loops)
 
 ## Creation & Objects
+
+Make, mend, change and destroy lifeless things.
 
 - **Conjuration**: make objects from nothing (weapon creation, object copying)
 - **Transmutation**: turn one substance into another (alchemy, petrification, golden touch)
@@ -166,6 +184,8 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 
 ## Soul & Spirit
 
+Deal with what lies beyond the body: souls, spirits and curses.
+
 - **Soul control**: take, trap, alter or wound souls
 - **Necromancy**: raise and command the undead (zombies, skeletons)
 - **Mediumship**: speak with the dead (séance)
@@ -179,6 +199,8 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 
 ## Powers over Powers
 
+Copy, steal, block or strengthen other abilities.
+
 - **Power copying**: use an ability seen in others (power mimicry)
 - **Power theft**: take an ability away and keep it
 - **Power nullification**: switch abilities off or resist them (anti-magic, power immunity)
@@ -188,6 +210,8 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 - **Reflection**: send attacks back to the attacker (counter)
 
 ## Fate & Rules
+
+Rewrite how things are supposed to work: luck, contracts, cause and effect.
 
 - **Luck and fate**: shift odds and destiny (probability control, jinx)
 - **Causality**: break or reorder cause and effect
@@ -203,6 +227,8 @@ B stays if it works differently, even when A can imitate the result. Flight stay
 - **Fourth-wall awareness**: know one is in a story and use it
 
 ## Umbrella Powers (exception to rule 2)
+
+Vast powers that contain many others.
 
 - **Reality warping**: change anything at will (omnipotence, wish granting, toon force)
 - **Omniscience**: know everything (cosmic awareness)
