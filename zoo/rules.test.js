@@ -1,5 +1,5 @@
 // Automatic players: node zoo/rules.test.js. A careful zoo must reach five stars; buying as much as possible must not.
-const assert = require('assert'), { Zoo, KINDS, COLS, ROWS, GATE, DAY, LANDS, TERRAINS, SIZES, EXTRAS, ADULT, GOALS, FOODS, TANK, OLD } = require('./game.js'), TILE = 2, WEST = -COLS, NORTH = -ROWS;
+const assert = require('assert'), { Zoo, KINDS, COLS, ROWS, GATE, DAY, LANDS, REVIEWS, TERRAINS, SIZES, EXTRAS, ADULT, GOALS, FOODS, TANK, OLD } = require('./game.js'), TILE = 2, WEST = -COLS, NORTH = -ROWS;
 const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, kind = n => KINDS.findIndex(k => k.name === n), X = 8, Z = 12; // the corner of a medium zoo
 const road = z => { for (let y = 9; y < 21; y++) z.layPath(X + 13, Z + y); };
 
@@ -24,11 +24,11 @@ const tell = (n, { z, log }) => console.log(n + ': stars on days', log.join(' ')
 if (require.main === module) {
   const good = [1, 2].map(s => play(careful, 90, s)), alone = play(z => careful(z, false), 60, 1), bad = [1, 2].map(s => play(greedy, 90, s)), idle = play(z => () => {}, 30, 1);
   for (const g of good) tell('careful', g); tell('no staff', alone); for (const g of bad) tell('greedy', g);
-  for (const { z, log, hungry } of good) { assert.equal(z.stars, 5); assert(log[4] >= 20 && log[4] <= 80, 'five stars on day ' + log[4]); assert(z.dirt < 15 && hungry < .002, 'pens without food ' + hungry); }
+  for (const { z, log, hungry } of good) { assert(z.stars >= 3 && z.stars < 5, 'happy animals alone, without a shop or a bench: ' + z.stars); assert(z.asked(false)[0][0] === 'Nothing to eat'); assert(z.dirt < 15 && hungry < .002, 'pens without food ' + hungry); }
   assert(alone.z.stars < 3, 'a zoo without workers must not do well'); for (const { z } of bad) assert(z.stars < 2); assert(idle.z.money >= 4000 && idle.z.stars === 0);
 
   // benches, flowers, lamps and shops: worth it, used, and never the only thing that counts
-  const nice = [1, 2].map(s => play(host, 90, s)); for (const g of nice) { tell('with shops', g); console.log('  extras', g.z.extras.map(e => e.type).join(' '), '| sold', g.z.soldYesterday, 'a day for', g.z.upkeep, '| pretty', g.z.pretty.toFixed(2)); assert.equal(g.z.stars, 5); assert(g.z.soldYesterday > g.z.upkeep && g.log[4] >= 20 && g.z.dirt < 20); }
+  const nice = [1, 2].map(s => play(host, 90, s)); for (const g of nice) { tell('with shops', g); console.log('  extras', g.z.extras.map(e => e.type).join(' '), '| sold', g.z.soldYesterday, 'a day for', g.z.upkeep, '| pretty', g.z.pretty.toFixed(2)); assert.equal(g.z.stars, 5); assert(g.z.soldYesterday > g.z.upkeep && g.log[4] >= 20 && g.log[4] <= 80 && g.z.dirt < 20, 'five stars on day ' + g.log[4]); }
   { const t = new Zoo(dice(4)); for (let y = 25; y < ROWS; y++) t.layPath(21, y); const m = t.money; assert.equal(t.addExtra('bench', 24, 28), 'Place it right beside a path'); assert.equal(t.addExtra('bench', 21, 28), 'Something is in the way'); assert.equal(t.addExtra('food', 23, 28), ''); assert.deepStrictEqual([t.extras[0].x, t.extras[0].side], [22, 1]);
     assert(t.penProblem(23, 29, 26, 32, 'snow') && t.layPath(23, 29) && t.addExtra('lamp', 23, 28)); assert.equal(t.dropExtra(23, 29), ''); assert.equal(t.money, m); t.addExtra('gift', 22, 28); t.addExtra('bench', 20, 28); for (let y = 25; y < 32; y++) t.liftPath(21, y); assert.equal(Zoo.load(JSON.parse(JSON.stringify(t.save()))).extras.length, 2, 'a shop without a path must survive a reload'); }
 
@@ -106,6 +106,14 @@ if (require.main === module) {
   // old age: nobody dies of it before OLD, everybody some time after, and illness that lasts kills too
   { const c = new Zoo(dice(9)); c.money = 1e6; road(c); c.addPen(22, 23, 28, 29, 'savanna'); const p = c.pens[0], k = kind('Zebra'); c.buy(k, p, 4); c.decorate(p); for (const a of p.animals) { a.sex = 'f'; a.age = OLD - 2; } const live = d => { for (let t = 0; t < DAY * d; t++) { p.food = 1; p.dung = []; for (const a of p.animals) a.sick = false; c.step(1); } }; live(1.9); assert.equal(p.animals.length, 4); live(60); assert.equal(p.animals.length, 0); assert.equal(c.lost.length, 4); assert(c.news.some(n => /died of old age/.test(n)));
     c.buy(k, p, 1); for (let t = 0; t < DAY * 8 && p.animals.length; t++) { p.food = 0; p.animals[0].sick = true; c.step(1); } assert.equal(p.animals.length, 0); assert(c.news.some(n => /died of sickness/.test(n))); }
+  // reviews: they say what happened, wishes only for what is not there, saved, old zoos keep their stars, and nonsense does no harm
+  { const c = new Zoo(dice(4)); c.money = 1e6; road(c); const lion = kind('Lion'), zebra = kind('Zebra'), guest = o => ({ notes: new Map(), saw: new Set([...Array(12).keys()]), steps: 40, mess: 0, hunger: 0, tired: 0, hope: null, ...o }), says = o => { c.review(guest(o)); const r = c.reviews.at(-1); return [r.stars, r.parts.map(q => q.what).join(), c.tell(r)]; };
+    assert.deepEqual(says({}).slice(0, 2), [5, 'best']); assert.deepEqual(says({ mess: 30 }).slice(0, 2), [2, 'dirty']); assert.equal(says({ mess: 30, notes: new Map([['sad', lion]]), hunger: 2 })[0], 1); assert.deepEqual(says({ notes: new Map([['fled', lion]]), sad: true }).slice(0, 2), [1, 'fled']); assert.deepEqual(says({ saw: new Set() }).slice(0, 2), [2, 'none']); assert(says({ saw: new Set([1]) })[0] === 3);
+    const w = says({ hope: ['wish', lion] }); assert(w[0] === 4 && /lion/.test(w[2]) && !/[$]/.test(w[2]), w.join()); assert.deepEqual(c.asked(true)[0], ['Lion', 1]); c.addPen(22, 23, 27, 28, 'savanna'); c.buy(lion, c.pens[0], 2); c.feel(); assert.deepEqual(says({ hope: ['wish', lion], saw: new Set([...Array(12).keys(), lion]) }).slice(0, 2), [5, 'got'], 'nobody misses what is there'); assert.equal(says({ hope: ['tank'] })[1], 'tank'); assert.equal(says({ notes: new Map([['dear', 'burger']]), hope: ['ride'] })[2].includes('burger bar'), true);
+    for (const what in REVIEWS) for (let i = 0; i < REVIEWS[what][2].length; i++) assert(!/[$]|undefined/.test(c.tell({ parts: [{ what, says: i, about: what === 'dear' ? 'food' : zebra }] })));
+    const s = JSON.parse(JSON.stringify(c.save())), back = Zoo.load(s, dice(1)); assert.deepEqual(back.reviews.map(r => back.tell(r)), c.reviews.map(r => c.tell(r))); assert.equal(back.score, c.score); for (let i = 0; i < 80; i++) c.review(guest({})); assert.equal(c.reviews.length, 50); assert.equal(c.score, 5);
+    const evil = Zoo.load({ ...s, base: 'x', reviews: [[5, 1, [['constructor', 1, 0]]], [9, 1, [['best', null, 0]]], [4, 'a', [['wish', 999, 7]]], [4, 'a', [['wish', '__proto__', 0]]], [4, null, [['dear', 'toString', 0], ['food', null, 'length']]], 7, null, [3, 2]] }, dice(1)); assert.deepEqual(evil.reviews, [{ stars: 4, day: 1, parts: [{ what: 'food', about: undefined, says: 0 }] }]); evil.tell(evil.reviews[0]);
+    const { reviews, base, ...old } = s, z = Zoo.load({ ...old, stars: 4 }, dice(1)); assert(z.score === 4 && z.rate() === 4, 'old stars stay'); }
   console.log('rules ok');
 }
 module.exports = { careful, PLAN, build, road };

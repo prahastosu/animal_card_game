@@ -99,10 +99,18 @@ const GOALS = [
   ['family', 'Three generations', 1, 1200, z => all_(z).filter(a => a.parents.some(q => z.find(q[0])?.parents.some(o => z.find(o[0])))).length, 'A grandchild with its parent and grandparent in the zoo'],
   ['rich', 'Earn $1,500 in one day', 1500, 1000, z => Math.max(0, z.yesterday), 'Tap your money to see what a day brings'],
   ['kinds20', 'Twenty kinds on show', 20, 3000, z => z.shown.size, 'The Animals list shows which are missing'],
-  ['star5', 'Five stars', 5, 2000, z => z.stars, 'Tap your money to see what a star needs'],
+  ['star5', 'Five stars', 5, 2000, z => z.stars, 'Tap your money and read the reviews: they say what is missing'],
 ];
 const FOODS = Object.keys(EXTRAS).filter(t => EXTRAS[t].group === 'food');
-const STARS = [[1, 60], [3, 65], [5, 70], [8, 75], [12, 80]]; // kinds on show, average mood
+/** What a review can say: a short name for the player, what it costs in stars, and the words. $ is an animal or a shop. The first ones are good. */
+const REVIEWS = {
+  best: ['', 0, ['Everything was perfect!', 'The best zoo I know', 'We come back next week!']], got: ['', 0, ['I came for the $, and it was wonderful!', 'The $ made my day']],
+  fled: ['An animal broke out', 4, ['The $ broke out! We had to run', 'Dangerous! The $ was on the path']], none: ['No animals to see', 3, ['There were no animals to see']],
+  sad: ['Unhappy animals', 2, ['The $ looks so unhappy', 'Poor $! This made me cry']], ill: ['Sick animals', .5, ['I saw a sick $. Where is the vet?']], meh: ['Animals miss something', 1, ['The $ could have a nicer home']],
+  dirty: ['Rubbish on the paths', 1, ['This zoo is dirty', 'Rubbish everywhere. I do not like it']], dung: ['Dirty pens', 1, ['The pen of the $ smells']], murk: ['Dirty tank water', 1.5, ['The tank is green. Poor $!']],
+  few: ['Too few kinds', 1, ['Nice, but there are only a few animals', 'We had seen everything very soon']], food: ['Nothing to eat', 1, ['I got hungry and found nothing to eat']], rest: ['Nowhere to sit', .5, ['My feet hurt. More benches, please']], dear: ['Dear shops', .5, ['The $ is too expensive']],
+  wish: ['', 1, ['Good zoo, but I wanted to see the $', 'Many animals, but where is the $?']], tank: ['An aquarium', 1, ['Nice zoo, but it has no aquarium']], ride: ['A ride', 1, ['My children wanted a ride']], gift: ['Souvenirs', 1, ['I could not buy a souvenir']], baby: ['Baby animals', 1, ['I hoped to see a baby animal']],
+}, WISHES = ['wish', 'tank', 'ride', 'gift', 'baby'], LAST = 50; // the stars of a zoo are the average of this many reviews
 const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]], limit = (v, a, b) => v < a ? a : v > b ? b : v;
 const boxOf = p => [WEST + p.x0 * TILE, NORTH + p.z0 * TILE, WEST + (p.x1 + 1) * TILE, NORTH + (p.z1 + 1) * TILE], middle = (x, z) => [WEST + (x + .5) * TILE, NORTH + (z + .5) * TILE];
 const sizeOf = t => THINGS[t.type].size || 1, centre = t => { const s = sizeOf(t); return [WEST + (t.x + s / 2) * TILE, NORTH + (t.z + s / 2) * TILE]; };
@@ -166,7 +174,7 @@ class Home {
 class Zoo {
   constructor(random = Math.random, { size = 'medium', terrain = 'grass', water = 'none', flip = false } = {}) {
     const [, x0, w, h] = SIZES[size], n = COLS * ROWS;
-    Object.assign(this, { random, terrain, water, flip, area: { x0, z0: ROWS - h, x1: x0 + w - 1, z1: ROWS - 1 }, bought: 0, path: new Uint8Array(n), soil: new Uint8Array(n), wild: new Uint8Array(n), dried: [], litter: new Uint8Array(n), dirt: 0, extras: [], built: new Uint8Array(n), ways: {}, pretty: 0, sold: 0, soldYesterday: 0, pens: [], guests: [], staff: [], money: 4200, day: 1, clock: 0, fame: .5, hungry: false, stars: 0, today: 0, yesterday: 0, news: [], nextGuest: 2, feelIn: 1, ids: 1, born: 0, cured: 0, calm: 0, lost: [], goals: [], crowd: false, fresh: false });
+    Object.assign(this, { random, terrain, water, flip, area: { x0, z0: ROWS - h, x1: x0 + w - 1, z1: ROWS - 1 }, bought: 0, path: new Uint8Array(n), soil: new Uint8Array(n), wild: new Uint8Array(n), dried: [], litter: new Uint8Array(n), dirt: 0, extras: [], built: new Uint8Array(n), ways: {}, pretty: 0, sold: 0, soldYesterday: 0, pens: [], guests: [], staff: [], money: 4200, day: 1, clock: 0, fame: .5, hungry: false, stars: 0, today: 0, yesterday: 0, news: [], nextGuest: 2, feelIn: 1, ids: 1, born: 0, cured: 0, calm: 0, lost: [], reviews: [], base: 0, goals: [], crowd: false, fresh: false });
     for (let z = 0; z < ROWS; z++) for (let x = 0; x < COLS; x++) if (water === 'lake' ? Math.hypot((x - (flip ? 27 : 15)) / 3, (z - 22) / 2.3) < 1 : water === 'river' && z < ROWS - 1 && Math.abs(x + .5 - (flip ? 28 : 15) - Math.round(1.6 * Math.sin(z * .4))) < 1) this.wild[z * COLS + x] = 1;
     this.path[GATE[1] * COLS + GATE[0]] = 1; this.changed();
   }
@@ -305,7 +313,7 @@ class Zoo {
   /** How much more people want to see a kind when there is a baby or a big family. */
   draw(kind) { const l = this.pens.filter(p => p.open).flatMap(p => p.animals.filter(a => a.kind === kind)); return (l.some(a => a.age < ADULT) ? 1.4 : 1) * Math.min(1.5, 1 + .12 * Math.max(0, l.length - KINDS[kind].herd[0])); }
   get count() { return this.pens.reduce((n, p) => n + p.animals.length, 0); }
-  escape(p, a) { a.eating = false; a.loose = { x: p.door[0] % COLS, z: p.door[0] / COLS | 0, wait: 2, time: 0 }; this.fame *= .93; for (const g of this.guests) { g.sad = true; g.goal = g.field = g.sit = null; g.stay = 0; g.pop = -1; } this.say(`${a.name} the ${KINDS[a.kind].name.toLowerCase()} has escaped! Visitors run home`); }
+  escape(p, a) { a.eating = false; a.loose = { x: p.door[0] % COLS, z: p.door[0] / COLS | 0, wait: 2, time: 0 }; this.fame *= .93; for (const g of this.guests) { g.sad = true; g.notes.set('fled', a.kind); g.goal = g.field = g.sit = null; g.stay = 0; g.pop = -1; } this.say(`${a.name} the ${KINDS[a.kind].name.toLowerCase()} has escaped! Visitors run home`); }
   /** It wanders along the paths until a keeper catches it. Without one the city does, for money. */
   roamFree(p, a, dt) {
     const l = a.loose; l.time += dt; if (l.time > 60 || !this.hasPath(l.x, l.z)) { const fee = Math.min(150, Math.max(0, this.money)); this.pay(fee); this.caught(a, `The city caught ${a.name} for $${Math.round(fee)}. A zookeeper does it for free`); return; }
@@ -395,7 +403,25 @@ class Zoo {
     const shown = new Map(); let sum = 0, n = 0; for (const p of this.pens) { p.moods = Object.fromEntries([...new Set(p.animals.map(a => a.kind))].map(k => [k, this.mood(p, k)])); if (p.open) for (const [k, m] of Object.entries(p.moods)) { shown.set(k, Math.max(shown.get(k) || 0, m)); const c = p.animals.filter(a => a.kind === +k).length; sum += m * c; n += c; } }
     this.shown = shown; this.happy = n ? Math.round(sum / n) : 0;
   }
-  rate() { let s = 0; while (s < 5 && this.shown.size >= STARS[s][0] && this.happy >= STARS[s][1]) s++; return s; }
+  /** The average of the last reviews. A new zoo needs ten before they count in full; in one from before there were reviews, `base`, its old stars, stands in for those still missing. */
+  get score() { const n = Math.max(this.base ? LAST : 10, this.reviews.length); return (this.reviews.reduce((s, r) => s + r.stars, 0) + this.base * (n - this.reviews.length)) / n; }
+  rate() { return Math.abs(this.score - this.stars) > .6 ? Math.round(this.score) : this.stars; } // a little more than half a star, so that it does not jump up and down every day
+  /** What a visitor hopes for: something this zoo is known for, any animal, or something else. */
+  hope() { const r = this.random(), pick = l => { let n = this.random() * l.reduce((s, k) => s + KINDS[k].appeal, 0); return l.find(k => (n -= KINDS[k].appeal) <= 0) ?? l[0]; }, all = [...KINDS.keys()]; return r < .3 ? null : r < .6 && this.shown.size ? ['wish', pick([...this.shown.keys()].map(Number))] : r < .8 ? ['wish', pick(all)] : [WISHES[1 + (this.random() * 4 | 0)]]; }
+  /** Is there any of it in the zoo? */
+  offers([what, k]) { const has = group => Object.keys(this.ways).some(t => EXTRAS[t].group === group && t !== 'bin'); return what === 'wish' ? this.shown.has(k) || this.shown.has(String(k)) : what === 'tank' ? [...this.shown.keys()].some(q => KINDS[q].water) : what === 'baby' ? this.pens.some(p => p.open && p.animals.some(a => a.age < ADULT)) : has(what); }
+  /** A visitor on the way out says what happened to them, and nothing that did not. */
+  review(g) {
+    const l = [...g.notes].map(([what, about]) => [what, about, REVIEWS[what][1]]), add = (what, times = 1) => l.push([what, undefined, REVIEWS[what][1] * times]), mess = g.mess / Math.max(1, g.steps), n = g.saw.size;
+    if (!g.notes.has('fled')) { if (!n) add('none'); else if (n < 10 && !g.sad) add('few', n < 3 ? 2 : n < 5 ? 1.5 : 1); if (mess > .25) add('dirty', mess > .6 ? 3 : mess > .4 ? 2 : 1); if (g.hunger >= 1.2) add('food'); if (g.tired >= 1.2) add('rest'); if (g.hope && n && !this.offers(g.hope)) l.push([...g.hope.slice(0, 1), g.hope[1], 1]); }
+    l.sort((a, b) => b[2] - a[2]); const stars = limit(Math.round(5 - l.reduce((s, q) => s + q[2], 0)), 1, 5), [what, about] = stars < 5 && l[0] || (g.hope?.[0] === 'wish' && g.saw.has(g.hope[1]) ? ['got', g.hope[1]] : ['best']);
+    const part = ([what, about]) => ({ what, about, says: this.random() * REVIEWS[what][2].length | 0 });
+    this.reviews.push({ stars, day: this.day, parts: [[what, about], ...stars < 5 ? l.slice(1, 2) : []].map(part) }); if (this.reviews.length > LAST) this.reviews.shift();
+  }
+  /** The words of one review: the worst thing first, then one more. */
+  tell(r) { return r.parts.map(q => REVIEWS[q.what][2][q.says].replace('$', (typeof q.about === 'string' ? EXTRAS[q.about].name : KINDS[q.about]?.name || '').toLowerCase())).join('. ').replace(/([!?])\. /g, '$1 '); }
+  /** What the last reviews ask for or complain about most: name, how often. */
+  asked(wishes) { const n = new Map(); for (const r of this.reviews.flatMap(r => r.parts)) if (REVIEWS[r.what][1] && WISHES.includes(r.what) === wishes) { const name = r.what === 'wish' ? KINDS[r.about].name : REVIEWS[r.what][0]; n.set(name, (n.get(name) || 0) + 1); } return [...n].sort((a, b) => b[1] - a[1]); }
 
   /* ----- time ----- */
   get food() { return Math.round(this.pens.reduce((s, p) => s + p.animals.reduce((n, a) => n + (3 + KINDS[a.kind].price * .018) * (a.age < ADULT ? .5 : 1), 0), 0)); }
@@ -419,7 +445,7 @@ class Zoo {
     if (this.money < 400) this.pay(-PRICE.grant); this.yesterday = Math.round(this.today); this.today = 0; this.feel();
     const s = this.rate(); if (s > this.stars) this.say(s === 5 ? 'Five stars! Your zoo is the best in the land.' : `Your zoo now has ${s} star${s > 1 ? 's' : ''}!`); else if (s < this.stars) this.say('The zoo lost a star.'); this.stars = s;
   }
-  arrive() { const [x, z] = GATE; this.pay(-PRICE.ticket); this.guests.push({ id: this.ids++, x, z, fx: x, fz: z, tx: x, tz: z, part: 1, seen: new Set(), joy: 0, looks: 0, stay: 0, age: 0, goal: null, field: null, side: this.random() * .6 - .3, pace: .8 + this.random() * .5, hunger: this.random() * .6, tired: this.random() * .4, gift: this.random() < .5 ? 'wanted' : '', taste: FOODS[this.random() * FOODS.length | 0], fun: this.random() * 3 | 0, had: new Set() }); }
+  arrive() { const [x, z] = GATE; this.pay(-PRICE.ticket); this.guests.push({ id: this.ids++, x, z, fx: x, fz: z, tx: x, tz: z, part: 1, seen: new Set(), joy: 0, looks: 0, stay: 0, age: 0, goal: null, field: null, side: this.random() * .6 - .3, pace: .8 + this.random() * .5, hunger: this.random() * .6, tired: this.random() * .4, gift: this.random() < .5 ? 'wanted' : '', taste: FOODS[this.random() * FOODS.length | 0], fun: this.random() * 3 | 0, had: new Set(), hope: this.hope(), saw: new Set(), notes: new Map(), steps: 0, mess: 0 }); }
   /** What a visitor wants besides animals, when it is not too far away: the type of a shop, ride or bench, or nothing. */
   craving(g, here) {
     if (g.sad) return ''; const near = (group, most, like = () => 0) => { let best = '', d = 1e9; for (const [t, way] of Object.entries(this.ways)) { const n = way[here]; if (EXTRAS[t].group !== group || t === 'bin' || n < 0 || n > most || group !== 'food' && g.had.has(t)) continue; if (n + like(t) < d) { d = n + like(t); best = t; } } return best; };
@@ -432,7 +458,7 @@ class Zoo {
     const seat = () => { const l = this.guests.filter(o => o.sit === e).map(o => o.seat); let i = 0; while (l.includes(i)) i++; g.seat = i; g.sit = e; };
     if (want === 'bench') { seat(); g.pop = 1; g.tired = 0; g.stay = 5 + this.random() * 5; return; }
     const [, times, buys] = FEES[e.fee], fee = Math.round(sale * times); if (group !== 'food') g.had.add(want); g.face = [e.x + (size - 1) / 2, e.z + (size - 1) / 2];
-    if (sale && this.random() >= buys) { g.pop = -1; g.joy -= .2; g.stay = 1; if (group === 'food') g.hunger = .4; return; }
+    if (sale && this.random() >= buys) { g.notes.set('dear', want); g.pop = -1; g.joy -= .2; g.stay = 1; if (group === 'food') g.hunger = .4; return; }
     this.pay(-fee); this.sold += fee; e.sold += fee; g.pop = 1; g.stay = 2 + this.random() * 2; if (sale && !e.fee) g.joy += .15;
     if (group === 'food') { g.hunger = 0; g.trash = this.random() < .3; if (want === g.taste) g.joy += .15; } else if (group === 'gift') { if (want !== 'photo') g.balloon = true; if (this.random() < .5) g.gift = 'bought'; } else { seat(); g.fun--; g.joy += .2; g.stay = 9; }
   }
@@ -453,7 +479,8 @@ class Zoo {
     const here = g.tz * COLS + g.tx, pen = g.goal && this.pens.includes(g.goal) && g.goal.animals.length ? g.goal : null; if (this.random() < (g.trash ? .06 : .0025) && this.litter[here] < 3 && !(this.ways.bin?.[here] >= 0 && this.ways.bin[here] < 5)) { this.litter[here]++; this.dirt++; g.trash = false; }
     if (pen && g.field[here] === 0) {
       g.seen.add(pen.id); { const m = Object.values(pen.moods), low = Math.min(...m); g.pop = low < 45 ? -1 : low >= 85 ? 1 : 0; } g.goal = g.field = null; g.stay = 3 + this.random() * 3; g.face = [(pen.x0 + pen.x1) / 2, (pen.z0 + pen.z1) / 2];
-      for (const [k, m] of Object.entries(pen.moods)) { g.looks++; g.joy += (m - 55) / 45; if (m >= 40) this.pay(-KINDS[k].appeal * m / 100 * .9); if (m < 45) { g.sad = true; if (this.random() < .1) this.say(`Visitors are upset: the ${KINDS[k].name.toLowerCase()} ${this.wishes(pen, k)[0]}.`); } }
+      const first = pen.animals[0].kind, ill = pen.animals.find(a => a.sick), note = (what, k) => { if (!g.notes.has(what)) g.notes.set(what, k); }; if (ill) note('ill', ill.kind); if (this.murk(pen) === 2) note('murk', first); if (pen.dung.length > 7) note('dung', first);
+      for (const [k, m] of Object.entries(pen.moods)) { g.saw.add(+k); if (m < 45) note('sad', +k); else if (m < 65) note('meh', +k); g.looks++; g.joy += (m - 55) / 45; if (m >= 40) this.pay(-KINDS[k].appeal * m / 100 * .9); if (m < 45) { g.sad = true; if (this.random() < .1) this.say(`Visitors are upset: the ${KINDS[k].name.toLowerCase()} ${this.wishes(pen, k)[0]}.`); } }
       return;
     }
     if (!pen || g.sad) g.goal = g.sad ? null : this.pens.filter(p => p.animals.length && !g.seen.has(p.id) && p.views.length && p.steps[here] >= 0).sort((a, b) => a.steps[here] - b.steps[here])[0];
@@ -464,10 +491,10 @@ class Zoo {
     const want = this.craving(g, here); g.busy = !!want; if (want && this.ways[want][here] === 0) { this.serve(g, want, here); return; }
     const field = want ? this.ways[want] : g.field || this.toGate; if (!want && !g.field && field[here] <= 0) {
       const comfort = 1 - (g.hunger >= 1 ? .5 : 0) - (g.tired >= 1 ? .5 : 0); if (g.hunger >= 1.2 && !Object.keys(this.ways).some(t => EXTRAS[t].group === 'food') && this.random() < .04) this.say('Visitors go home hungry. A food shop would help.');
-      this.fame += (limit((.45 + .55 * g.joy / Math.max(2, g.looks)) * (.6 + .4 * this.clean) * (.92 + .08 * comfort) + .06 * Math.min(1, this.pretty * 1.5), 0, 1) - this.fame) * .035; g.gone = true; return;
+      this.fame += (limit((.45 + .55 * g.joy / Math.max(2, g.looks)) * (.6 + .4 * this.clean) * (.92 + .08 * comfort) + .06 * Math.min(1, this.pretty * 1.5), 0, 1) - this.fame) * .035; this.review(g); g.gone = true; return;
     }
     const next = this.down(field, g.tx, g.tz); if (!next) { if (g.goal) g.seen.add(g.goal.id); else if (!g.field) g.gone = true; g.goal = g.field = null; return; }
-    g.fx = g.tx; g.fz = g.tz; [g.tx, g.tz] = next; g.part = 0; g.face = null;
+    g.fx = g.tx; g.fz = g.tz; [g.tx, g.tz] = next; g.steps++; if (this.litter[here]) g.mess++; g.part = 0; g.face = null;
   }
 
   cure(a) { if (!a.sick || a.loose) return; a.sick = false; this.cured++; a.health = Math.max(a.health, .5); this.say(`The vet cured ${a.name} the ${KINDS[a.kind].name.toLowerCase()}`); }
@@ -521,7 +548,7 @@ class Zoo {
 
   /* ----- saving. What comes back from storage is not trusted. ----- */
   save() {
-    const { money, day, clock, fame, hungry, stars, yesterday, today, area: a, bought, terrain, water, flip } = this; return { v: 2, money, day, clock, fame, hungry, stars, yesterday, today, area: [a.x0, a.z0, a.x1], bought, terrain, water, flip, dried: this.dried, born: this.born, cured: this.cured, calm: this.calm, goals: this.goals, sold: this.sold, soldYesterday: this.soldYesterday, extras: this.extras.map(e => [e.type, e.x, e.z, e.fee, e.sold, e.before]), path: this.path.join(''), soil: this.soil.join(''), staff: this.staff.map(w => w.job),
+    const { money, day, clock, fame, hungry, stars, yesterday, today, area: a, bought, terrain, water, flip } = this; return { v: 2, money, day, clock, fame, hungry, stars, yesterday, today, area: [a.x0, a.z0, a.x1], bought, terrain, water, flip, dried: this.dried, born: this.born, cured: this.cured, calm: this.calm, reviews: this.reviews.map(r => [r.stars, r.day, r.parts.map(q => [q.what, q.about ?? null, q.says])]), base: this.base, goals: this.goals, sold: this.sold, soldYesterday: this.soldYesterday, extras: this.extras.map(e => [e.type, e.x, e.z, e.fee, e.sold, e.before]), path: this.path.join(''), soil: this.soil.join(''), staff: this.staff.map(w => w.job),
       pens: this.pens.map(p => [p.x0, p.z0, p.x1, p.z1, p.land, p.animals.map(a => [a.kind, a.id, a.name, a.sex, a.age, a.food, a.health, a.sick, a.parents, a.due, a.rest, a.dad, a.saved]), p.things.map(t => [t.type, t.x, t.z]), p.food, p.dung.length, this.staff.findIndex(w => w.id === p.keeper), p.tall ?? null, p.filter]) };
   }
   static load(d, random) {
@@ -543,7 +570,12 @@ class Zoo {
     for (const p of z.pens) for (const a of p.animals) for (const q of [...a.parents, ...(a.dad ? [a.dad] : [])]) q[0] = was.get(q[0]) || 0;
     for (const q of list(d.extras, 600)) if (Array.isArray(q) && own(EXTRAS, q[0])) if (!z.addExtra(q[0], int(q[1]), int(q[2]), true)) Object.assign(z.extras.at(-1), { fee: [0, 1, 2].includes(q[3]) ? q[3] : 1, sold: num(q[4], 0, 1e6, 0), before: num(q[5], 0, 1e6, 0) });
     if (old && z.pens.length) { for (let i = 0; i < z.pens.length / 4; i++) z.hire('keeper'); z.hire('cleaner'); }
+    for (const r of list(d.reviews, LAST)) if (Array.isArray(r) && [1, 2, 3, 4, 5].includes(r[0])) {
+      const parts = list(r[2], 2).filter(q => Array.isArray(q) && own(REVIEWS, q[0]) && (!REVIEWS[q[0]][2][0].includes('$') || (q[0] === 'dear' ? own(EXTRAS, q[1]) : KINDS[int(q[1])]))).map(([what, about, says]) => ({ what, about: about ?? undefined, says: REVIEWS[what][2][int(says)] ? says : 0 }));
+      if (parts.length) z.reviews.push({ stars: r[0], day: Math.floor(num(r[1], 1, 1e6, 1)), parts });
+    }
+    z.base = num(d.base, 0, 5, Math.floor(num(d.stars, 0, 5, 0))); // a zoo from before there were reviews keeps its stars until visitors have spoken
     Object.assign(z, { goals: [...new Set(list(d.goals, 99))].filter(id => GOALS.some(g => g[0] === id)), cured: Math.floor(num(d.cured, 0, 1e6, 0)), calm: Math.floor(num(d.calm, 0, 1e6, 0)), born: Math.floor(num(d.born, 0, 1e6, 0)), sold: num(d.sold, 0, 1e6, 0), soldYesterday: num(d.soldYesterday, 0, 1e6, 0), money: num(d.money, 0, 1e8, 4200), day: Math.floor(num(d.day, 1, 1e6, 1)), clock: num(d.clock, 0, DAY, 0), fame: num(d.fame, 0, 1, .5), hungry: d.hungry === true, stars: Math.floor(num(d.stars, 0, 5, 0)), yesterday: num(d.yesterday, -1e8, 1e8, 0), today: num(d.today, -1e8, 1e8, 0) }); z.changed(); return z;
   }
 }
-if (typeof module !== 'undefined') module.exports = { Zoo, KINDS, LANDS, STARS, PRICE, COLS, ROWS, GATE, DAY, THINGS, TERRAINS, SIZES, JOBS, EXTRAS, ADULT, GOALS, FEES, FOODS, OLD, PLACES, TANK, HEIGHTS, DEPTH };
+if (typeof module !== 'undefined') module.exports = { Zoo, KINDS, LANDS, REVIEWS, PRICE, COLS, ROWS, GATE, DAY, THINGS, TERRAINS, SIZES, JOBS, EXTRAS, ADULT, GOALS, FEES, FOODS, OLD, PLACES, TANK, HEIGHTS, DEPTH };

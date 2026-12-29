@@ -194,7 +194,7 @@ const next = () => { // what to do now, for somebody who has never played
   if (zoo.pens.some(p => p.animals.length && !p.things.length)) return 'Tap a pen, then Decorate it';
   if (zoo.shown.size > 2 && !zoo.extras.length) return 'Tap Extras: visitors want benches and food';
   const goal = zoo.wanted[0]; if (goal && zoo.day % 2) return `Goal: ${goal[1]} (${Math.min(goal[2], goal[4](zoo))} of ${goal[2]})`;
-  const s = zoo.rate(); if (s === 5) return 'Five stars! Keep everybody happy'; const [k, m] = STARS[s]; return `Next star: ${k} kind${k > 1 ? 's' : ''} on show (${zoo.shown.size}), mood ${m} (${zoo.happy})`;
+  const r = zoo.reviews.at(-1); if (!r) return 'Visitors write a review when they go home'; if (performance.now() > quoteUntil) { quoteUntil = performance.now() + 9000; quote = `“${zoo.tell(r)}” ${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}`; } return quote;
 };
 function board() {
   const set = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; }; set('money', cash(zoo.money)); set('day', 'Day ' + zoo.day); set('stars', '★'.repeat(zoo.stars) + '☆'.repeat(5 - zoo.stars)); $('stars').setAttribute('aria-label', zoo.stars + ' of 5 stars'); set('crowd', `${zoo.guests.length} visitors`);
@@ -224,7 +224,7 @@ function card() {
   const c = $('card'), focus = c.contains(document.activeElement) && document.activeElement.dataset.v, top = c.scrollTop, side = c.querySelector('.shop')?.scrollLeft || 0; c.replaceChildren(); c.hidden = !(chosen || info); if (c.hidden) { sure = ''; return; }
   const act = (id, label, fn, o = {}) => el('button', { type: 'button', class: 'act', 'data-v': id, onclick: fn, ...o }, label), did = (no, area) => { if (no) say(no); sure = ''; refresh(area); save(); };
   const head = (title, sub, start) => c.append(el('header', {}, el('div', {}, el('h2', {}, title), el('p', {}, sub)), start, !(start && !zoo.pens.length) && act('close', 'Close', () => { chosen = picked = null; info = ''; card(); $('view').focus(); })));
-  if (!chosen && info === 'book') return bookCard(c, head, act); if (!chosen && info === 'goals') return goalsCard(c, head, act, did); if (!chosen && info === 'shop') return shopCard(c, head, act, did);
+  if (!chosen && info === 'book') return bookCard(c, head, act); if (!chosen && info === 'goals') return goalsCard(c, head, act, did); if (!chosen && info === 'reviews') return reviewsCard(c, head, act); if (!chosen && info === 'shop') return shopCard(c, head, act, did);
   if (chosen && picked) return animalCard(c, head, act, did);
   if (chosen) {
     const p = chosen, here = [...new Set(p.animals.map(a => a.kind))]; head(zoo.isTank(p) ? 'Tank' : `${LANDS[p.land][0]} pen`, `${p.x1 - p.x0 + 1} by ${p.z1 - p.z0 + 1} tiles${p.animals.length ? `. Food ${Math.round(p.food * 100)}%${zoo.isTank(p) ? '' : `, dung ${p.dung.length}`}${p.pump ? `, water filter ${Math.round(p.filter * 100)}%` : ''}` : ''}`);
@@ -250,11 +250,12 @@ function card() {
     row('Size', 'size', Object.entries(SIZES).map(([id, [n, , w, h]]) => [id, n, `${w} by ${h}`])); row('Terrain', 'terrain', Object.entries(TERRAINS).map(([id, [n, o]]) => [id, n])); row('Water', 'water', Object.entries(WATERS));
     const cost = TERRAINS[fresh.terrain][1], say_ = f => Object.keys(LANDS).filter(l => f(cost[l])).map(l => LANDS[l][0].toLowerCase()).join(' and '); c.append(el('p', {}, `Cheap here: ${say_(v => v < 1)} pens. Expensive: ${say_(v => v > 1)} pens.${fresh.size === 'large' ? ' A large zoo needs a fast phone.' : ''}`));
   } else {
-    head('Your zoo', `Yesterday ${zoo.yesterday < 0 ? 'you lost' : 'you made'} ${cash(Math.abs(zoo.yesterday))}. Food costs ${cash(zoo.food)} and workers ${cash(zoo.wages)} a day.${zoo.upkeep ? ` Shops cost ${cash(zoo.upkeep)} a day and sold ${cash(zoo.soldYesterday)} yesterday.` : ''}`); const r = zoo.rate();
+    head('Your zoo', `Yesterday ${zoo.yesterday < 0 ? 'you lost' : 'you made'} ${cash(Math.abs(zoo.yesterday))}. Food costs ${cash(zoo.food)} and workers ${cash(zoo.wages)} a day.${zoo.upkeep ? ` Shops cost ${cash(zoo.upkeep)} a day and sold ${cash(zoo.soldYesterday)} yesterday.` : ''}`); const wants = [...zoo.asked(false).slice(0, 1), ...zoo.asked(true).slice(0, 1)].map(q => q[0].toLowerCase());
+    c.append(el('div', { class: 'kind' }, el('div', { class: 'mood' }, el('b', {}, zoo.reviews.length ? `Reviews: ${zoo.score.toFixed(1)} of 5 stars` : 'No reviews yet'), el('small', {}, wants.length ? `Most named: ${wants.join('; ')}` : 'Visitors write one when they go home')), act('reviews', 'Read reviews', () => { info = 'reviews'; card(); c.scrollTop = 0; })));
     for (const [job, [name, wage]] of Object.entries(JOBS)) { const n = zoo.staff.filter(w => w.job === job).length; c.append(el('div', { class: 'kind' }, pictures[job].cloneNode(), el('div', { class: 'mood' }, el('b', {}, `${name} × ${n}`), el('small', {}, `${cash(wage)} a day. ${job === 'keeper' ? 'Feeds and cleans, about 3 pens each' : job === 'vet' ? `Cures sick animals, now ${zoo.pens.reduce((n, p) => n + p.animals.filter(a => a.sick).length, 0)}` : `Sweeps the paths, now ${Math.round(zoo.clean * 100)}% clean`}`)), n > 0 && act('fire' + job, 'Dismiss', () => { zoo.fire(job); did(); }, { 'aria-label': `Dismiss a ${name}` }), act('hire' + job, 'Hire', () => did(zoo.hire(job)), { 'aria-label': `Hire a ${name}` }))); }
     const land_ = side => { const no = zoo.buyLand(side); if (no) return say(no); if (edge) drop(edge); edge = upload(edgeMesh(zoo)); stale = true; did(); }; c.append(el('div', { class: 'pick', role: 'group', 'aria-label': 'Buy land' }, el('b', {}, `Buy land, ${cash(zoo.landPrice)} for four rows`), el('div', {}, ...[['west', 'West', zoo.area.x0 > 0], ['north', 'North', zoo.area.z0 > 0], ['east', 'East', zoo.area.x1 < COLS - 1]].map(([s, n, ok]) => act('land' + s, n, () => land_(s), { disabled: !ok })))));
     const shops = zoo.extras.filter(e => EXTRAS[e.type].cost); if (shops.length) c.append(el('div', { class: 'names', role: 'group', 'aria-label': 'Shops and rides' }, ...shops.map((e, i) => { const left = e.before - EXTRAS[e.type].cost; return act('shop' + i, EXTRAS[e.type].name, () => { shop = e; info = 'shop'; card(); c.scrollTop = 0; const [x, z] = middleOf(e); cam.to = [x, z]; }).appendChild(el('small', { class: left < 0 ? 'bad' : 'fine' }, `${left < 0 ? '' : '+'}${cash(left)}`)).parentNode; })));
-    c.append(el('ol', {}, ...STARS.map(([k, m], i) => el('li', { class: i < r ? 'done' : '' }, `${i + 1} star${i ? 's' : ''}: ${k} kind${k > 1 ? 's' : ''} on show, mood ${m} or more`))), el('p', {}, `Now: ${zoo.shown.size} on show, average mood ${zoo.happy}, good name ${Math.round(zoo.fame * 100)} of 100, flowers or lamps along ${Math.round(zoo.pretty * 100)}% of the paths. Stars change when a new day starts.`), el('p', {}, `${fps} frames/s with ${bodies.size} animals. ${saveOk ? 'Your zoo saves by itself.' : 'This device is not saving your zoo.'}`), el('footer', {}, twice('new', 'Start a new zoo', 'Lose this zoo? Tap again', () => { sure = ''; info = 'new'; card(); })));
+    c.append(el('p', {}, `${zoo.shown.size} kind${zoo.shown.size === 1 ? '' : 's'} on show, average mood ${zoo.happy}, good name ${Math.round(zoo.fame * 100)} of 100, flowers or lamps along ${Math.round(zoo.pretty * 100)}% of the paths.`), el('p', {}, `${fps} frames/s with ${bodies.size} animals. ${saveOk ? 'Your zoo saves by itself.' : 'This device is not saving your zoo.'}`), el('footer', {}, twice('new', 'Start a new zoo', 'Lose this zoo? Tap again', () => { sure = ''; info = 'new'; card(); })));
   }
   c.scrollTop = top; if (focus) c.querySelector(`[data-v="${focus}"]`)?.focus({ preventScroll: true });
 }
@@ -279,6 +280,15 @@ function goalsCard(c, head, act, did) {
   for (const [id, title, n, reward, count, how] of zoo.wanted) { const v = Math.min(n, count(zoo)), saved = id === 'rescue' && zoo.pens.flatMap(p => p.animals).find(a => a.saved);
     c.append(el('div', { class: 'kind' }, el('div', { class: 'mood' }, el('b', {}, title), el('div', { class: 'bar' }, el('span', { class: 'high', style: `width:${v / n * 100}%` })), el('small', {}, `${v} of ${n}. ${how}`)), id === 'rescue' ? saved ? act('see', 'See', () => pick(saved)) : act('take', 'Take in', () => did(zoo.rescue())) : false, el('b', { class: 'fine' }, '+' + cash(reward)))); }
   const done = GOALS.filter(g => zoo.goals.includes(g[0])); if (done.length) c.append(el('ol', {}, ...done.map(g => el('li', { class: 'done' }, g[1])))); if (!zoo.wanted.length) c.append(el('p', {}, 'You reached them all.'));
+}
+/** What visitors wrote, newest first, and what most of them miss. */
+let quote = '', quoteUntil = 0;
+function reviewsCard(c, head, act) {
+  const l = zoo.reviews, list = (title, q) => q.length && el('p', {}, el('b', {}, title + ' '), q.slice(0, 3).map(([n, k]) => `${n} (${k})`).join(', ')); head('Reviews', l.length ? `${zoo.score.toFixed(1)} of 5 stars, from the last ${l.length} visitors` : 'Nobody has been here yet');
+  c.append(...[list('To repair:', zoo.asked(false)), list('Wished for:', zoo.asked(true))].filter(Boolean));
+  if (zoo.base ? l.length < 50 : l.length < 10) c.append(el('p', {}, zoo.base ? 'Your old stars count too, until there are 50 reviews.' : 'The score is low until 10 visitors have written.'));
+  c.append(el('ul', { class: 'said' }, ...l.slice().reverse().slice(0, 20).map(r => el('li', {}, el('span', { class: 'stars', role: 'img', 'aria-label': `${r.stars} of 5 stars` }, `${'★'.repeat(r.stars)}${'☆'.repeat(5 - r.stars)}`), el('span', {}, zoo.tell(r)), el('small', {}, `Day ${r.day}`)))));
+  c.append(el('footer', {}, act('zoo', 'Back', () => { info = 'zoo'; card(); c.scrollTop = 0; })));
 }
 /** One shop or ride: what it earns, and what it asks. */
 let shop = null;
