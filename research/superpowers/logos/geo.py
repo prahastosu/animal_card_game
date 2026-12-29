@@ -1,11 +1,12 @@
 """Geometric mandala logos (circles, rectangles, triangles and variants only), written to geo.html.
 
 Each logo is a few shapes repeated by the 8 symmetries of the square. One drawing serves both
-the line and the solid look. Run from this folder; it also renders every logo and checks it.
+the line and the solid look. Run from this folder (needs shapely); it also renders every logo and checks it.
 Distances are measured outward from the centre along the top arm (up) or the diagonal.
 """
-import html, json, pathlib, re, subprocess, sys, tempfile
+import html, json, math, pathlib, re, subprocess, sys, tempfile
 from PIL import Image, ImageChops, ImageStat
+from shapely.geometry import Polygon
 from designs import slug
 
 BG = "#f6f1e7"
@@ -85,8 +86,8 @@ POWERS = {
 "scent": L(O(40,12,4), sd(12,62,6), sd(-12,76,4), so(18,82,6,3), gO(48,8,4), gD(68,4), CD(10)),
 # forces
 "lightning": L(st((-6,16),(24,56),(2,48)), st((2,48),(20,48),(-4,92)), gT(20,62,5), CX(16)),
-"magnetism": L(H(56,32,13), B(36,56,0), sr(19,36,13,20), gO(54,12,4), O(0,26,5), CD(9)),
-"light": L(T(30,92,6), sd(0,30,0), gT(30,72,4), st((16,30),(24,34),(30,74)), CD(22)),
+"magnetism": L(H(56,32,13), sr(19,36,13,20), gO(54,12,4), O(0,26,5), CD(9)),
+"light": L(T(30,92,6), gT(30,72,4), st((16,30),(24,34),(30,74)), CD(22)),
 "darkness": L(D(56,30), [("x", circ(0,-44,26))], gD(72,14), CD(34), cut(20)),
 "vibration": L(sr(-10,22,20,5), sr(-20,36,40,5), sr(-30,50,60,5), sr(-40,64,80,5), sr(-20,78,40,5), gD(80,4), CX(14)),
 "gravity": L(T(58,32,18), T(80,66,11), gT(78,34,11), gD(92,4), CD(24)),
@@ -104,7 +105,7 @@ POWERS = {
 "agility": L(M(58,8,30), so(26,62,11,4), sd(14,86,4), gM(60,18,7), CX(18)),
 "regeneration": L(H(42,30,10), B(56,68,6), B(72,80,5), B(84,90,4), gD(66,10), gD(84,5), CD(20)),
 "immortality": L(O(36,28,7), gO(36,28,7), O(72,14,6), CD(9)),
-"self-sustenance": L(H(0,78,8), D(78,0), D(52,11), gT(66,48,9), CO(30,9), CD(14)),
+"self-sustenance": L(H(0,78,8), D(52,11), gT(66,48,9), CO(30,9), CD(14)),
 "environmental-adaptation": L(T(64,88,22), H(30,24,8), gD(72,10), gO(72,16,3), CO(56,6), CD(16)),
 "reactive-adaptation": L(T(90,66,14), H(44,30,9), H(30,20,6), gT(86,58,9), gD(46,8), CD(15)),
 "adhesion": L(B(0,62,7), sr(-26,62,52,10), D(80,8), gB(0,58,5), gD(64,12), CD(18)),
@@ -113,7 +114,7 @@ POWERS = {
 # transformation
 "shapeshifting": L(S(64,16), D(36,13), T(80,93,12), gT(40,76,18), gS(30,7), CD(13), CS(5)),
 "elasticity": L(sr(-8,16,30,7), sr(-22,30,30,7), sr(-8,44,30,7), sr(-22,58,30,7), sr(-8,72,30,7), sr(-30,86,60,7), gD(70,6), CS(12)),
-"size-change": L(S(20,5), S(38,8), S(60,12), S(84,7), D(84,0), gT(28,88,12), CD(9)),
+"size-change": L(S(20,5), S(38,8), S(60,12), S(84,7), gT(28,88,12), CD(9)),
 "body-substance-change": L(M(66,24,22), [("x", circ(0,-66,9))], gS(54,13), gD(54,8), M(30,10,12), CS(13)),
 "density-control": L(sr(-34,14,68,9), sr(-28,28,56,7), sr(-22,40,44,5), sr(-16,52,32,3), sr(-10,64,20,2), D(82,7), gD(76,3), CS(12)),
 "intangibility": L(B(40,48,36), B(58,66,36), B(16,90,7), [("x", rect(-3,-90,6,74))], gO(60,13,4), CO(20,5)),
@@ -135,7 +136,7 @@ POWERS = {
 "nerve-control": L(B(18,56,3), st((0,52),(4,58),(28,76)), sd(28,78,6), B(56,82,2), D(86,5), gB(18,46,3), gD(52,7), CD(20), cut(8)),
 "fertility": L(O(56,28,6), D(62,10), D(46,8), gO(50,14,5), gD(50,5), CO(22,6), CD(9)),
 "evolution": L(T(16,28,9), S(40,8), D(58,11), O(80,11,5), gT(36,48,7), gS(62,6), CD(8)),
-"life-creation": L(sd(0,44,0), D(62,16), D(62,7), T(80,94,6), st((14,54),(24,46),(36,66)), gD(56,6), CO(34,4), CD(18)),
+"life-creation": L(D(62,16), D(62,7), T(80,94,6), st((14,54),(24,46),(36,66)), gD(56,6), CO(34,4), CD(18)),
 "animal-control": L(sd(10,70,8), sd(27,54,8), D(42,19), gD(68,11), gD(84,5), CD(12)),
 # mind
 "telepathy": L(O(52,32), O(52,17), D(52,5), gD(65,8), CX(14)),
@@ -177,7 +178,7 @@ POWERS = {
 "decay": L(sr(-26,18,52,22), st((-26,44),(-4,44),(-18,62)), st((6,50),(26,56),(10,68)), sr(-14,70,9,9), sr(12,78,6,6), sd(-4,88,3), gM(52,10,7), CS(10)),
 "repair": L(T(48,20,26), T(56,86,26), B(46,58,3), gB(34,62,9), [("x", rect(32,-36,6,6))], CD(12), cut(5)),
 "animation": L(sr(-34,82,68,7), B(58,78,1.5), sr(18,58,3,20), D(52,8), B(20,44,4), gD(62,6), gB(12,56,1.5), CO(14,6)),
-"technopathy": L(B(20,60,3), S(66,7), sr(14,20,3,30), sr(14,50,20,3), sd(34,52,6), gB(24,60,3), gS(66,6), CS(22), cut(0), [("x", rect(-10,-10,20,20))], CS(5)),
+"technopathy": L(B(20,60,3), S(66,7), sr(14,20,3,30), sr(14,50,20,3), sd(34,52,6), gB(24,60,3), gS(66,6), CS(22), [("x", rect(-10,-10,20,20))], CS(5)),
 "hardness-change": L(S(30,14), O(64,18,18), [("x", circ(0,-64,7))], T(82,95,9), gS(62,11), gD(84,5), CS(9)),
 "structure-control": L(sr(-44,30,36,12), sr(8,30,36,12), sr(-18,50,36,12), sr(-32,70,26,12), sr(6,70,26,12), gS(76,8), CS(16)),
 "enchanting": L(T(26,90,10), sr(-22,26,44,6), D(52,4), D(66,3), gM(58,20,7), sd(22,62,3), CO(18,7)),
@@ -185,7 +186,7 @@ POWERS = {
 "mirror-control": L(M(60,16,32), [("x", circ(0,-60,8))], D(60,4), so(30,58,9,4), gM(62,20,12), CX(18), cut(7)),
 # soul
 "soul-control": L(O(52,30,5), B(22,82,2), sr(-16,32,3,40), sr(13,32,3,40), gO(62,11,4), CD(20), cut(12), CD(6)),
-"necromancy": L(H(58,24,24), B(44,58,13), [("x", circ(-10,-68,6))], sd(10,68,0), sr(-4,18,8,22), sr(-22,30,6,22), gB(18,62,2), gS(70,5), CD(12)),
+"necromancy": L(H(58,24,24), B(44,58,13), [("x", circ(-10,-68,6))], sr(-4,18,8,22), sr(-22,30,6,22), gB(18,62,2), gS(70,5), CD(12)),
 "mediumship": L(H(56,34,4), H(56,24,4), D(56,11), T(14,40,7), gD(66,5), sd(12,88,3), CO(12,4)),
 "astral-projection": L(D(28,13), D(72,19), [("x", circ(0,-72,12))], D(72,5), B(40,52,1.5), gD(56,4), CD(9)),
 "possession": L(O(46,34,7), D(34,9), T(92,58,14), gT(84,34,7), CO(14,5)),
@@ -242,10 +243,40 @@ names = [n for ps in cats.values() for n in ps]
 assert list(cats) == list(CATEGORIES)
 assert {slug(n) for n in names} == set(POWERS), set(POWERS) ^ {slug(n) for n in names}
 
+def outline(d, m):
+    """One primitive's path, under one mirror matrix, as a polygon."""
+    n = [float(v) for v in re.findall(r"-?\d+(?:\.\d+)?", d)]
+    arc = lambda x, y, r, start, sweep: [(x + r*math.cos(start + sweep*i/96), y + r*math.sin(start + sweep*i/96)) for i in range(97)]
+    if "a" in d:                       # circle
+        pts = arc(n[0] + n[2], n[1], n[2], 0, 2*math.pi)
+    elif "A" in d:                     # upper half disc
+        pts = arc(0, n[1], n[2], math.pi, math.pi)
+    elif "h" in d:                     # rectangle
+        x, y, w, h = n[:4]
+        pts = [(x, y), (x+w, y), (x+w, y+h), (x, y+h)]
+    else:                              # triangle
+        pts = list(zip(n[::2], n[1::2]))
+    a, b, c, e = map(int, m.split())
+    return Polygon([(a*x + c*y, b*x + e*y) for x, y in pts]).buffer(0)
+
+def flatten(shapes):
+    """Add and cut in drawing order into one path, so no edge is left to show as a hairline."""
+    g = Polygon()
+    for kind, d in shapes:
+        for m in D4:
+            g = g.union(outline(d, m)) if kind == "a" else g.difference(outline(d, m))
+    sharp = dict(join_style="mitre", mitre_limit=8)
+    g = g.buffer(.15, **sharp).buffer(-.15, **sharp)                     # close hairline gaps
+    g = g.intersection(g.buffer(-.4, **sharp).buffer(.4, **sharp))       # drop slivers under 0.8 wide
+    parts = [p for p in getattr(g, "geoms", [g]) if p.area > 1]
+    rings = [r for p in parts for r in (p.exterior, *p.interiors)]
+    return "".join("M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in r.simplify(.05).coords[:-1]) + "Z" for r in rings)
+
 def svg(label, color, shapes, reverse=False):
     ink, paper = (BG, color) if reverse else (color, BG)
     disc = f'<circle r="99" fill="{color}" stroke="none"/>' if reverse else ""
-    body = "".join(f'<path class="{c}" transform="matrix({m} 0 0)" d="{d}"/>' for c, d in shapes for m in D4)
+    body = f'<path class="s" fill-rule="evenodd" d="{flatten(shapes)}"/>' + "".join(
+        f'<path class="l" transform="matrix({m} 0 0)" d="{d}"/>' for _, d in shapes for m in D4)
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-100 -100 200 200" role="img" aria-label="{html.escape(label)}" '
             f'style="--i:{ink};--p:{paper}">{disc}{body}</svg>')
 
@@ -260,13 +291,13 @@ for color, (cat, powers) in zip(COLORS, cats.items()):
 assert len(set(logos.values())) == len(logos), "duplicate logos"
 
 # The line/solid switch is CSS only: the page has no script.
-LOOK = "path.a{fill:var(--i)}path.x{fill:var(--p)}"
+LOOK = "path.s{fill:var(--i)}path.l{display:none}"
 STYLE = f"""body{{margin:0 auto;max-width:980px;padding:20px;background:{BG};color:#222;font:15px system-ui,sans-serif}}
 .grid{{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:22px}}
 figure{{margin:0;text-align:center}}figure svg{{width:112px;height:112px}}
 h2{{display:flex;align-items:center;gap:14px;margin-top:40px}}h2 svg{{width:110px;height:110px}}small{{opacity:.6}}
 label{{margin-right:18px;font-weight:600;cursor:pointer}}{LOOK}
-#line:checked~main path{{fill:none;stroke:var(--i);stroke-width:2.2;stroke-linejoin:round}}"""
+#line:checked~main path.s{{display:none}}#line:checked~main path.l{{display:inline;fill:none;stroke:var(--i);stroke-width:2.2;stroke-linejoin:round}}"""
 pathlib.Path("geo.html").write_text(
     f'<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
     f'<title>Superpower mandalas</title><style>{STYLE}</style><h1>Superpower mandalas: {len(cats)} categories, {len(names)} powers</h1>'
