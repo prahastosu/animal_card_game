@@ -3,6 +3,7 @@
 One file, not links, because a page opened from a phone attachment cannot follow links to its neighbours.
 """
 import base64, gzip, html, json, pathlib, re, subprocess
+from stats import CHARTS
 
 PAGES = "elements forces enhancement transformation life mind senses travel creation soul powers fate umbrella".split()
 
@@ -30,6 +31,7 @@ style += """
     dialog::backdrop{background:#000c}dialog h3{margin:0 0 10px;color:var(--c);font:400 18px Georgia,serif;text-transform:uppercase;letter-spacing:.2em}
     #list{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0;margin:8px 0 12px;list-style:none;font-style:normal;font-size:13px}
     #list li{display:flex}#list span{flex:1;border-radius:8px;padding:8px 6px;border:1px solid var(--c)}
+    .radar{width:100%;aspect-ratio:8/5;margin:0;color:var(--c)}#extra,#missing{margin:2px 0;font-style:normal;font-size:13px}#missing{font-weight:bold}#list small{display:block;font-size:10px}
     nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}main{display:contents}
     button{font:13px Georgia,serif;letter-spacing:.06em;padding:10px 14px;border-radius:20px;border:2px solid var(--c);background:#f6f1e7;color:#17151a;cursor:pointer}
     button[aria-pressed=true]{background:var(--c);color:#fff}small{opacity:.7}#hint{width:100%;margin:0;font-size:13px;opacity:.7}#about{width:100%;margin:0;font-size:17px}"""
@@ -53,9 +55,15 @@ function show(article) {
   const power = article.querySelector('h2').textContent;
   box.style.setProperty('--c', article.style.getPropertyValue('--c'));
   box.querySelector('h3').textContent = power;
-  list.replaceChildren(...pages.abilities[power].map(name => {
+  const chart = pages.charts[power];
+  document.getElementById('chart').innerHTML = chart ? chart.radar : '';
+  document.getElementById('extra').textContent = chart ? chart.extra : '';
+  document.getElementById('missing').textContent = chart ? chart.missing : 'Not charted yet';
+  list.replaceChildren(...pages.abilities[power].map((name, i) => {
     const li = document.createElement('li');
-    li.append(Object.assign(document.createElement('span'), { textContent: name }));
+    const span = Object.assign(document.createElement('span'), { textContent: name });
+    if (chart) span.append(Object.assign(document.createElement('small'), { textContent: chart.tags[i] }));
+    li.append(span);
     return li;
   }));
   box.showModal();
@@ -74,12 +82,13 @@ tabs.forEach(b => b.onclick = () => open_(b.dataset.t));
 abilities = {p: a.split(" · ") for p, a in re.findall(r"^- \*\*(.+?)\*\*: (.+)$", pathlib.Path("../abilities.md").read_text(), re.M)}
 assert list(abilities) == names, "abilities.md and superpowers.md differ"
 packed["abilities"] = abilities
+packed["charts"] = CHARTS
 
 data = base64.b64encode(gzip.compress(json.dumps(packed).encode(), mtime=0)).decode()
 
 pathlib.Path("all.html").write_text(
     '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-    f'<title>Superpowers</title><style>{style}</style><h1>Superpowers · {len(titles)}</h1><p id="hint">Tap a card to see its abilities</p><nav>{tabs}</nav><p id="about" aria-live="polite"></p><main></main><dialog><h3></h3><ul id="list"></ul><button id="close">Close</button></dialog><script id="data" type="text/plain">{data}</script>{script}')
+    f'<title>Superpowers</title><style>{style}</style><h1>Superpowers · {len(titles)}</h1><p id="hint">Tap a card to see its abilities</p><nav>{tabs}</nav><p id="about" aria-live="polite"></p><main></main><dialog><h3></h3><div id="chart"></div><p id="extra"></p><p id="missing"></p><ul id="list"></ul><button id="close">Close</button></dialog><script id="data" type="text/plain">{data}</script>{script}')
 
 CHECK = """
 const { chromium } = require('playwright');
