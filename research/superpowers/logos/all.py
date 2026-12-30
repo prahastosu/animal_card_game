@@ -31,7 +31,7 @@ style += """
     dialog::backdrop{background:#000c}dialog h3{margin:0 0 10px;color:var(--c);font:400 18px Georgia,serif;text-transform:uppercase;letter-spacing:.2em}
     #list{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0;margin:8px 0 12px;list-style:none;font-style:normal;font-size:13px}
     #list li{display:flex}#list span{flex:1;border-radius:8px;padding:8px 6px;border:1px solid var(--c)}
-    .radar{width:100%;aspect-ratio:8/5;margin:0;color:var(--c)}#extra,#missing{margin:2px 0;font-style:normal;font-size:13px}#missing{font-weight:bold}#list small{display:block;font-size:10px}
+    .radar{width:100%;aspect-ratio:7/4;margin:0;color:var(--c)}#extra,#missing{margin:2px 0;font-style:normal;font-size:13px}#missing{font-weight:bold}#list small{display:block;font-size:10px}
     dl{margin:12px 16px 4px;font-style:normal;font-size:14px;line-height:1.4}dt{color:var(--c);font-size:11px;letter-spacing:.15em;text-transform:uppercase;margin-top:8px}dd{margin:2px 0 0}
     nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}main{display:contents}
     button{font:13px Georgia,serif;letter-spacing:.06em;padding:10px 14px;border-radius:20px;border:2px solid var(--c);background:#f6f1e7;color:#17151a;cursor:pointer}
