@@ -6,10 +6,10 @@ Run `python3 -B check_abilities.py` after editing.
 ## Elements & Materials
 
 - **Fire**: Fireball · Flame whip · Ring of fire · Heat haze decoy · Ember tracking mark · Firestorm · Flame-jet punch · Snuff out any blaze
-- **Cold**: Flash-chill the room · Brittle strike · Numbing touch · Stall engines · Preserve in deep freeze · Frostbite aura · Condense fog banks · Halt a boiling reaction
+- **Cold**: Flash-chill the room · Brittle strike · Numbing touch · Stall engines · Preserve in deep freeze · Frostbite aura · Condense fog banks · Endless winter
 - **Water**: Tidal wave · Water prison bubble · Pressure-jet cutter · Whirlpool trap · Draw water from air · Walk on water · Rain calling · Wash away footing
 - **Air**: Gale blast · Vacuum pocket · Air blade · Tornado spin · Cushion a fall · Carry a whisper far · Steal breath · Smoke screen shaping
-- **Earth**: Stone wall · Spike eruption · Sinkhole · Sand blast · Rock armor · Glass shard storm · Crystal cage · Tunnel digging
+- **Earth**: Stone wall · Spike eruption · Sinkhole · Sand blast · Rock armor · Glass shard storm · Raise a mountain · Tunnel digging
 - **Metal**: Liquid-metal shaping · Weapon reforging · Shrapnel storm · Chain lash · Wire snare · Plate a surface · Jam mechanisms · Pull ore from rock
 - **Plants**: Vine bind · Instant tree barrier · Thorn volley · Pollen smokescreen · Harvest on demand · Root network lookout · Seed bombs · Paper blade flurry
 - **Fungi**: Spore cloud to daze · Giant toadstool steps · Mycelium message line · Mould away waste · Glowing cap lanterns · Puffball burst · Sniff out rot in timber · Fungal crust armor
