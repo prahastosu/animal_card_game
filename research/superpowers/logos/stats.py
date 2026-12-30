@@ -5,7 +5,7 @@ The scores are judgment calls, not measurements. Edit scores.txt and run: python
 import html, math, pathlib, re
 
 AXES = ["Offense", "Defense", "Mobility", "Control", "Information", "Support"]
-# Elements only: (basic use, strongest version, what still beats it)
+# Elements only: (basic use, strongest version, what still beats it). Not shown on the pages for now.
 FORMS = {
     "Fire": ("Throw and shape flame.", "Living fire that spreads by itself and spares only who you choose.", "No air"),
     "Cold": ("Freeze things.", "Total stillness: everything in a district stops moving.", "It slowly freezes you too"),
@@ -45,8 +45,7 @@ def radar(basic, strongest):
 def chart(power, line):
     basic, strongest = ([int(n) for n in half.split()] for half in line.split("/"))
     assert len(basic) == len(strongest) == 8 and all(1 <= b <= s <= 10 for b, s in zip(basic, strongest)), (power, "bad scores")
-    forms = [list(pair) for pair in zip(("Basic", "Strongest", "Beaten by"), FORMS[power])] if power in FORMS else []
-    return {"forms": forms, "radar": radar(basic[:6], strongest[:6]),
+    return {"radar": radar(basic[:6], strongest[:6]),
             "extra": f"Solid: Basic · Dashed: Strongest · Versatility {basic[6]}→{strongest[6]} · Ceiling {basic[7]}→{strongest[7]}"}
 
 md = (here / "../superpowers.md").read_text()
