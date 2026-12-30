@@ -32,6 +32,7 @@ style += """
     #list{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0;margin:8px 0 12px;list-style:none;font-style:normal;font-size:13px}
     #list li{display:flex}#list span{flex:1;border-radius:8px;padding:8px 6px;border:1px solid var(--c)}
     .radar{width:100%;aspect-ratio:8/5;margin:0;color:var(--c)}#extra,#missing{margin:2px 0;font-style:normal;font-size:13px}#missing{font-weight:bold}#list small{display:block;font-size:10px}
+    dl{margin:12px 16px 4px;font-style:normal;font-size:14px;line-height:1.4}dt{color:var(--c);font-size:11px;letter-spacing:.15em;text-transform:uppercase;margin-top:8px}dd{margin:2px 0 0}
     nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}main{display:contents}
     button{font:13px Georgia,serif;letter-spacing:.06em;padding:10px 14px;border-radius:20px;border:2px solid var(--c);background:#f6f1e7;color:#17151a;cursor:pointer}
     button[aria-pressed=true]{background:var(--c);color:#fff}small{opacity:.7}#hint{width:100%;margin:0;font-size:13px;opacity:.7}#about{width:100%;margin:0;font-size:17px}"""
@@ -46,6 +47,10 @@ function open_(name) {
   seen.disconnect();
   main.innerHTML = cards;
   main.querySelectorAll('article').forEach(a => { a.style.setProperty('--c', color); a.tabIndex = 0; });
+  main.querySelectorAll('article').forEach(a => {
+    const chart = pages.charts[a.querySelector('h2').textContent];
+    if (chart) a.append(Object.assign(document.createElement('dl'), { innerHTML: chart.forms.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('') }));
+  });
   main.querySelectorAll('svg').forEach(s => seen.observe(s));
   tabs.forEach(b => b.setAttribute('aria-pressed', b.dataset.t === name));
 }
@@ -112,6 +117,9 @@ const { chromium } = require('playwright');
     const short = await page.evaluate(() => [...document.querySelectorAll('article')].filter(a => { a.click(); const n = document.querySelectorAll('#list li').length; document.querySelector('dialog').close(); return n < 8; }).length);
     if (short) throw new Error(short + ' cards with under 8 abilities');
   }
+  await (await page.$('button[data-t]')).click();
+  const forms = await page.$$eval('article dl', d => d.length);
+  if (forms !== 15) throw new Error('Basic/Strongest on ' + forms + ' element cards, not 15');
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   if (seenAbout.size !== 13 || errors.length || total !== +process.argv[1] || wide > 390) throw new Error([errors, total, wide].join(' '));
   await b.close();
