@@ -5,7 +5,7 @@ Run `python3 -B check_abilities.py` after editing.
 
 ## Elements & Materials
 
-- **Fire**: Fireball · Flame whip · Ring of fire · Heat haze decoy · Ember tracking mark · Backdraft burst · Flame-jet punch · Snuff out any blaze
+- **Fire**: Fireball · Flame whip · Ring of fire · Heat haze decoy · Ember tracking mark · Firestorm · Flame-jet punch · Snuff out any blaze
 - **Cold**: Flash-chill the room · Brittle strike · Numbing touch · Stall engines · Preserve in deep freeze · Frostbite aura · Condense fog banks · Halt a boiling reaction
 - **Water**: Tidal wave · Water prison bubble · Pressure-jet cutter · Whirlpool trap · Draw water from air · Walk on water · Rain calling · Wash away footing
 - **Air**: Gale blast · Vacuum pocket · Air blade · Tornado spin · Cushion a fall · Carry a whisper far · Steal breath · Smoke screen shaping

@@ -66,27 +66,29 @@ const LEVELS = { Fire: [
       ring(false); person(0, 40, 30); ring(true);
       for (const side of [-1, 1]) person(side * (90 - come + back * 12), 46, 24, .1, 1, side * back * .3);
     } },
-  { name: 'Backdraft burst', text: 'A whole scene: let a starved fire gather, open the way, and it sweeps everything ahead.',
+  { name: 'Firestorm', text: 'A whole scene: whirl the flames into a towering storm that marches across everything ahead.',
     cost: 'You are left drained and cannot make fire until you rest.',
     draw(t) {
-      const open = ease((t - .42) / .1), sweep = ease((t - .46) / .24), shake = t < .42 ? Math.sin(t * 160) * t * 3 : 0;
+      const grow = ease((t - .15) / .35), march = ease((t - .42) / .26), drained = ease((t - .78) / .18);
       floor();
-      g.save(); g.translate(shake, 0);
-      g.beginPath(); g.moveTo(-96, 70); g.lineTo(-96, -10); g.lineTo(-64, -36); g.lineTo(-32, -10); g.lineTo(-32, 24); g.moveTo(-32, 70); g.lineTo(-96, 70); paint(.07, 2);
-      line([[-32, 24], [-32 + open * 30, 24 + open * 4], [-32 + open * 30, 66 + open * 4], [-32, 70]], 2.4);
-      for (let i = 0; i < 9; i++) oval(-84 + (i * 17) % 42, 56 - (i * 23) % 52, (3 + i % 3 * 3) * ease(t / .4) * (1 - sweep), undefined, .25, 1);
-      if (!open) flame(-64, 68, 8 + Math.sin(t * 50) * 3, t);
-      g.restore();
-      const drained = ease((t - .75) / .18);       // the caster, safe on the roof, pays for it
-      person(-64, -54, 18, .25, 1 - drained * .4, drained * .5);
-      line([[-55, -52], [-44 + drained * -4, -62 + drained * 22]], 3.4, 1 - drained * .4);
-      [6, 40, 74].forEach((x, i) => { const struck = clamp((sweep * 120 - 30 - x) / 20); person(x, 48, 22, .1, 1 - struck * .35, struck * .45); });
-      if (!open) return;
-      for (let i = 0; i < 10; i++) {
-        const x = -24 + i * 11.6;
-        if (x < -26 + sweep * 130) flame(x, 70, 20 + i * 6 + Math.sin(i * 2) * 8, t, .28 + (i % 3) * .2, 1, i);
+      person(-72, 40, 28, .25, 1 - drained * .4, -drained * .4);
+      for (const side of [-1, 1]) line([[-72 + side * 14, 40], [-72 + side * (30 - drained * 8), 14 + drained * 46]], 3.6, 1 - drained * .4);
+      const eye = -26 + march * 82;                                     // the storm's centre
+      [4, 38, 72].forEach((x, i) => { const struck = clamp((eye + 30 - x) / 22); person(x, 50, 20, .1, 1 - struck * .35, struck * .5); });
+      for (let i = 0; i < 6; i++) { const u = i * 1.9 + t * 9; flame(-72 + Math.cos(u) * 28, 34 + Math.sin(u) * 20 - t * 20, 7 * (1 - grow), t, .6, 1, i); }
+      if (grow > 0) {                                                  // the solid body of the funnel
+        const sway = j => Math.sin(t * 14 + j * .7) * j * 1.2, edge = (side, j) => [eye + sway(j) + side * (10 + j * 3.6) * grow, 66 - j * 13 * grow];
+        g.beginPath(); [0, 1, 2, 3, 4, 5, 6, 7, 8].forEach(j => g.lineTo(...edge(-1, j))); [8, 7, 6, 5, 4, 3, 2, 1, 0].forEach(j => g.lineTo(...edge(1, j))); g.closePath(); paint(.22, 1.8);
       }
-      for (let i = 0; i < 3; i++) oval(-32, 46, sweep * (50 + i * 36), undefined, 0, 1.6, (1 - i * .25) * (1 - clamp((t - .75) * 3)), -1.1, 1.1);
+      for (let j = 0; j < 9 && grow > 0; j++) {                        // rings of flame, wider the higher they are
+        const y = 66 - j * 13 * grow, wide = (10 + j * 3.6) * grow, sway = Math.sin(t * 14 + j * .7) * j * 1.2;
+        oval(eye + sway, y, wide, wide * .2, 0, 1.2, .6, 0, Math.PI);
+        for (let n = 0; n < 3; n++) {
+          const u = t * 22 + j * 1.3 + n * 2.094;
+          flame(eye + sway + Math.cos(u) * wide, y + Math.sin(u) * wide * .2, (17 + j * 2.4) * grow, t, Math.sin(u) > 0 ? .75 : .3, 1, j + n);
+        }
+      }
+      for (let i = 0; i < 9; i++) { const x = -34 + i * 15; if (x < eye - 8) flame(x, 70, 12 + (i % 3) * 8, t, .45, 1, i); }   // what it leaves burning
     } }
 ] };
 
