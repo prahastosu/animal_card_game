@@ -12,7 +12,7 @@ Run `python3 -B check_abilities.py` after editing.
 - **Earth**: Stone wall · Spike eruption · Sinkhole · Sand blast · Rock armor · Glass shard storm · Raise a mountain · Crystal cage · Tunnel digging
 - **Metal**: Liquid-metal shaping · Weapon reforging · Shrapnel storm · Chain lash · Wire snare · Plate a surface · Jam mechanisms · Pull ore from rock
 - **Plants**: Vine bind · Instant tree barrier · Thorn volley · Pollen smokescreen · Harvest on demand · Root network lookout · Seed bombs · Paper blade flurry
-- **Fungi**: Spore cloud to daze · Giant toadstool steps · Mycelium message line · Mould away waste · Glowing cap lanterns · Puffball burst · Sniff out rot in timber · Fungal crust armor
+- **Fungi**: Spore cloud to daze · Giant toadstool steps · Mycelium message line · Mould away waste · Glowing cap lanterns · Puffball burst · Sniff out rot in timber · Fungal crust armor · Cordyceps puppet · Infected army · Host shield wall · Spread from the fallen
 - **Fibre**: Web shot · Silk swing line · Thread puppeteering · Unravel clothing · Weave a net · Instant outfit · Tripwire strings · Cloth glider
 - **Ink and paint**: Painted camouflage · Ink blind · Living tattoo message · Trace a mark on a target · Recolor a signpost · Write in mid-air · Slick paint trap · Forge-proof seal
 - **Oil and wax**: Slippery spill · Wax seal shackles · Candle-bright markers · Tar pit · Mold a disguise mask · Coat to waterproof · Impression keys · Wax figure decoys

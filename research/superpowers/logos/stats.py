@@ -14,7 +14,7 @@ SCORES = {
     "Earth":              ([8, 10, 3, 8, 4, 6], 7, 10, "DOCODOCCM"),
     "Metal":              ([8, 8, 4, 6, 2, 7], 8, 8, "SSOOCDCS"),
     "Plants":             ([6, 6, 3, 8, 4, 8], 8, 8, "CDODSIOO"),
-    "Fungi":              ([4, 3, 2, 5, 6, 5], 6, 5, "CMISSOID"),
+    "Fungi":              ([7, 6, 2, 9, 6, 5], 8, 9, "CMISSOIDCODC"),
     "Fibre":              ([4, 5, 8, 9, 3, 6], 8, 6, "CMCCCSIM"),
     "Ink and paint":      ([2, 3, 1, 4, 6, 5], 5, 3, "DCIISSCI"),
     "Oil and wax":        ([4, 4, 2, 7, 2, 5], 5, 4, "CCSCSDSD"),

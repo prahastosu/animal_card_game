@@ -41,7 +41,7 @@ Command the stuff the world is made of, from fire and water to metal.
 - **Earth**: control rock and minerals of any grain (geokinesis, sand, clay, dust, crystal, glass, gems; lava is earth + fire)
 - **Metal**: shape and move all metals (metallokinesis, liquid metal, blades)
 - **Plants**: grow and control plant matter (chlorokinesis, wood, flowers, paper)
-- **Fungi**: grow and control mushrooms, mould and spores
+- **Fungi**: grow and control mushrooms, mould and spores, and the bodies they infect (cordyceps puppets)
 - **Fibre**: spin and control thread and cloth (strings, silk, webs, fabric)
 - **Ink and paint**: control pigments as a substance
 - **Oil and wax**: control oils, tar, fats and waxes
