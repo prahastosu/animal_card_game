@@ -66,7 +66,7 @@ def radar(basic, scores):
     rings = "".join(f'<polygon points="{" ".join(at(i, 14 * n) for i in range(6))}" fill="none" stroke="#3a3632" stroke-opacity=".18"/>' for n in range(1, 6))
     spokes = "".join(f'<path d="M0,0L{at(i, 70)}" stroke="#3a3632" stroke-opacity=".18"/>' for i in range(6))
     shape = f'<polygon points="{" ".join(at(i, 7 * v) for i, v in enumerate(basic))}" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="2"/>'
-    shape += f'<polygon points="{" ".join(at(i, 7 * v) for i, v in enumerate(scores))}" fill="none" stroke="#17151a" stroke-width="1.5" stroke-dasharray="4 3"/>'
+    shape += f'<polygon points="{" ".join(at(i, 7 * v) for i, v in enumerate(scores))}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3"/>'
     labels = "".join(f'<text x="{at(i, 84).split(",")[0]}" y="{float(at(i, 84).split(",")[1]) + 3:.1f}" text-anchor="{["middle", "start", "start", "middle", "end", "end"][i]}">{axis} {basic[i]}→{v}</text>'
                      for i, (axis, v) in enumerate(zip(AXES, scores)))
     spoken = ", ".join(f"{a} {b} basic, {v} strongest" for a, b, v in zip(AXES, basic, scores))
