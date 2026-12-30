@@ -29,9 +29,7 @@ style += """
     article{cursor:pointer}article:focus-visible{outline:4px solid var(--c);outline-offset:2px}
     dialog{box-sizing:border-box;width:min(380px,94vw);max-height:92vh;padding:16px;border:2px solid var(--c);border-radius:12px;background:#f6f1e7;color:#17151a;text-align:center}
     dialog::backdrop{background:#000c}dialog h3{margin:0 0 10px;color:var(--c);font:400 18px Georgia,serif;text-transform:uppercase;letter-spacing:.2em}
-    #list{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0;margin:8px 0 12px;list-style:none;font-style:normal;font-size:13px}
-    #list li{display:flex}#list span{flex:1;border-radius:8px;padding:8px 6px;border:1px solid var(--c)}
-    .radar{width:100%;aspect-ratio:7/4;margin:0;color:var(--c)}#extra,#missing{margin:2px 0;font-style:normal;font-size:13px}#missing{font-weight:bold}#list small{display:block;font-size:10px}
+    .radar{width:100%;aspect-ratio:7/4;margin:0;color:var(--c)}#extra{margin:2px 0 12px;font-style:normal;font-size:13px}
     dl{margin:12px 16px 4px;font-style:normal;font-size:14px;line-height:1.4}dt{color:var(--c);font-size:11px;letter-spacing:.15em;text-transform:uppercase;margin-top:8px}dd{margin:2px 0 0}
     nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%}main{display:contents}
     button{font:13px Georgia,serif;letter-spacing:.06em;padding:10px 14px;border-radius:20px;border:2px solid var(--c);background:#f6f1e7;color:#17151a;cursor:pointer}
@@ -49,28 +47,20 @@ function open_(name) {
   main.querySelectorAll('article').forEach(a => { a.style.setProperty('--c', color); a.tabIndex = 0; });
   main.querySelectorAll('article').forEach(a => {
     const chart = pages.charts[a.querySelector('h2').textContent];
-    if (chart) a.append(Object.assign(document.createElement('dl'), { innerHTML: chart.forms.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('') }));
+    if (chart.forms.length) a.append(Object.assign(document.createElement('dl'), { innerHTML: chart.forms.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('') }));
   });
   main.querySelectorAll('svg').forEach(s => seen.observe(s));
   tabs.forEach(b => b.setAttribute('aria-pressed', b.dataset.t === name));
 }
-// tapping a card lists its abilities
-const box = document.querySelector('dialog'), list = document.getElementById('list');
+// tapping a card shows its chart
+const box = document.querySelector('dialog');
 function show(article) {
   const power = article.querySelector('h2').textContent;
   box.style.setProperty('--c', article.style.getPropertyValue('--c'));
   box.querySelector('h3').textContent = power;
   const chart = pages.charts[power];
-  document.getElementById('chart').innerHTML = chart ? chart.radar : '';
-  document.getElementById('extra').textContent = chart ? chart.extra : '';
-  document.getElementById('missing').textContent = chart ? chart.missing : 'Not charted yet';
-  list.replaceChildren(...pages.abilities[power].map((name, i) => {
-    const li = document.createElement('li');
-    const span = Object.assign(document.createElement('span'), { textContent: name });
-    if (chart) span.append(Object.assign(document.createElement('small'), { textContent: chart.tags[i] }));
-    li.append(span);
-    return li;
-  }));
+  document.getElementById('chart').innerHTML = chart.radar;
+  document.getElementById('extra').textContent = chart.extra;
   box.showModal();
 }
 box.onclick = e => { if (e.target === box || e.target.id === 'close') box.close(); };
@@ -84,16 +74,13 @@ tabs.forEach(b => b.onclick = () => open_(b.dataset.t));
 })().catch(() => main.textContent = 'This browser cannot open the cards. Try an up-to-date Chrome.');
 </script>"""
 
-abilities = {p: a.split(" · ") for p, a in re.findall(r"^- \*\*(.+?)\*\*: (.+)$", pathlib.Path("../abilities.md").read_text(), re.M)}
-assert list(abilities) == names, "abilities.md and superpowers.md differ"
-packed["abilities"] = abilities
 packed["charts"] = CHARTS
 
 data = base64.b64encode(gzip.compress(json.dumps(packed).encode(), mtime=0)).decode()
 
 pathlib.Path("all.html").write_text(
     '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">'
-    f'<title>Superpowers</title><style>{style}</style><h1>Superpowers · {len(titles)}</h1><p id="hint">Tap a card to see its abilities</p><nav>{tabs}</nav><p id="about" aria-live="polite"></p><main></main><dialog><h3></h3><div id="chart"></div><p id="extra"></p><p id="missing"></p><ul id="list"></ul><button id="close">Close</button></dialog><script id="data" type="text/plain">{data}</script>{script}')
+    f'<title>Superpowers</title><style>{style}</style><h1>Superpowers · {len(titles)}</h1><p id="hint">Tap a card to see its chart</p><nav>{tabs}</nav><p id="about" aria-live="polite"></p><main></main><dialog><h3></h3><div id="chart"></div><p id="extra"></p><button id="close">Close</button></dialog><script id="data" type="text/plain">{data}</script>{script}')
 
 CHECK = """
 const { chromium } = require('playwright');
@@ -114,8 +101,8 @@ const { chromium } = require('playwright');
   }
   for (const tab of await page.$$('button[data-t]')) {
     await tab.click();
-    const short = await page.evaluate(() => [...document.querySelectorAll('article')].filter(a => { a.click(); const n = document.querySelectorAll('#list li').length; document.querySelector('dialog').close(); return n < 8; }).length);
-    if (short) throw new Error(short + ' cards with under 8 abilities');
+    const bare = await page.evaluate(() => [...document.querySelectorAll('article')].filter(a => { a.click(); const n = document.querySelectorAll('#chart polygon').length; document.querySelector('dialog').close(); return n !== 7; }).length);
+    if (bare) throw new Error(bare + ' cards without a chart');
   }
   await (await page.$('button[data-t]')).click();
   const forms = await page.$$eval('article dl', d => d.length);
