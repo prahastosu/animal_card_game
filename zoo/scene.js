@@ -1,6 +1,7 @@
 /* The zoo around the animals: ground, plants, fences, visitors, food, and the graphics card. */
 'use strict';
-const LAND = [-52, -41, 52, 41], TEX = 16; // metres; texture pixels per metre
+const LAND = [0, 0, 0, 0], TEX = 16; // what is drawn, in metres: the zoo and a strip around it, set by `frame`; texture pixels per metre
+const frame = zoo => { boxOf(zoo.area).forEach((v, i) => LAND[i] = v + (i < 2 ? -16 : 16)); };
 const PAL = (o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.map(rgb)])))({ grass: ['#5f8f3a', '#7fae4a', '#94bd58'], desert: ['#cfae72', '#dcc088', '#e8d3a2'], dry: ['#b8a052', '#cdb868', '#dccb84'], dirt: ['#a97e50', '#bb9162', '#c8a374'], jungle: ['#3f7432', '#55903d', '#6da84a'], snow: ['#d3e2ee', '#e9f2f8', '#ffffff'], stone: ['#c9b48c', '#d9c6a0', '#e5d6b5'], planks: ['#8f6a42', '#a57c50', '#b98f60'], sand: ['#dcc387', '#e6d19a', '#f0deb0'], mud: ['#5b3f28', '#6d4d32', '#7d5b3d'], mortar: ['#a89168'], water: ['#3f9fc4', '#1f6fa0', '#3f8f8a', '#23605f'], shore: ['#8a7145', '#bfe3f2'] });
 /** Paint part of the ground (in metres) as texture pixels. Alpha 128 marks water, 0 the hole of a tank. */
 function ground(zoo, x0, z0, x1, z1) {
@@ -9,7 +10,7 @@ function ground(zoo, x0, z0, x1, z1) {
   for (let j = 0, q = 0; j < H; j++) for (let i = 0; i < W; i++, q += 4) {
     const x = LAND[0] + (i0 + i) / TEX, z = LAND[1] + (j0 + j) / TEX, tx = Math.floor((x - WEST) / TILE), tz = Math.floor((z - NORTH) / TILE), fine = hash(i0 + i, j0 + j, 3), t = noise(x * .45, z * .45) * .35 + noise(x * 1.9, z * 1.9, 5) * .35 + fine * .3;
     const three = p => t < .5 ? blend(p[0], p[1], t * 2) : blend(p[1], p[2], t * 2 - 1); let c, a = 255;
-    if (tile !== tz * 99 + tx) { tile = tz * 99 + tx; pen = zoo.penAt(tx, tz); near = false; for (let b = -1; b < 2; b++) for (let d = -1; d < 2; d++) if (soil(tx + d, tz + b)) near = true; }
+    if (tile !== tz * 999 + tx) { tile = tz * 999 + tx; pen = zoo.penAt(tx, tz); near = false; for (let b = -1; b < 2; b++) for (let d = -1; d < 2; d++) if (soil(tx + d, tz + b)) near = true; }
     if (zoo.hasPath(tx, tz) || tx >= 0 && tx < COLS && zoo.built[tz * COLS + tx] === 1 || tz >= ROWS && Math.abs(tx - GATE[0]) < 2) {
       if (soil(tx, tz) === 1) { const v = (x * 1.6 % 1 + 1) % 1; c = v < .09 ? shade(PAL.planks[0], .6) : shade(three(PAL.planks), .94 + .1 * hash(Math.floor(x * 1.6), 4, 2)); } // a bridge
       else { const row = Math.floor(z * 2), u = x * 1.4 + (row % 2) * .5, joint = (z * 2 % 1 + 1) % 1 < .1 || (u % 1 + 1) % 1 < .07; c = joint ? PAL.mortar[0] : shade(three(PAL.stone), .93 + .12 * hash(Math.floor(u), row, 9)); } // stone slabs

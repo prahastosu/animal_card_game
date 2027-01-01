@@ -4,8 +4,9 @@ A zoo building game in the look of the first Zoo Tycoon with its expansions. Cho
 
     node zoo/rules.test.js      # automatic players: choosing well wins, buying as much as possible or hiring nobody does not
     node zoo/life.test.js [pens, small or tanks] [Kind]   # many minutes of animal life per animal, without a browser
+    node zoo/big.test.js        # the whole map, old saves, 300 animals
     node zoo/small.test.js      # the small animals stay inside their glass cases and their feet do not slide
-    node zoo/test.js [folder] [phone, desktop, small or sound] [hand, late, shops, houses, tanks or full]   # plays in a browser, needs playwright; optionally saves screenshots
+    node zoo/test.js [folder] [phone, desktop, small or sound] [hand, late, shops, houses, zoos, tanks or full]   # plays in a browser, needs playwright; optionally saves screenshots
 
 - `game.js`: all rules, no drawing. Money, needs, visitors, workers, stars, saving. Every price and need is in the tables on top. `Home` is a pen as one kind of animal knows it: where it can walk, how deep the water is, and the way around things.
 - `animals.js`: 3D bodies built in code. `species()` takes a skeleton, rounded limbs and a `paint` function. `Animal.pose()` solves the legs from the feet up, so planted feet never slide. Bodies are shared: `cat` (tiger, lion, cheetah, jaguar, snow leopard, and the dog-like `canine`: wolf, arctic fox), `bear` (polar, brown, both pandas), `horse` (zebra, reindeer, moose), `heavy` (tapir, rhino, hippo, bison), `lizard` (komodo dragon, crocodile, tortoise), `wader` (ostrich, flamingo), `ape` (orangutan, gorilla). A kind with a `float` line can swim. `swimmer` (dolphins, orca, manatee, shark, arapaima) and `ray` have a `wave` and no legs: they move as a `Swimmer`, inside a tank only. A new kind goes at the end of both `KINDS` and `MAKERS`, because saved zoos store its number.
@@ -33,7 +34,9 @@ A zoo building game in the look of the first Zoo Tycoon with its expansions. Cho
 - Every animal has a name, sex, age, food, health, mood and parents; tapping it shows them. A happy male and female have young, never with close family. Young grow up in four days, stay near their mother and draw visitors.
 - Hungry animals and dirty pens lead to sickness; a vet cures it. An animal that stays ill too long dies. From 60 days on an animal can also die of old age, one in ten each day. It is told in words, and flowers lie on the spot for a while; no blood, no suffering shown. Starving or very unhappy hunters can break out: visitors run home until a zookeeper, or for money the city, brings the animal back. Nobody gets hurt.
 - Visitors get tired and hungry. They rest on benches, buy food (and drop more litter) and, when happy, a gift on the way home. Flowers and lamps near paths help the zoo's good name. Shops cost money every day.
-- A new zoo has a size, a terrain (matching pens are cheaper) and maybe a lake or river. More land gets dearer each time. No hills.
+- A new zoo has a size, a terrain (matching pens are cheaper) and maybe a lake or river. More land gets dearer each time, up to $8,000. No hills.
+- The map is 88 by 66 tiles; zoos saved on the smaller maps before lie in its middle. `MOST` in `game.js` holds the limits: 300 animals, 150 visitors, 60 workers. Animals out of view move in bigger steps, and the ground is painted in pieces, nearest first, so that a big zoo stays playable.
+- Up to eight zoos are saved side by side (money, My zoos). The open one saves by itself; a copy is a point to go back to. A zoo that cannot be read is never written over.
 - Background sound, with a button to switch it off. No animal calls yet. Dinosaurs come late.
 
 `plan.md` has the order of work.

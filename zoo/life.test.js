@@ -6,7 +6,7 @@ if (!(+process.argv[2] >= 0)) {
   const jobs = [0, 1, 2, 3].map(n => new Promise(done => fork(__filename, [n, process.argv[2] || '', process.argv[3] || '']).on('exit', done)));
   Promise.all(jobs).then(codes => { if (codes.some(Boolean)) process.exit(1); console.log('life ok'); });
 } else {
-  const read = f => fs.readFileSync(__dirname + '/' + f, 'utf8'); vm.runInThisContext([read('animals.js'), read('game.js').replace(/if \(typeof module.*/, ''), 'globalThis.G = { LIVE, LANDS, TANK, DEPTH, KINDS, MAKERS, Animal, Zoo, THINGS, centre, roll };'].join('\n'));
+  const read = f => fs.readFileSync(__dirname + '/' + f, 'utf8'); globalThis.WORLD = [44, 33]; vm.runInThisContext([read('animals.js'), read('game.js').replace(/if \(typeof module.*/, ''), 'globalThis.G = { LIVE, LANDS, TANK, DEPTH, KINDS, MAKERS, Animal, Zoo, THINGS, centre, roll };'].join('\n'));
   const flat = (home, x) => !home.pool || Math.hypot(x.x - home.ramp.foot[0], x.z - home.ramp.foot[1]) > 1.5; // at the kink of a ramp a leg may be short for a moment
   const mine = (i, K, part) => i % 4 === +process.argv[2] && (!process.argv[3] || process.argv[3] === part) && (!process.argv[4] || process.argv[4] === K.name);
   const { LIVE, LANDS, TANK, DEPTH, KINDS, MAKERS, Animal, Zoo, THINGS, centre, roll } = G, dice = s => () => (s = s * 16807 % 2147483647) / 2147483647; let failed = 0;

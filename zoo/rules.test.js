@@ -1,4 +1,5 @@
 // Automatic players: node zoo/rules.test.js. A careful zoo must reach five stars; buying as much as possible must not.
+globalThis.WORLD = [44, 33]; // the plans below were drawn on the first map; big.test.js plays on the real one
 const assert = require('assert'), { Zoo, REPLIES, WORD, SMALL, KINDS, COLS, ROWS, GATE, DAY, LANDS, REVIEWS, TERRAINS, SIZES, EXTRAS, ADULT, GOALS, FOODS, TANK, OLD } = require('./game.js'), TILE = 2, WEST = -COLS, NORTH = -ROWS;
 const dice = s => () => (s = s * 16807 % 2147483647) / 2147483647, kind = n => KINDS.findIndex(k => k.name === n), X = 8, Z = 12; // the corner of a medium zoo
 const road = z => { for (let y = 9; y < 21; y++) z.layPath(X + 13, Z + y); };
