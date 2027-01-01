@@ -10,7 +10,7 @@
   let plan, id, saved = false;                 // saved: this plan has a row in the store
   let past = [], ahead = [], now = '';         // undo, redo and current state as JSON
   let tool = 'select', sel = null, hover = null, act = null;
-  let view = { x: 0, y: 0, s: 0.05 }, W = 0, H = 0, frame = 0, mode = '2d', view3d = null, cut = 'auto', real = false, cur = 0;
+  let view = { x: 0, y: 0, s: 0.05 }, W = 0, H = 0, frame = 0, mode = '2d', view3d = null, cut = 'auto', look = 'toon', cur = 0;
   const floor = () => plan.floors[cur];
   const show3d = () => view3d?.build(plan, cur);
   const itemById = k => floor().items.find(t => t.id === k);
@@ -565,7 +565,7 @@
         drag(k, x, y) { const it = itemById(k); Plan.placeItem(plan, floor(), it, { x, y }); paint(); return it; },
         drop() { act = null; commit(); },
       });
-      view3d.setMode(cut); view3d.setLook(real); show3d(); $('wait').hidden = true;
+      view3d.setMode(cut); view3d.setLook(look); show3d(); $('wait').hidden = true;
       window.denah3d = view3d;
     } catch (err) {
       console.error(err);
@@ -576,7 +576,7 @@
   $('modes').onclick = e => { const m = e.target.dataset.mode; if (m) setMode(m); };
   wide.addEventListener('change', () => { if (!wide.matches && mode === 'split') setMode('2d'); });
   $('cuts').onclick = e => { if (e.target.dataset.cut) { cut = e.target.dataset.cut; press($('cuts'), 'cut', cut); view3d?.setMode(cut); } };
-  $('looks').onclick = e => { if (e.target.dataset.look) { real = e.target.dataset.look === 'real'; press($('looks'), 'look', e.target.dataset.look); store.set('denah:look', e.target.dataset.look); view3d?.setLook(real); } };
+  $('looks').onclick = e => { if (e.target.dataset.look) { look = e.target.dataset.look; press($('looks'), 'look', look); store.set('denah:gaya', look); view3d?.setLook(look); } };
   document.querySelector('nav').onclick = e => { const t = e.target.closest('button')?.dataset.tool; if (t) setTool(t); };
   $('undo').onclick = () => step(past, ahead); $('redo').onclick = () => step(ahead, past);
   $('in2').onclick = () => zoomAt(W / 2, H / 2, 1.3); $('out2').onclick = () => zoomAt(W / 2, H / 2, 1 / 1.3); $('fit2').onclick = fit;
@@ -653,7 +653,7 @@
     const last = store.get('denah:last');
     if (hot?.plan) { try { open(Plan.clean(hot.plan), hot.id, hot.saved); } catch { /* fall through */ } }
     if (!plan && !(Store.body(last) && openRow(last))) openLatest();
-    if (store.get('denah:look') === 'real') { real = true; press($('looks'), 'look', 'real'); }
+    if (['plain', 'real'].includes(store.get('denah:gaya'))) { look = store.get('denah:gaya'); press($('looks'), 'look', look); }
     setMode(hot?.mode || store.get('denah:mode') || (wide.matches ? 'split' : '2d'));
     Store.connect({
       status(s) { $('saved').textContent = { cloud: 'Tersimpan', saving: 'Menyimpan…', device: 'Tersimpan di perangkat ini saja', none: 'Belum tersimpan: salin datanya' }[s]; },

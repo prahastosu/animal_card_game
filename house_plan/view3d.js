@@ -8,6 +8,7 @@ async function createView3D(box, on) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
+  renderer.info.autoReset = false;
   const dom = renderer.domElement;
   dom.setAttribute('role', 'img');
   dom.setAttribute('aria-label', 'Model 3D rumah');
@@ -55,33 +56,99 @@ async function createView3D(box, on) {
     c.fillStyle = '#b5b1a8';
     for (const p of [0, s / 2]) { c.fillRect(p, 0, 3, s); c.fillRect(0, p, s, 3); }
   };
-  const paint = (color, o = {}) => new T.MeshStandardMaterial({ color, roughness: 0.92, ...o });
   const grain = texture(256, 1, (c, s, rnd) => { c.fillStyle = '#fff'; c.fillRect(0, 0, s, s); for (let i = 0; i < 70; i++) { c.fillStyle = `rgba(70,35,10,${rnd() * 0.16})`; c.fillRect(0, rnd() * s, s, 1 + rnd() * 3); } });
-  const mat = {
-    wall: paint('#ffffff'), cut: paint('#4b5057'), top: paint('#efece4'), base: paint('#e2c08d'), roof: paint('#d9583f'), deck: paint('#d9d6cf'), door: paint('#b9773f'),
-    glass: paint('#8fc4dd', { transparent: true, opacity: 0.45, roughness: 0.05 }), frame: paint('#4b5057'), pick: new T.LineBasicMaterial({ color: '#1c49d1' }),
-    floors: Plan.COLORS.map(c => paint(c)), walls: Plan.PAINTS.map(c => paint(c)), main: Items.PAINT.map(c => paint(c)),
-    finish: [null, paint('#fff', { map: texture(512, 1.6, planks(32, 62)), roughness: 0.55 }), paint('#fff', { map: texture(512, 1.6, planks(22, 34)), roughness: 0.5 }),
-      paint('#fff', { map: texture(512, 1.2, tiles), roughness: 0.25 }), paint('#fff', { map: texture(512, 2, speckle('#aeaca7', 0.09, 9000)), roughness: 0.8 })],
-    grass: paint('#fff', { map: texture(512, 4, speckle('#7fa653', 0.14, 22000)), roughness: 1 }), role: {},
+  const maps = {
+    light: texture(512, 1.6, planks(32, 62)), dark: texture(512, 1.6, planks(22, 34)), tiles: texture(512, 1.2, tiles), cement: texture(512, 2, speckle('#aeaca7', 0.09, 9000)), grass: texture(512, 4, speckle('#7fa653', 0.14, 22000)),
   };
-  for (const r in Items.ROLES) mat.role[r] = paint(Items.ROLES[r], r === 'glass' ? { transparent: true, opacity: 0.4, roughness: 0.05 } : r === 'metal' ? { roughness: 0.35, metalness: 0.4 } : r === 'glow' ? { emissive: '#ffdf9a', emissiveIntensity: 0.5 } : {});
-  const clear = new Set([mat.glass, mat.role.glass]);
+  // Flat colours with a few inked lines, as in a drawn cartoon.
+  const boards = (base, other, ink) => (c, s, rnd) => {
+    for (let i = 0; i < 8; i++) {
+      const y = i * s / 8, cut = (i * 5 % 8) * s / 8;
+      c.fillStyle = base; c.fillRect(0, y, s, s / 8);
+      c.fillStyle = other; c.fillRect(cut, y, s / 2, s / 8); c.fillRect(cut - s, y, s / 2, s / 8);
+      c.fillStyle = ink; c.fillRect(0, y, s, 2.5); c.fillRect(cut, y, 2.5, s / 8); c.fillRect((cut + s / 2) % s, y, 2.5, s / 8);
+      for (let k = 0; k < 3; k++) { c.globalAlpha = 0.3; c.fillRect(rnd() * s * 0.8, y + (0.25 + rnd() * 0.5) * s / 8, s * 0.06 + rnd() * s * 0.12, 1.5); c.globalAlpha = 1; }
+    }
+  };
+  const toonMaps = {
+    light: texture(512, 2, boards('#d08c45', '#c88239', '#8f5520')), dark: texture(512, 2, boards('#8d5631', '#82502c', '#54301a')),
+    tiles: texture(256, 1.2, (c, s) => { c.fillStyle = '#dfe9ee'; c.fillRect(0, 0, s, s); c.fillStyle = '#9fb4c0'; for (const p of [0, s / 2]) { c.fillRect(p, 0, 2, s); c.fillRect(0, p, s, 2); } }),
+    cement: texture(512, 2.4, (c, s, rnd) => { c.fillStyle = '#d9cdb4'; c.fillRect(0, 0, s, s); c.fillStyle = '#a99c82'; for (const p of [0, s / 2]) { c.fillRect(p, 0, 3, s); c.fillRect(0, p, s, 3); } c.globalAlpha = 0.25; for (let k = 0; k < 30; k++) c.fillRect(rnd() * s, rnd() * s, 8, 3); }),
+    grass: texture(512, 7, (c, s, rnd) => { c.fillStyle = '#7dbb3f'; c.fillRect(0, 0, s, s); for (let k = 0; k < 90; k++) { c.fillStyle = k % 2 ? '#6fae35' : '#8cc94c'; c.beginPath(); c.ellipse(12 + rnd() * (s - 24), 12 + rnd() * (s - 24), 3 + rnd() * 7, 2 + rnd() * 3, 0, 0, 7); c.fill(); } }),
+  };
+  const steps = new T.DataTexture(new Uint8Array([150, 215, 255]), 3, 1, T.RedFormat); // three flat tones of light
+  steps.minFilter = steps.magFilter = T.NearestFilter; steps.needsUpdate = true;
+
+  let look3d = 'toon', mat = null, clear = null;
+  function materials() {
+    const toon = look3d === 'toon', m = toon ? toonMaps : maps, pick = (a, b) => toon ? b : a;
+    const make = (color, { roughness = 0.92, metalness = 0, ...o } = {}) => toon ? new T.MeshToonMaterial({ color, gradientMap: steps, ...o }) : new T.MeshStandardMaterial({ color, roughness, metalness, ...o });
+    const wood = look3d === 'real' ? { map: grain } : {}, role = {};
+    for (const r in Items.ROLES) role[r] = make(toon && { wood: '#8f5a33', dark: '#2c3138', white: '#fffaf0', green: '#5aa845' }[r] || Items.ROLES[r],
+      r === 'wood' ? wood : r === 'glass' ? { transparent: true, opacity: 0.4, roughness: 0.05 } : r === 'metal' ? { roughness: 0.35, metalness: 0.4 } : r === 'glow' ? { emissive: '#ffdf9a', emissiveIntensity: 0.5 } : {});
+    mat = {
+      wall: make(pick('#ffffff', '#efe3cb')), cut: make(pick('#4b5057', '#fbf4e4')), top: make(pick('#efece4', '#fbf4e4')), base: make('#e2c08d'), roof: make(pick('#d9583f', '#d8644a')), deck: make(pick('#d9d6cf', '#e6dcc6')),
+      door: make(pick('#b9773f', '#8a5230'), wood), glass: make(pick('#8fc4dd', '#a8dcf2'), { transparent: true, opacity: 0.45, roughness: 0.05 }), frame: make(pick('#4b5057', '#262b32')), pick: new T.LineBasicMaterial({ color: '#1c49d1' }),
+      floors: Plan.COLORS.map(c => make(c)), walls: Plan.PAINTS.map(c => make(c)), main: Items.PAINT.map((c, k) => k === 7 ? make(pick(c, '#a9683a'), wood) : make(c)),
+      finish: [null, make('#fff', { map: m.light, roughness: 0.55 }), make('#fff', { map: m.dark, roughness: 0.5 }), make('#fff', { map: m.tiles, roughness: 0.25 }), make('#fff', { map: m.cement, roughness: 0.8 })],
+      grass: make('#fff', { map: m.grass, roughness: 1 }), role,
+    };
+    clear = new Set([mat.glass, mat.role.glass]);
+  }
+  const allMaterials = () => Object.values(mat).flatMap(v => v.isMaterial ? [v] : Object.values(v)).filter(Boolean);
+
 
   const LOW = 1000, HALF = Math.tan(19 * Math.PI / 180);
   let tallest = 1, wideNow = 0;
-  let real = false, plan = null, cur = 0, model = null, walls = [], labels = [], goods = new Map(), mode = 'auto', frame = 0, size = 10, picked = null, ring = null, ready = false;
+  let real = true, plan = null, cur = 0, model = null, walls = [], labels = [], goods = new Map(), mode = 'auto', frame = 0, size = 10, picked = null, ring = null, ready = false;
   const still = new Map(); // finished floors that are not being edited, by index: {key, group}
 
-  function setLook(on) {
-    real = on;
-    scene.background = new T.Color(real ? '#b9dcf0' : '#f7dd77');
-    scene.fog = real ? new T.Fog('#b9dcf0', 60, 400) : null;
-    sky.color.set(real ? '#dcefff' : '#ffffff'); sky.groundColor.set(real ? '#b7a78c' : '#dcdce2'); sky.intensity = real ? 1.5 : 1.75;
-    sun.color.set(real ? '#ffe3b5' : '#fffaf0'); sun.intensity = real ? 3.6 : 1.7;
-    renderer.toneMapping = real ? T.ACESFilmicToneMapping : T.NoToneMapping; renderer.toneMappingExposure = 1.05;
-    for (const m of [mat.door, mat.role.wood, mat.main[7]]) { m.map = real ? grain : null; m.needsUpdate = true; }
+  // name: toon, plain or real. real (the variable) = has a garden and proper floors, so toon as well.
+  function setLook(name) {
+    const old = mat && allMaterials(), toon = name === 'toon';
+    look3d = name; real = name !== 'plain'; materials();
+    const air = toon ? '#a9dcf5' : '#b9dcf0';
+    scene.background = new T.Color(real ? air : '#f7dd77');
+    scene.fog = name === 'real' ? new T.Fog(air, 60, 400) : null;
+    sky.color.set(name === 'real' ? '#dcefff' : '#ffffff'); sky.groundColor.set(name === 'real' ? '#b7a78c' : toon ? '#cfc6dd' : '#dcdce2'); sky.intensity = toon ? 1.45 : real ? 1.5 : 1.75;
+    sun.color.set(name === 'real' ? '#ffe3b5' : '#fffaf0'); sun.intensity = toon ? 1.9 : real ? 3.6 : 1.7;
+    renderer.toneMapping = name === 'real' ? T.ACESFilmicToneMapping : T.NoToneMapping; renderer.toneMappingExposure = 1.05;
     if (plan) { forget(); build(plan, cur); }
+    old?.forEach(m => m.dispose());
+    redraw(true);
+  }
+
+  // ---------- ink: a second pass finds edges in depth and direction and draws them dark ----------
+  const facing = new T.MeshNormalMaterial(), edges = new T.WebGLRenderTarget(4, 4, { depthTexture: new T.DepthTexture(4, 4, T.UnsignedIntType), minFilter: T.NearestFilter, magFilter: T.NearestFilter });
+  const ink = new T.ShaderMaterial({
+    transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
+    uniforms: { n: { value: edges.texture }, d: { value: edges.depthTexture }, px: { value: new T.Vector2() }, k: { value: 1 } },
+    vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
+    // 1/distance is straight across a flat face on screen, so its bend marks a step without marking slopes.
+    fragmentShader: `varying vec2 u; uniform sampler2D n, d; uniform vec2 px; uniform float k;
+      float w(vec2 o){ return 1. - texture2D(d, u + o * px).x * k; }
+      vec3 f(vec2 o){ return texture2D(n, u + o * px).xyz; }
+      void main(){
+        vec2 a = vec2(1., 0.), b = vec2(0., 1.); float c = w(vec2(0.)), l = w(-a), r = w(a), t = w(b), m = w(-b);
+        float far = max(c, max(max(l, r), max(t, m)));
+        float step_ = max(min(abs(l + r - 2. * c), 2. * abs(l - r)), min(abs(t + m - 2. * c), 2. * abs(t - m))) / max(far, 1e-5); // equal on both sides = a hairline gap, not an edge
+        // The turn must still be there one step further out, which drops stray single dots at wall joints.
+        float turn = max(min(distance(f(-a), f(a)), distance(f(-2. * a), f(2. * a))), min(distance(f(-b), f(b)), distance(f(-2. * b), f(2. * b))));
+        gl_FragColor = vec4(.11, .09, .1, .9 * max(smoothstep(.0035, .009, step_), smoothstep(.3, .62, turn)));
+      }`,
+  });
+  const inkScene = new T.Scene(), flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const sheet = new T.Mesh(new T.PlaneGeometry(2, 2), ink); sheet.frustumCulled = false; inkScene.add(sheet);
+  function drawInk() {
+    const back = scene.background, hidden = [];
+    scene.traverse(o => { if (o.visible && (o.isSprite || o.isLine || (o.isMesh && clear.has(o.material)))) { o.visible = false; hidden.push(o); } });
+    scene.background = null; scene.overrideMaterial = facing;
+    renderer.setRenderTarget(edges); renderer.clear(); renderer.render(scene, camera); renderer.setRenderTarget(null);
+    scene.background = back; scene.overrideMaterial = null; hidden.forEach(o => { o.visible = true; });
+    ink.uniforms.k.value = (camera.far - camera.near) / camera.far;
+    renderer.autoClear = false; renderer.render(inkScene, flat);
+    renderer.clearDepth(); for (const s of labels) if (s.visible) s.layers.enable(1); camera.layers.set(1); scene.background = null; renderer.render(scene, camera); // names stay above the ink
+    camera.layers.set(0); scene.background = back; renderer.autoClear = true;
   }
   function forget() { for (const s of still.values()) drop(s.group); still.clear(); }
 
@@ -175,11 +242,12 @@ async function createView3D(box, on) {
   }
   function stand(g, it) { g.position.set(it.x / 1000, 0.006, it.y / 1000); g.rotation.y = -it.rot * Math.PI / 180; return g; }
 
-  function label(text, x, z) {
+  function label(text, x, z, color) {
     const c = document.createElement('canvas'), k = c.getContext('2d'), font = '600 44px Barlow, sans-serif';
     k.font = font;
     c.width = Math.ceil(k.measureText(text).width) + 40; c.height = 68;
-    k.font = font; k.fillStyle = '#ffffffe6'; k.beginPath(); k.roundRect(0, 0, c.width, 68, 14); k.fill();
+    k.font = font; const toon = look3d === 'toon'; k.fillStyle = toon ? color : '#ffffffe6'; k.beginPath(); k.roundRect(3, 3, c.width - 6, 62, toon ? 20 : 12); k.fill();
+    if (toon) { k.lineWidth = 6; k.strokeStyle = '#1d1a1c'; k.stroke(); }
     k.fillStyle = '#24282d'; k.textBaseline = 'middle'; k.fillText(text, 20, 36);
     const map = new T.CanvasTexture(c);
     map.colorSpace = T.SRGBColorSpace;
@@ -257,7 +325,7 @@ async function createView3D(box, on) {
       const here = new T.Group(); here.position.y = cur * pitch; model.add(here);
       const { rooms } = shell(cur, here, (make, low, facts) => { const w = { full: make(plan.height), low: make(low), ...facts }; walls.push(w); here.add(w.full, w.low); });
       for (const it of plan.floors[cur].items) { const g = goodsGroup(it); goods.set(it.id, g); here.add(g); }
-      for (const r of rooms) { const s = label(r.info.name, r.info.x / 1000, r.info.y / 1000); labels.push(s); here.add(s); }
+      for (const r of rooms) { const s = label(r.info.name, r.info.x / 1000, r.info.y / 1000, Plan.COLORS[r.info.color]); labels.push(s); here.add(s); }
     }
     scene.add(model);
     model.userData = { cx, cz, base: all ? 0 : cur * pitch, high: all ? shown * pitch / 2 : 0.6 };
@@ -341,9 +409,11 @@ async function createView3D(box, on) {
     frame = 0;
     if (!box.clientWidth || !model) return;
     const moving = controls.update();
+    renderer.info.reset();
     if (cutWalls() || shadows) { renderer.shadowMap.needsUpdate = true; shadows = false; }
     for (const s of labels) { s.visible = mode === 'auto' || mode === 'cut'; const h = 22 / box.clientHeight * 2 * Math.tan(camera.fov * Math.PI / 360); s.scale.set(h * s.userData.ratio, h, 1); }
     renderer.render(scene, camera);
+    if (look3d === 'toon') drawInk();
     if (moving) redraw();
   }
   function redraw(withShadows) { shadows ||= !!withShadows; frame ||= requestAnimationFrame(draw); }
@@ -369,6 +439,8 @@ async function createView3D(box, on) {
     if (!w) return;
     tallest = w === wideNow ? Math.max(tallest, h) : h; wideNow = w;
     renderer.setSize(w, h);
+    const size2 = renderer.getDrawingBufferSize(new T.Vector2());
+    edges.setSize(size2.x, size2.y); ink.uniforms.px.value.set(1 / size2.x, 1 / size2.y).multiplyScalar(Math.max(1, Math.round(renderer.getPixelRatio())));
     camera.aspect = w / h;
     camera.fov = 2 * Math.atan(HALF * h / tallest) * 180 / Math.PI;
     camera.updateProjectionMatrix();
@@ -381,7 +453,7 @@ async function createView3D(box, on) {
     redraw();
   }
   new ResizeObserver(resize).observe(box);
-  resize(); setLook(false);
+  resize(); setLook(look3d);
 
   return {
     build, fit, turn, zoom, select, setLook,
